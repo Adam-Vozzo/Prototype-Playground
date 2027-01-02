@@ -6,12 +6,13 @@ export interface Skin {
   name: string; rgb: Rgb;
   /** Graphics painted over the colour (cars/liveries.ts), and the charms they cost. Plain colours have neither and are free. */ livery?: string; charms?: number;
   /** The lower half, if it's two-tone, and the wheels, when they aren't the car's own. */ paint2?: Rgb; rims?: Rgb;
+  /** Whose it is: yours once you've beaten them often enough (run/charms.ts). */ rival?: string;
 }
 export interface GarageCar {
   id: string; name: string; jp: string;
   /** What it's like to drive, in numbers a person can use: what's good, and what it costs you. */ good: string; bad?: string;
   /** What you did, or have to do, to get the key. */ deed: string;
-  /** Only ever out of the mystery box (run/charms.ts). */ box?: true;
+  /** Only ever out of the shrine (run/charms.ts). */ box?: true;
   earned(s: Save): boolean;
   /** Six plain colours first, then the graphics. Saves remember a skin by its place here: add at the end, never in the middle. */ paints: Skin[];
 }

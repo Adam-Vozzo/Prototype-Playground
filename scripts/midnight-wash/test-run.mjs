@@ -15,7 +15,7 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 const src = fileURLToPath(new URL('../../src/prototypes/midnight-wash/', import.meta.url));
 async function bundle() {
   const dir = mkdtempSync(join(tmpdir(), 'mw-run-')), entry = join(dir, 'entry.ts'), file = join(dir, 'run.mjs');
-  writeFileSync(entry, ['game', 'sim/sim', 'sim/mods', 'sim/driver', 'sim/road', 'core/leg', 'core/rng', 'run/parts', 'run/change', 'run/rivals', 'run/night', 'run/run', 'run/save', 'run/upgrades', 'run/charms'].map((f) => `export * from ${JSON.stringify(join(src, f))};`).join('\n'));
+  writeFileSync(entry, ['game', 'sim/sim', 'sim/mods', 'sim/driver', 'sim/road', 'core/loose', 'core/leg', 'core/rng', 'run/parts', 'run/change', 'run/rivals', 'run/night', 'run/run', 'run/save', 'run/upgrades', 'run/charms'].map((f) => `export * from ${JSON.stringify(join(src, f))};`).join('\n'));
   const b = await rolldown({ input: entry, logLevel: 'silent', external: (id) => { if (/^three|lib\/dom/.test(id)) throw new Error(`the run must not import ${id}`); return false; } });
   await b.write({ file, format: 'esm' }); return file;
 }
@@ -54,7 +54,7 @@ function wander(K, nights) {
 const SPARED = new Set(['fragile', 'slideScrub', 'draftHeat', 'boostHeat', 'wallDamage', 'hitDamage', 'wallScrub', 'notice', 'jolt', 'price']), LASTS = new Set(['boostCost', 'cookedTime']);
 const SCALE = { nearReach: 100, mend: 60, rainGrip: 20 }, PLAIN = new Set(['heatLimit', 'guard', 'kmCash', 'hitCash', 'nerveDrip', 'nearCool', 'nearHeal', 'nearSpirit', 'nearFree', 'slideFree', 'slideCool', 'slideHeal', 'passFree', 'passSpirit', 'flashSpirit', 'wallNerve', 'rainNerve', 'tunnelNerve', 'oncomingNerve', 'behindNerve', 'aheadNerve', 'hotNerve', 'hitNerve']);
 function swaps(K) {
-  const bad = new Map(), rng = new K.Rng(5), CARS = ['hachi', 'hako', 'kitsune', 'raijin', 'suisei']; let n = 0, rows = 0, long = 0, sales = 0; const names = new Map(), plain = new K.Run(1, { car: 'hachi' }).stats(), say = (w, x) => bad.set(w, bad.get(w) ?? `${w}: ${x}`);
+  const bad = new Map(), rng = new K.Rng(5), CARS = ['hachi', 'hako', 'kitsune', 'raijin', 'suisei']; let n = 0, rows = 0, sales = 0; const names = new Map(), plain = new K.Run(1, { car: 'hachi' }).stats(), say = (w, x) => bad.set(w, bad.get(w) ?? `${w}: ${x}`);
   for (const k of K.wordless([...K.PARTS, ...Object.values(K.HABITS)])) say('a number there are no words for', k);
   const car = (run) => { const S = run.stats(), out = { ...run.mods(), ...run.perks() }; for (const k in S) out[k] = S[k] / plain[k]; return out; };
   const Run_ = (c, parts, o = {}) => { const r = new K.Run(1, { car: c, ...o }); r.parts = [...parts]; return r; };
@@ -72,9 +72,8 @@ function swaps(K) {
     }
     for (const k in is) if (Math.abs(is[k] - was[k]) > 1e-9 && !seen.has(k)) say(`${k} changes and the card keeps quiet`, x);
     if (c.rows.some((l, i) => i && l.tone > c.rows[i - 1].tone)) say('a gain after a loss', x);
-    const top = K.shortlist(c.rows, 5); if (c.rows.length > 6) { long++; if (top.length !== 5 || [1, -1].some((t) => c.rows.some((l) => l.tone === t) && !top.some((l) => l.tone === t))) say('the short list hides all the good or all the bad', x); }
     const had = Run_(run.car, parts).habits(), has = run.habits(); if (had.filter((t) => !has.includes(t)).join() !== c.broke.join() || has.filter((t) => !had.includes(t)).sort().join() !== [...c.made].sort().join()) say('a set comes or goes unsaid', x);
-    for (const t of [...c.broke, ...c.made]) for (const k of Object.keys({ ...K.HABITS[t].stats, ...K.HABITS[t].mods, ...K.HABITS[t].perks })) if (seen.has(k) && !seen.get(k).tag) say(`no dot on ${k}, from the ${t} set`, x);
+    for (const t of [...c.broke, ...c.made]) for (const k of Object.keys({ ...K.HABITS[t].stats, ...K.HABITS[t].mods, ...K.HABITS[t].perks })) if (seen.has(k) && !seen.get(k).tag) say(`${k} isn’t put down to the ${t} set`, x);
   };
   const sim = { fit() {}, grant() {} };
   /** The tag at the shop, and the till. */
@@ -90,7 +89,7 @@ function swaps(K) {
     const all = [...rest.map((p) => p.id), off.id]; check(Run_(CARS[i % 5], all), on, off); check(Run_(CARS[i % 5], all), null, off); if (i < 5) check(Run_(CARS[i], rest.map((p) => p.id)), on, null);
     if (i < 4) sell(CARS[i], i === 3 ? rest.map((p) => p.id) : all, on, Math.round(K.PRICE[on.tier] * [1, 0.9, 1.2, 1][i]));
   }
-  console.log(`${n} swaps shown and then made, ${rows} rows checked, ${names.size} names, ${long} longer than six rows; ${sales} sales`); return [...bad.values()];
+  console.log(`${n} swaps shown and then made, ${rows} rows checked, ${names.size} names; ${sales} sales`); return [...bad.values()];
 }
 
 /** Between nights, in the garage: a novice buys whatever catches their eye, the others what's cheapest of what helps. Then the best part they're allowed. */
@@ -110,12 +109,16 @@ function garage(K) {
   for (const u of K.UPGRADES) for (let n = 1, last = null; n <= u.levels; n++) { const r = new K.Run(1, { car: 'hachi', ups: { [u.id]: n } }), R = { ...r.stats(), ...r.mods(), cash: r.cash, lives: r.lives, n: 0 }, now = JSON.stringify(R); if (!['fix', 'part'].includes(u.id)) ok(now !== last && now !== JSON.stringify({ ...P, lives: 0, n: 0 }), `${u.name}, level ${n}, does nothing`); last = now; }
   const old = K.tidy({ v: 1, nights: 6, dawns: 0, welds: 3, found: ['dice'], met: { yagi: { met: 1, beaten: 0, lost: 1 } } }); ok(old.ups.body === 3 && old.ups.part === 2 && old.cred === 120, `an old save comes out as ${JSON.stringify([old.ups, old.cred])}`); ok(!K.tidy(null).cred && !K.tidy(null).charms, 'street cred or charms for nothing');
   { const v1 = K.tidy({ v: 1, nights: 9, dawns: 1, points: 186, ups: { body: 2, tank: 1 } }); ok(v1.cred === 186 && v1.spent === 160 && v1.charms === 24, `a save from before street cred comes out as ${JSON.stringify([v1.cred, v1.spent, v1.charms])}`); const again = K.tidy(JSON.parse(JSON.stringify(v1))); ok(JSON.stringify(again) === JSON.stringify(v1), 'an old save pays out twice'); }
-  // The mystery box: never one you have, each as likely as the next, and it runs out. Graphics are bought once and stay bought.
+  // The shrine: never one you have, each as likely as the next, and it runs out. Graphics are bought once and stay bought.
   { const first = {}; for (let i = 0; i < 9000; i++) { const s = K.tidy(null); s.charms = 10; const c = K.openBox(s, rng.next()); first[c.id] = (first[c.id] ?? 0) + 1; } const n = Object.values(first); ok(n.length === K.inBox(K.tidy(null)).length && Math.min(...n) > 285 && Math.max(...n) < 435, `the box isn't fair: ${JSON.stringify(first)}`);
     const s = K.tidy(null); s.charms = 9; ok(!K.openBox(s) && s.charms === 9, 'a box for nine charms'); s.charms = 1000; let was = 0, paid = 0; for (let c; (c = K.boxCost(s)) !== null;) { ok(c >= was && c <= 20, 'a box that gets cheaper, or dearer than it should'); was = c; paid += c; const had = s.cars.length; K.openBox(s, rng.next()); ok(new Set(s.cars).size === had + 1, 'a car you already had'); } ok(s.charms === 1000 - paid && !K.openBox(s), 'the sums of the box');
     ok(K.buySkin(s, 'hachi', 6) && !K.buySkin(s, 'hachi', 6) && !K.ownsSkin(s, 'hachi', 7) && K.ownsSkin(s, 'hachi', 2), 'graphics bought wrong'); s.paint.hachi = 6; s.paint.hako = 7; const b = K.tidy(JSON.parse(JSON.stringify(s))); ok(b.paint.hachi === 6 && !b.paint.hako && K.ownsSkin(b, 'hachi', 6) && b.cars.length === K.CARS.filter((c) => c.box).length + 1, 'graphics lost on the way to the disk, or worn without paying'); }
   for (const c of K.CARS) { ok(c.paints.length >= 8 && c.paints.slice(0, 6).every((p) => !p.charms) && c.paints.slice(6).every((p) => p.charms && p.livery), `${c.name}'s skins are out of order`); ok(c.id === 'hachi' || K.CAR_STATS[c.id], `${c.name} drives like nothing in particular`); }
   for (const r of K.RIVALS) { let was = -1; for (let n = 0; n < 12; n++) { const run = new K.Run(1, { car: 'hachi', calm: true, bested: { [r.id]: n }, dawns: n >> 2 }), s = run.rival(r.id); ok(s.spirit >= was, `${r.name} gets weaker`); was = s.spirit; } }
+  // Charms: on a road with a rest area, all of them after you're back on it.
+  for (let seed = 1; seed < 400; seed++) { const leg = new K.Leg(K.legSpec('0.0', seed * 7919, seed % 2 ? 'bayshore' : 'coast', 'parking', 90, { length: 1100 }), { x: 0, z: 0, y: 0, heading: 0 }), q = K.charmsOf(leg); ok(q.length === 1 && q[0].s > 640 && q[0].s < 900, `a charm at ${q[0]?.s} m on the way into a rest area`); }
+  // Blank invoices: whatever you run into, it pays less than it costs to put right.
+  { const p = K.partById('invoice'); ok(p.perks.hitCash * 100 > 1000 && p.perks.hitCash * 100 < 11000 * 0.6 && p.perks.hitCash * 35 < 4000 * 0.6, 'money in crashing'); }
   // One wreck a night, and no more.
   { const g = new K.Game(); g.save.nights = 2; g.use(new K.Run(3, { car: 'hachi', ups: { life: 1 } })); g.go('drive'); const still = { steer: 0, throttle: 0, brake: 0, slide: false, boost: false, flash: false, lookBack: false }; const go = () => { for (let i = 0; i < 30; i++) g.step(1 / 60, still); };  const ram = () => { const c = g.sim.car; c.body = 1; c.vs = 50; c.d = c.leg.lane(1); g.sim.traffic.length = 0; g.sim.put(16, 1, 'truck'); for (let i = 0; i < 40 && c.body <= 1 && !g.run.ended; i++) g.step(1 / 60, still); }; go(); go(); go(); ram(); ok(!g.run.ended && g.sim.car.body > 20, 'no second chance'); const w = g.run.pack(g.sim); ok(w.saved && K.Run.unpack(w)?.lives === 0, 'a second chance that comes back after a break'); go(); go(); ram(); ok(g.run.ended?.how === 'wrecked', 'a third chance'); }
   return [...new Set(bad)];

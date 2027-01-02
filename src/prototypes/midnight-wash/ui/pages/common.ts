@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, ChevronDown, Trophy } from 'lucide';
 import { h } from '../../../../lib/dom';
 import { icon } from '../../../../lib/icon';
-import type { BoxBeat } from '../../audio/box';
+import type { ShrineBeat } from '../../world/shrine/visit';
 import type { Hero } from '../../fx/hero';
 import { type Game } from '../../game';
 import type { GarageCar } from '../../run/cars';
@@ -10,7 +10,7 @@ import { button, el, flag, text } from '../bits';
 import { charmSketch } from '../things';
 
 /** What a page can ask for. */
-export interface Desk { game: Game; /** Settings changed: tell sound, camera and hands. */ apply(): void; click(what: 'move' | 'pick' | 'back' | 'buy' | 'deny' | 'page'): void; /** Show another page over this one. */ open(page: HTMLElement): void; close(): void; look(skin?: number): void; /** The mystery box: a beat of the show, heard (audio/box.ts). */ cue(what: BoxBeat, n?: number): void; /** How the garage shows your car; null where there's no picture. */ readonly hero: Hero | null; /** Opens the mystery box, from the title or the garage. */ box(): void; /** A photograph of your car as it is this moment, where it is. Costs two frames: take it once. */ shot(w: number, h: number): HTMLCanvasElement; /** Shows which fitted part would have to go, and which set goes with it, in the row along the top. */ mark(id: string, broke?: string): void; still: boolean; begin(): void; carryOn(): void; home(): void; garage(): void; leave(): void; mode: 'keys' | 'touch' | 'pad' }
+export interface Desk { game: Game; /** Settings changed: tell sound, camera and hands. */ apply(): void; click(what: 'move' | 'pick' | 'back' | 'buy' | 'deny' | 'page'): void; /** Show another page over this one. */ open(page: HTMLElement): void; close(): void; look(skin?: number): void; /** The shrine: a beat of what's going on, heard (audio/shrine.ts). */ cue(what: ShrineBeat, n?: number): void; /** How the garage shows your car; null where there's no picture. */ readonly hero: Hero | null; /** Drives up to the shrine, from the title or the garage. */ shrine(): void; /** A photograph of your car as it is this moment, where it is. Costs two frames: take it once. */ shot(w: number, h: number): HTMLCanvasElement; /** Shows which fitted part would have to go, and which set goes with it, in the row along the top. */ mark(id: string, broke?: string): void; still: boolean; begin(): void; carryOn(): void; home(): void; garage(): void; leave(): void; mode: 'keys' | 'touch' | 'pad' }
 
 /** Starts a night. If there's one put down half way, asks first: only one can be kept. */
 export function start(d: Desk, name: string, o: Parameters<typeof button>[2]): HTMLButtonElement {

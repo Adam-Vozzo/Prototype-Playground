@@ -2,7 +2,8 @@ import { createAudio } from '../../../lib/audio';
 import type { CarState, PlaceId } from '../core/types';
 import { weatherNow } from '../core/weather';
 import type { Sim } from '../sim/sim';
-import { type BoxBeat, BoxSound } from './box';
+import type { ShrineBeat } from '../world/shrine/visit';
+import { ShrineSound } from './shrine';
 import { Mix, TAKES } from './mix';
 import { rivalById } from '../run/rivals';
 import { loadWorklet, Road } from './road';
@@ -12,7 +13,7 @@ import type { InstrumentId } from './synth';
 import type { TrackId } from './tracks';
 
 export interface Volumes { music: number; sound: number }
-export type Scene = 'title' | 'garage' | 'drive' | 'duel' | 'parking' | 'over' | 'dawn';
+export type Scene = 'title' | 'garage' | 'drive' | 'duel' | 'parking' | 'over' | 'dawn' | 'shrine';
 export type UiSound = 'move' | 'pick' | 'back' | 'buy' | 'deny' | 'page';
 
 const TRACK: Record<PlaceId, TrackId> = { bayshore: 'bay', inner: 'inner', coast: 'coast', touge: 'pass' };
@@ -24,7 +25,7 @@ const MORNING = 480;
 const UI: Record<UiSound, [InstrumentId, number]> = { move: ['pen', 0.3], pick: ['stamp', 0.5], back: ['slide', 0.36], buy: ['cassette', 0.7], deny: ['deny', 0.45], page: ['page', 0.42] };
 /** What's in the air when the engine's off: [loop, level, pan]. */
 const AIR: Partial<Record<Scene, [InstrumentId, number, number][]>> = {
-  title: [['rain', 0.11, 0], ['roar', 0.016, 0]], garage: [['hum', 0.05, 0.2], ['rain', 0.05, 0]], parking: [['hum', 0.035, 0.5], ['night', 0.034, 0], ['roar', 0.028, -0.4]], over: [['rain', 0.05, 0]], dawn: [['birds', 0.09, 0], ['waves', 0.1, -0.3]],
+  title: [['rain', 0.11, 0], ['roar', 0.016, 0]], garage: [['hum', 0.05, 0.2], ['rain', 0.05, 0]], parking: [['hum', 0.035, 0.5], ['night', 0.034, 0], ['roar', 0.028, -0.4]], shrine: [['hum', 0.02, 0], ['night', 0.05, 0]], over: [['rain', 0.05, 0]], dawn: [['birds', 0.09, 0], ['waves', 0.1, -0.3]],
 };
 
 /** Minutes after nine, now: roads take time, and the night gets on while you're on them. */
@@ -71,7 +72,7 @@ export class Player {
     if (this.wreck && name !== 'over' && (was === 'over' || !driving)) this.again(driving);
     if (name === was && place === this.place && boss === this.boss && round === this.round) return;
     const back = this.back; this.back = false; const handed = this.boss === 3 && this.morning && !boss; this.name = name; this.place = place; this.boss = boss; this.round = round; const M = this.mix.music;
-    M.race(name === 'duel' ? Math.max(1, round) : name === 'garage' ? 1 : 0);
+    M.race(name === 'duel' ? Math.max(1, round) : name === 'garage' || name === 'shrine' ? 1 : 0);
     const id: TrackId = driving ? (this.morning ? 'dawn' : boss ? BOSS[boss] : TRACK[place]) : name === 'parking' ? 'park' : name === 'dawn' ? 'dawn' : 'title';
     // Into and out of slow pieces, don't wait for their bar line: it can be three seconds off.
     const slow = !driving || was === null || !(was === 'drive' || was === 'duel');
@@ -124,9 +125,9 @@ export class Player {
   ui(what: UiSound): void {
     const [id, gain] = UI[what]; this.mix.shot(id, { gain, out: this.mix.paper });
   }
-  private show: BoxSound | null = null;
-  /** The mystery box, one beat at a time. */
-  box(what: BoxBeat, n = 0): void { (this.show ??= new BoxSound(this.mix)).beat(what, n); }
+  private show: ShrineSound | null = null;
+  /** The shrine, one beat at a time. */
+  shrine(what: ShrineBeat, n = 0): void { (this.show ??= new ShrineSound(this.mix)).beat(what, n); }
   private driven = 0; private lastSim: Sim | null = null;
   private dawnAsked = false;
   /** Often. Also notices when nobody's driving any more (a page opened, the game paused) and lets the engine die away. */
@@ -172,8 +173,8 @@ export class Sound {
   /** Every frame while the car's being driven in or out of a rest area. */
   lot(sim: Sim, car: CarState, dt: number, engine: string, click: 'gear' | 'brake' | null): void { this.player?.lot(sim, car, dt, engine, click); }
   ui(what: UiSound): void { this.player?.ui(what); }
-  /** The mystery box. */
-  box(what: BoxBeat, n = 0): void { this.player?.box(what, n); }
+  /** The shrine. */
+  shrine(what: ShrineBeat, n = 0): void { this.player?.shrine(what, n); }
   volume(v: Volumes): void { this.vol = { ...v }; this.player?.mix.volume(v.music, v.sound); }
   pause(on: boolean): void { if (on !== this.paused) this.player?.mix.pause(on); this.paused = on; }
 

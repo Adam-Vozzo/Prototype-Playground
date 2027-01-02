@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { carHere, fetchCar, makeCar, makeTraffic, type CarLook, type CarModel } from './cars/cars';
 import { roadFrame } from './core/fractions';
 import type { Leg } from './core/leg';
-import type { CarState, PlaceId, TrafficCar } from './core/types';
+import type { CarState, TrafficCar } from './core/types';
 import { clamp, lerp, smooth } from './core/rng';
 import { weatherNow } from './core/weather';
 import { ChaseCamera } from './fx/camera';
@@ -13,12 +13,17 @@ import { asleep, applyMood, shared } from './paint/materials';
 import { Night } from './paint/mood';
 import { Glows } from './paint/mesher';
 import { Painter } from './paint/painter';
+import { wears } from './run/cars';
 import { rivalById, RIVALS } from './run/rivals';
 import { asLight } from './run/save';
-import { makeParking, quadGlows, restPaints, type Parking } from './world/parking';
+import { type Lot, makeParking, quadGlows, restPaints, type Parking } from './world/parking';
 import { CharmsHung } from './world/charms';
 import { turning } from './world/parking/sign';
 import { ARRIVE, LEAVE, PARKED, Way, type Pose } from './world/parking/way';
+import { Stage } from './world/shrine/stage';
+import { shot } from './world/shrine/shot';
+import { DOOR, T as SHOW, type Visit } from './world/shrine/visit';
+import { charmSketch } from './ui/things';
 import { Parcels } from './world/parcel';
 import { World } from './world/world';
 
@@ -37,7 +42,10 @@ export class View {
   private traffic = grounded(makeTraffic()); private seen: TrafficCar[] = [];
   private p = [0, 0, 0]; private f = roadFrame();
   /** The rest area for this kind of road, made as you pull in. Shown instead of the road while `parked`. */
-  private way: Way | null = null; private sat = false; /** How far the page pushes your car to the right, in widths of the window. */ private aside = 0; private rest: Parking | null = null; private paints = restPaints(); private next: { key: string; steps: Generator<void, Parking> } | null = null; private parked = false; private parkTime = 0;
+  private way: Way | null = null; private sat = false; /** How far the page pushes your car to the right, in widths of the window. */ private aside = 0; private rest: Parking | null = null; private paints = restPaints(); private next: { key: string; steps: Generator<void, Parking> } | null = null;
+  /** The shrine, kept beside the rest area while you're between nights; what moves there; and the car that comes out. */
+  private shrine: Parking | null = null; private stage: Stage | null = null; /** You're there. */ private up = false; private prize: { id: string; car: CarModel; seen: number } | null = null; /** Whose engine it is that's heard. */ engine: string | null = null;
+  private parked = false; private parkTime = 0;
   /** Tests can put the camera anywhere: called after the chase camera each frame. */
   override: ((c: THREE.PerspectiveCamera) => void) | null = null;
 
@@ -71,11 +79,11 @@ export class View {
   rolling: CarState | null = null; click: 'gear' | 'brake' | null = null;
   /** Pull into (or out of) the parking area. */
   park(on: boolean): void {
-    if (on === this.parked) return; this.sat = !this.game.film;
-    this.parked = on; this.parkTime = 0;
+    const up = on && this.game.phase === 'shrine'; if (on === this.parked && up === this.up) return; if (this.up) this.descend(); this.up = up; this.sat = !this.game.film;
+    this.parked = on; this.parkTime = 0; if (up) { this.ready('shrine', Infinity); this.set(); this.stage!.root.visible = true; }
     // Between nights the car is at home in town; otherwise it's wherever the road has got to.
-    const place = this.game.phase === 'garage' ? 'inner' : this.game.sim.leg.spec.place; if (on) this.ready(place, Infinity);
-    if (this.rest) this.rest.root.visible = on;
+    const place = this.game.phase === 'garage' ? 'inner' : this.game.sim.leg.spec.place; if (on && !up) this.ready(place, Infinity);
+    if (this.rest) this.rest.root.visible = on && !up; if (this.shrine) this.shrine.root.visible = up;
     this.world.park(on); if (this.post) this.post.root.visible = !on; this.traffic.root.visible = this.fx.root.visible = this.parcels.root.visible = this.charms.root.visible = !on; if (on) shared.uBeacon.value.x = 0; if (this.rival) this.rival.root.visible = !on;
     if (on) this.rider = this.game.phase === 'parking'; // it was asleep on your bonnet. You could hardly leave it there
     if (on) this.signal(0); else { this.rolling = null; shared.uLampOn.value = 1; this.you.root.rotation.set(0, 0, 0); this.you.hop = 1; this.chase.camera.clearViewOffset(); this.chase.snap(); }
@@ -95,12 +103,46 @@ export class View {
   }
   private unpost(): void { const p = this.post; this.post = null; if (p) { this.scene.remove(p.root); for (const o of p.root.children) (o as THREE.Mesh).geometry.dispose(); } }
   /** Builds the rest area you're coming to, `ms` at a time, so pulling in never waits for it. */
-  private ready(place: PlaceId, ms: number): void {
-    const key = `${place} ${this.mine}`; if (this.rest && `${this.rest.place} ${this.rest.beside}` === key) return;
+  private ready(place: Lot, ms: number): void {
+    const up = place === 'shrine', key = up ? place : `${place} ${this.mine}`, had = up ? this.shrine : this.rest; if (had && (up || `${had.place} ${had.beside}` === key)) return;
     if (this.next?.key !== key) { this.next = { key, steps: makeParking(place, this.mine, this.paints) }; if (ms < Infinity) return; }
     const stop = performance.now() + ms;
-    do { const r = this.next.steps.next(); if (!r.done) continue; if (this.rest) { this.scene.remove(this.rest.root); this.rest.dispose(); } this.rest = r.value; this.rest.root.visible = false; this.scene.add(this.rest.root); this.next = null; return; } while (performance.now() < stop);
+    do { const r = this.next.steps.next(); if (!r.done) continue; if (had) { this.scene.remove(had.root); had.dispose(); } r.value.root.visible = false; this.scene.add(r.value.root); if (up) { this.shrine = r.value; this.set(); } else this.rest = r.value; this.next = null; return; } while (performance.now() < stop);
   }
+  /** What moves at the shrine, its paint mixed while you're still reading something else. */
+  private set(): void { if (this.stage) return; this.stage = new Stage(charmSketch(96)); this.scene.add(this.stage.root); this.stage.root.visible = false; if (!this.up) this.painter.mix(this.stage.root, this.scene, this.chase.camera); }
+  /** Down from the shrine again: the prize goes, and the place itself stays until you drive. */
+  private descend(): void { this.up = false; if (this.stage) this.stage.root.visible = false; if (this.prize) { this.scene.remove(this.prize.car.root); this.prize.car.dispose(); this.prize = null; } this.engine = null; this.rolling = null; shared.uLampOn.value = 1; this.chase.camera.clearViewOffset(); }
+  private raze(): void { if (this.stage) { this.scene.remove(this.stage.root); this.stage.dispose(); this.stage = null; } }
+  /** The shrine, as the visit has it this moment. */
+  private atShrine(V: Visit, dt: number): void {
+    const R = this.shrine!, W = weatherNow(this.game.sim), c = this.game.sim.car, cam = this.chase.camera, you = this.you, T = you.points.tyres;
+    applyMood(this.night.mood(150, 'touge', W, dt), 'touge'); V.tall = cam.aspect < 1; shared.uMoonAt.value.set(V.tall ? -5 : -13, V.tall ? 19 : 20.5, 1); shared.uElectric.value *= V.lamps; shared.uTime.value += dt; shared.uWet.value = 0.62; shared.uRain.value = 0; shared.uTunnel.value = 0;
+    const pose = (m: CarModel, P: Pose, on: number, brake: boolean, rev: number): CarState => {
+      m.root.position.set(P.x, 0, P.z); m.root.rotation.set(0, -P.heading, 0, 'YXZ'); m.cat = null; m.blink = 0; m.power = Math.max(0.001, on);
+      const s: CarState = { ...c, s: R.playerSpot.s + P.x, d: P.z, speed: Math.abs(P.v), vs: P.v, vd: 0, yaw: 0, steer: P.steer / 0.42, throttle: P.v * P.ax > 0 ? 0.6 : 0, braking: brake, boosting: false, slide: 0, ax: P.ax, ay: P.ay, rev, heave: 0, scrape: 0, bite: 0, flash: 0, draft: 0 }; m.update(s, dt); return s;
+    };
+    const P = V.yours({ front: T[0]!.z, rear: T[2]!.z }), coming = V.part === 'in', stopping = coming && P.ax < -1, lamps = coming ? 1 : V.part === 'idle' ? 1 - smooth(0.15, 0.5, V.t) : 0, mine = pose(you, P, lamps, stopping, coming ? clamp(0.14 + Math.abs(P.v) * 0.04, 0.12, 0.8) : 0.12); let from = P;
+    this.rolling = coming ? { ...mine, s: c.s, d: 0 } : null; this.engine = V.came; this.click = null;
+    if (V.prize && this.prize?.id !== V.prize && carHere({ id: V.prize })) { if (this.prize) { this.scene.remove(this.prize.car.root); this.prize.car.dispose(); } const car = grounded(makeCar({ ...wears(V.prize, this.game.save.paint[V.prize] ?? 0), parts: [] }), true); this.prize = { id: V.prize, car, seen: 0 }; this.scene.add(car.root); }
+    const Z = this.prize, out = V.prize !== null && Z?.id === V.prize;
+    if (out && Z) {
+      // Painted a few times behind the light before anybody's let see it, so nothing waits for it when it comes.
+      if (!V.ready && ++Z.seen > 3) V.ready = true; const A = Z.car.points.tyres, Q = V.theirs({ front: A[0]!.z, rear: A[2]!.z }), s = pose(Z.car, Q, V.lit, Q.ax < -1.5 && Q.v > 0, V.rev); this.rolling = V.rev > 0 && !V.over ? { ...s, s: c.s, d: 0, throttle: V.rev > 0.3 ? 0.7 : 0.1 } : null; this.engine = Z.id; if (V.lit > 0) from = Q;
+    }
+    R.shine(out && V.lit > 0 ? Z!.car : you, out && V.lit > 0 ? V.lit : lamps, stopping ? 1 : 0, 0, cam.position);
+    // Your headlamps as you come; then whatever's shining out of the door.
+    if (coming || (V.part === 'idle' && lamps > 0)) { const x = Math.sin(from.heading), z = -Math.cos(from.heading); shared.uBeam.value = lamps * 0.5; shared.uBeamAt.value.set(from.x + x * 2, 0.65, from.z + z * 2); shared.uBeamDir.value.set(x, -0.055, z).normalize(); }
+    else {
+      // Out of the door, until the new one's through it. Then it stands in light from your side, or all you'd see of it would be its outline.
+      const k = smooth(SHOW.burst - 0.1, SHOW.burst + 0.15, V.part === 'open' ? V.t : 0); if (k < 1) { shared.uBeam.value = V.glare * clamp(V.lift / 1.2, 0, 1) * 0.5 * (1 - k); shared.uBeamAt.value.set(0, 1.5, DOOR.z - 2.5); shared.uBeamDir.value.set(0, -0.02, 1).normalize(); }
+      else { shared.uBeam.value = 0.1 * smooth(SHOW.burst + 0.15, SHOW.stop, V.t); shared.uBeamAt.value.set(cam.position.x + 3.2, 2.6, cam.position.z + 1); shared.uBeamDir.value.set(from.x, 0.6, from.z).sub(shared.uBeamAt.value).normalize(); }
+    }
+    this.stage!.move(V, you, out && Z ? Z.car : null, dt); shot(V, cam, shared.uTime.value, this.chase.shakeOn && !this.fx.calm ? V.shake : 0, this.fx.calm); this.override?.(cam);
+    { const p = this.spot.set(0, DOOR.h * 0.5, DOOR.z).project(cam), x = p.x, y = p.y, w = this.spot.set(DOOR.w / 2, DOOR.h * 0.5, DOOR.z).project(cam).x; V.onplace((x + 1) / 2, (1 - y) / 2, w - x); }
+    R.update(dt);
+  }
+  private spot = new THREE.Vector3();
   private restArea(dt: number): void {
     const R = this.rest!, W = weatherNow(this.game.sim), spec = this.game.sim.leg.spec, c = this.game.sim.car, cam = this.chase.camera;
     applyMood(this.night.mood(this.game.clock, spec.place, W, dt), spec.place);
@@ -128,7 +170,7 @@ export class View {
   }
 
   update(dt: number, lookBack: boolean): void {
-    if (this.parked) { this.restArea(dt); return; }
+    if (this.parked) { const V = this.game.visit; if (this.up && V) this.atShrine(V, dt); else { this.restArea(dt); this.ready('shrine', 2); } return; }
     // Between these two, everything that reads the sim sees this instant rather than its last step.
     const sim = this.game.sim; sim.show(); try { this.road(sim, dt, lookBack); } finally { sim.real(); }
   }
@@ -136,7 +178,8 @@ export class View {
     const c = sim.car;
     const idle = this.world.update(sim.leg, c.s, sim.previous), phase = this.game.phase;
     // Whenever the road ahead is finished, get on with wherever you'll stop next: the shop on this leg (well clear of the fork), or home.
-    if (idle && (phase !== 'drive' || (this.game.run.shop && c.s > 100))) this.ready(phase === 'drive' ? sim.leg.spec.place : 'inner', 2);
+    if (idle && (phase !== 'drive' || (this.game.run.shop && c.s > 100))) { this.ready(phase === 'drive' ? sim.leg.spec.place : 'inner', 2); if (phase === 'title' && !this.next) this.ready('shrine', 2); }
+    if (phase === 'drive' && this.shrine) { this.scene.remove(this.shrine.root); this.shrine.dispose(); this.shrine = null; this.raze(); }
     this.signpost(c.leg);
     const spec = c.leg.spec, W = weatherNow(sim), clock = this.game.clock;
     shared.uAsleep.value = asleep(clock);
@@ -165,7 +208,7 @@ export class View {
     this.world.frame(sim.leg, c.s, this.night.at, c.speed, this.chase.camera);
   }
   size(w: number, h: number): void { this.aside = clamp((1 + Math.min(0.56 + 62 / w, 532 / w)) / 2 - 0.67, 0, 0.17); this.painter.resize(w, h); shared.uTall.value = h; this.chase.camera.aspect = w / h; }
-  draw(): void { if (!this.hero.covered) this.painter.render(this.scene, this.chase.camera); }
+  draw(): void { this.painter.render(this.scene, this.chase.camera); }
   /** A picture of your car as it is this moment, where it is: its dents, its paint and everything bolted to it. `w` by `h` CSS pixels. */
   shot(w: number, h: number): HTMLCanvasElement {
     const c = document.createElement('canvas'), from = this.painter.renderer.domElement, cam = this.chase.camera, W = from.width, H = from.height, a = w / h, cw = Math.min(W, H * a), ch = cw / a, k = Math.min(1, (w * Math.min(3, devicePixelRatio || 1)) / cw);
@@ -180,7 +223,7 @@ export class View {
     for (const o of off) o!.visible = true;
     cam.position.copy(was.p); cam.quaternion.copy(was.q); cam.up.copy(was.up); cam.fov = was.fov; if (was.view) cam.view = was.view; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); frame(); this.draw(); return c;
   }
-  dispose(): void { this.gone = true; this.unpost(); this.amber?.geometry.dispose(); this.quad.dispose(); this.rest?.dispose(); this.next = null; this.paints.dispose(); this.world.dispose(); this.fx.dispose(); this.parcels.dispose(); this.charms.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
+  dispose(): void { this.gone = true; this.unpost(); this.amber?.geometry.dispose(); this.quad.dispose(); this.descend(); this.raze(); this.rest?.dispose(); this.shrine?.dispose(); this.next = null; this.paints.dispose(); this.world.dispose(); this.fx.dispose(); this.parcels.dispose(); this.charms.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
 }
 
 /** Backed in and going nowhere. */

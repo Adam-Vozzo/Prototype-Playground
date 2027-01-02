@@ -1,0 +1,97 @@
+// The shrine, the cars and the graphics: fair odds, paid for once, written down before the show, skipped at any moment, and nothing bought by looking.
+//   node scripts/midnight-wash/test-shrine.mjs [rules|show|skip|ways|files|skins]…      each part under a minute, on the dev server; all of them if none's named
+import { withPage } from './browser.mjs';
+const bad = []; let n = 0; const only = process.argv.slice(2), part = (w) => !only.length || only.includes(w);
+const ok = (is, what, got) => { n++; if (!is) { bad.push(what); console.log(`NO  ${what}${got === undefined ? '' : `  (${JSON.stringify(got)})`}`); } };
+const AT = '/src/prototypes/midnight-wash/';
+
+await withPage({ viewport: { width: 820, height: 577 }, touch: true }, async (page, open) => {
+  await open();
+  if (part('rules')) {
+    const r = await page.evaluate(async (AT) => {
+      const { openBox, boxCost, inBox, canOpen, ownsSkin, buySkin, theirSkin, winsFor } = await import(AT + 'run/charms.ts'), { tidy, CARS } = await import(AT + 'run/save.ts'), { RIVALS } = await import(AT + 'run/rivals.ts'), out = {};
+      const count = {}; for (let i = 0; i < 25000; i++) { const s = tidy(null); s.charms = 10; const g = openBox(s); count[g.id] = (count[g.id] ?? 0) + 1; } out.count = count;
+      const s = tidy(null); s.charms = 1000; const got = [], paid = []; for (let i = 0; i < 28; i++) { const was = s.charms, c = boxCost(s), g = openBox(s); if (g) { got.push(g.id); paid.push(was - s.charms); if (c !== was - s.charms || s.car !== g.id || inBox(s).includes(g)) out.wrong = true; } } out.got = got; out.paid = paid; out.empty = boxCost(s) === null && !canOpen(s) && openBox(s) === null;
+      const p = tidy(null); p.charms = 9; out.poor = openBox(p) === null && p.charms === 9 && p.cars.length === 1;
+      const q = tidy(null); q.charms = 7; out.skin = [ownsSkin(q, 'hachi', 2), ownsSkin(q, 'hachi', 6), buySkin(q, 'hachi', 6), q.charms, ownsSkin(q, 'hachi', 6), buySkin(q, 'hachi', 6), buySkin(q, 'hachi', 7), q.charms, buySkin(q, 'raijin', 6)];
+      const old = tidy({ v: 1, cars: ['hachi', 'raijin'], car: 'raijin', paint: { raijin: 2, hachi: 7 }, met: {} }); out.old = [old.charms, old.cars.length, old.car, old.paint.raijin, JSON.stringify(old.skins)]; out.lines = CARS.every((c) => c.good && (c.bad || c.id === 'hachi'));
+      // What rivals race in: one each, on the car they race, won and never sold.
+      out.theirs = RIVALS.filter((v) => { const t = theirSkin(v.id); if (!t || t.car.id !== v.car || t.skin.charms || !t.skin.livery || t.skin.livery !== v.livery) return true; const z = tidy(null), all = winsFor(v.id); z.cars = [t.car.id]; z.charms = 99; z.met[v.id] = { met: 20, beaten: all - 1, lost: 0 }; const no = ownsSkin(z, t.car.id, t.n) || buySkin(z, t.car.id, t.n) || z.charms !== 99; z.met[v.id].beaten = all; z.paint[t.car.id] = t.n; return no || !ownsSkin(z, t.car.id, t.n) || tidy(JSON.parse(JSON.stringify(z))).paint[t.car.id] !== t.n; }).map((v) => v.id);
+      out.outlines = await (async () => { const s = await (await fetch(AT + 'ui/outlines.json')).json(); return CARS.filter((c) => c.box).every((c) => s.cars.includes(c.id)); })(); return out;
+    }, AT);
+    const k = Object.values(r.count); ok(k.length === 25 && Math.min(...k) > 860 && Math.max(...k) < 1140, 'twenty-five cars, each as likely as the next', r.count);
+    ok(new Set(r.got).size === 25 && r.got.length === 25 && !r.wrong, 'never one you have, and then it’s empty', r.got); ok(String(r.paid) === '10,11,12,13,14,15,16,17,18,19' + ',20'.repeat(15), 'each costs one more, up to twenty', r.paid); ok(r.empty && r.poor, 'empty or short, nothing’s taken');
+    ok(String(r.skin) === 'true,false,true,2,true,false,false,2,false', 'a graphic: paid once, never without the charms or the car', r.skin); ok(r.old[0] === 0 && r.old[1] === 2 && r.old[2] === 'raijin' && r.old[3] === 2 && r.old[4] === '{}', 'an old save opens, with no charms yet', r.old); ok(r.lines, 'every car says what’s good and what it costs');
+    ok(r.outlines, 'every one of them has an outline: run outlines.mjs'); ok(!r.theirs.length, 'every rival’s own graphic is won by beating them, on the car they race', r.theirs);
+  }
+
+  /** At the shrine, parked, with so many charms. */
+  const fresh = async (charms, cars = ['hachi'], from = 'garage', still = false) => { await page.evaluate(([charms, cars, from, still]) => { const m = window.__mw, g = m.game; m.ui.still = m.view.fx.calm = still; g.films = false; if (g.phase !== from) g.go(from); Object.assign(g.save, { charms, cars: [...cars], car: 'hachi', skins: {}, paint: {} }); g.keep(); g.go('shrine'); for (let i = 0; i < 3; i++) m.tick(1 / 60); Math.random = window.R0 ??= Math.random; }, [charms, cars, from, still]); await page.waitForTimeout(260); // the old page takes a moment to leave
+  };
+  const now = () => page.evaluate(() => { const g = window.__mw.game, s = g.save, V = g.visit, kept = Object.keys(localStorage).map((k) => { try { return JSON.parse(localStorage[k]); } catch { return null; } }).find((v) => v?.cars && v.charms !== undefined), q = (x) => document.querySelector(x); return { phase: g.phase, charms: s.charms, cars: s.cars, car: s.car, kept: kept && [kept.charms, kept.cars.length, kept.car], part: V?.part, t: V?.t, over: V?.over, skip: !!q('.mw-shrine-skip'), name: q('.mw-shrine .mw-shrine-who h2')?.textContent ?? '', acts: [...document.querySelectorAll('.mw-shrine-foot.is-won .mw-shrine-do button')].map((b) => b.textContent), text: q('.mw-shrine')?.innerText ?? '', prize: window.__mw.view.prize?.id ?? null }; });
+  /** Lets so many seconds of the show go by; once it's open, waits for the car to be there. */
+  const run = (s) => page.evaluate(async (s) => { const m = window.__mw; for (let i = 0; i < s * 30; i++) { m.tick(1 / 30); if (i % 15 === 0) await new Promise((r) => setTimeout(r, 0)); } }, s);
+  const here = () => page.evaluate(async () => { const m = window.__mw, t0 = performance.now(); while (!m.game.visit.ready && performance.now() - t0 < 12000) { m.tick(1 / 1000); await new Promise((r) => setTimeout(r, 15)); } return m.game.visit.ready; });
+  const openIt = () => page.evaluate(() => document.querySelector('.mw-shrine-door button').click()), luck = (u) => page.evaluate((u) => { window.R0 ??= Math.random; Math.random = () => u; }, u), nameOf = (id) => page.evaluate(async ([AT, id]) => (await import(AT + 'run/save.ts')).carById(id).name, [AT, id]), tap = async (x = 410, y = 300) => { await page.waitForTimeout(360); await page.touchscreen.tap(x, y); await page.waitForTimeout(60); };
+
+  if (part('show')) {
+    await fresh(40); let s = await now(); ok(/^Open\s+10 charms/m.test(s.text.trim()) || /Open[\s\S]*10 charms/.test(s.text), 'the door says what to press and what it takes', s.text); ok(!/likely|in the box|never one/i.test(s.text), 'and nothing about odds', s.text);
+    const b = await page.locator('.mw-shrine-door button').boundingBox(); ok(b.height >= 44 && b.x > 0 && b.y > 0 && b.x + b.width < 820 && b.y + b.height < 577, 'big enough, and on the glass', b);
+    await page.evaluate(() => { const b = document.querySelector('.mw-shrine-door button'); b.addEventListener('click', () => setTimeout(() => { for (let i = 0; i < 4; i++) { b.click(); document.querySelector('.mw-shrine-skip')?.click(); } }), { once: true }); }); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(80);
+    s = await now(); ok(s.charms === 30 && s.cars.length === 2, 'four quick taps pay once', s); ok(String(s.kept) === `30,2,${s.car}`, 'it’s written down before the show starts', s.kept); ok(!s.name, 'and it doesn’t say which yet');
+    ok(await here(), 'the car arrives behind the door'); await run(12); s = await now(); ok(s.over && s.name === (await nameOf(s.car)) && s.prize === s.car && !s.skip, 'out it drives, and its name', s); ok(s.acts.join() === 'Use this ride', 'one thing to do next', s.acts);
+    await page.evaluate(() => document.querySelector('.is-won .mw-shrine-do button').click()); await page.waitForTimeout(350); const g = await page.evaluate(() => ({ phase: window.__mw.game.phase, tab: document.querySelector('.mw-garage .mw-tab[aria-selected=true]')?.id, on: document.querySelector('.mw-carpick [aria-pressed=true]')?.dataset.car, mine: window.__mw.view.mine, left: !!window.__mw.view.prize })); ok(g.phase === 'garage' && g.tab === 'mw-tab-car' && g.on === s.car && g.mine === s.car && !g.left, '“Use this ride”: the garage, with it chosen', g);
+  }
+  if (part('skip')) { let s;
+    // Any moment.
+    for (const t of [0.3, 1.2, 2.6, 3.6, 4.4, 5.2, 6.4]) { await fresh(10); await openIt(); await here(); await run(t); let i = 0; for (; i < 5 && !(await now()).over; i++) await tap(); s = await now(); ok(s.over && i <= 2 && s.charms === 0 && s.cars.length === 2 && s.name === (await nameOf(s.car)), `skipped after ${t} s: there in two taps at most, and one car`, [i, s]); }
+    // Esc, turning the phone, and leaving half way.
+    await fresh(10); await openIt(); await here(); await run(1); await page.setViewportSize({ width: 577, height: 820 }); await page.waitForTimeout(250); s = await now(); ok(s.part === 'open' && s.skip && !s.name, 'turning the phone doesn’t stop it', s); for (let i = 0; i < 9 && !(await now()).over; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(360); } s = await now(); ok(s.over && s.name, 'Esc gets you through it', s);
+    const fits = await page.evaluate(() => [...document.querySelectorAll('.is-won h2, .is-won button, .is-won p')].every((e) => { const r = e.getBoundingClientRect(); return !r.width || (r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight); })); ok(fits, 'and it all fits upright'); await page.setViewportSize({ width: 820, height: 577 }); await page.waitForTimeout(200);
+    await fresh(10); await openIt(); await run(1); await page.evaluate(() => window.__mw.game.go('title')); await page.waitForTimeout(250); s = await now(); ok(s.phase === 'title' && !s.prize && s.cars.length === 2 && !s.text, 'gone half way: nothing left over, and the car’s yours', s); await run(0.2);
+    await fresh(10); await openIt(); await run(0.5); const had = (await now()).car; await page.goto('about:blank'); await open(); s = await now(); ok(s.car === had && s.cars.length === 2 && s.charms === 0, 'the tab closed half way: still yours', s);
+    await fresh(10, ['hachi'], 'garage', true); await openIt(); await here(); await run(0.2); await page.waitForTimeout(150); s = await now(); ok(s.over && s.name && !s.skip && s.acts.length === 1, 'reduced motion: straight to it', s);
+  }
+  if (part('ways')) { let s;
+    // The drive up, and the ways in and back.
+    for (const from of ['title', 'garage']) {
+      await page.evaluate((from) => { const m = window.__mw; m.ui.still = m.view.fx.calm = false; m.game.go(from); m.game.save.charms = 12; m.game.films = true; }, from); await page.waitForTimeout(260);
+      if (from === 'garage') await page.evaluate(() => document.querySelector('.mw-garage #mw-tab-car').click());
+      const way = page.locator(from === 'title' ? '.mw-title .mw-item' : '.mw-garage .mw-boxway', { hasText: 'Visit shrine' }); ok(await way.count() === 1, `${from}: says where it goes`); await way.evaluate((e) => e.click()); await page.waitForFunction(() => window.__mw.game.phase === 'shrine'); s = await now(); ok(s.part === 'in' && s.skip, `${from}: you see the car drive up`, s);
+      if (from === 'title') { await tap(); s = await now(); ok(s.part === 'idle', 'a tap has you there', s); } else { await run(6); s = await now(); ok(s.part === 'idle' && !s.skip, 'and it gets there by itself', s); }
+      await page.waitForTimeout(400); await page.evaluate(() => document.querySelector('.mw-shrine [data-back]').click()); await page.waitForTimeout(700); ok((await now()).phase === from, 'and back where you came from', (await now()).phase);
+    }
+    // Short, and finished.
+    await fresh(6); s = await now(); ok(/You need 4 more/.test(s.text), 'says how many you’re short', s.text); await openIt(); s = await now(); ok(s.charms === 6 && s.cars.length === 1 && s.part === 'idle', 'and takes nothing');
+    await fresh(50, await page.evaluate(async (AT) => (await import(AT + 'run/save.ts')).CARS.map((c) => c.id), AT)); ok(/You found every car/.test((await now()).text), 'every car found');
+  }
+
+  if (part('files')) {
+    const files = '**/cars/box/*.bin*', hits = []; let held = []; await page.route(files, async (r) => { hits.push(r.request().url().split('/').pop().split('.')[0]); await new Promise((f) => held.push(f)); await r.continue().catch(() => {}); });
+    await fresh(40); ok(!hits.length, 'standing at the door fetches nobody', hits); await luck(0.01); await openIt(); await page.waitForTimeout(200); ok(hits.join() === 'tsubame', 'the one you got is sent for as you pay', hits);
+    await run(9); let s = await now(); ok(await page.evaluate(() => !!document.querySelector('.mw-shrine-skip[aria-busy]')), 'late: the door waits, and it says it’s loading', s.text); ok(!s.name && !s.prize, 'and shows nobody else meanwhile', s); await tap(); s = await now(); ok(!s.name && s.skip, 'a tap doesn’t show the wrong one either', s);
+    for (const f of held.splice(0)) f(); ok(await here(), 'here at last'); await run(12); s = await now(); ok(s.over && s.prize === 'tsubame', 'the right one', s);
+    await page.unroute(files); await page.route(files, (r) => r.abort()); await fresh(10); await luck(0.05); await openIt(); await page.waitForTimeout(300); await run(9); s = await now(); ok(/It’s yours, but it couldn’t be loaded/.test(s.text) && s.name === 'Tatsu', 'couldn’t be had: says so', s); ok(s.charms === 0 && s.cars.includes('tatsu'), 'and it’s still yours');
+    await page.unroute(files); await page.waitForTimeout(380); await page.evaluate(() => document.querySelector('.is-missing .mw-b-go').click()); ok(await here(), 'tried again: there it is'); await run(12); s = await now(); ok(s.over && s.prize === 'tatsu' && !/couldn’t/.test(s.text), 'and out it comes', s);
+    // The same in the garage.
+    await page.route(files, async (r) => { await new Promise((f) => held.push(f)); await r.abort(); }); const car = () => page.evaluate(() => { const c = document.querySelector('[data-car=arashi]'); return { busy: !!c.querySelector('[aria-busy]'), on: c.getAttribute('aria-pressed'), car: window.__mw.game.save.car, mine: window.__mw.view.mine, text: document.querySelector('.mw-cartab').textContent }; });
+    await page.evaluate(() => { const m = window.__mw; m.ui.still = true; m.game.go('title'); Object.assign(m.game.save, { cars: ['hachi', 'arashi'], car: 'hachi', paint: {} }); m.game.go('garage'); document.querySelector('.mw-garage #mw-tab-car').click(); document.querySelector('[data-car=arashi]').click(); }); let g = await car(); ok(g.busy && g.on === 'true' && g.mine === 'hachi', 'garage: busy, and the old one still there', g);
+    await page.waitForTimeout(150); for (const f of held.splice(0)) f(); await page.waitForFunction(() => /couldn’t be loaded/.test(document.querySelector('.mw-cartab').textContent), null, { timeout: 15000 }); g = await car(); ok(!g.busy && g.car === 'hachi' && g.mine === 'hachi' && /still in Hachi/.test(g.text), 'not to be had: says so, and you’re in the old one', g); await page.unroute(files);
+    await page.evaluate(() => { const m = window.__mw; m.game.go('title'); m.game.save.cars = ['hachi', 'mame', 'kaku', 'oukan', 'nezumi', 'momo']; m.game.go('garage'); document.querySelector('.mw-garage #mw-tab-car').click(); }); await page.evaluate(() => document.querySelector('[data-id=all]').click()); await page.evaluate(() => document.querySelector('.mw-allcars [data-car=momo]').click()); ok(await page.evaluate(() => window.__mw.game.save.car === 'momo' && !document.querySelector('.mw-allcars')), 'any of them in two taps');
+  }
+
+  if (part('skins')) {
+    const wore = () => page.evaluate(() => { const s = window.__mw.game.save; return [s.charms, s.paint.hachi ?? 0, JSON.stringify(s.skins), window.worn, document.querySelector('.mw-garage .mw-foot')?.textContent ?? '']; }), skin = (i) => page.evaluate((i) => document.querySelector(`[data-p="${i}"]`).click(), i), foot = (k) => page.evaluate((k) => document.querySelectorAll('.mw-garage .mw-foot button')[k].click(), k);
+    await page.evaluate(() => { const V = window.__mw.view, drive = V.drive.bind(V); V.drive = (o) => { window.worn = JSON.stringify(o); drive(o); }; });
+    const garage = (c, met = {}) => page.evaluate(([c, met]) => { const m = window.__mw; m.ui.still = true; m.game.go('title'); Object.assign(m.game.save, { charms: c, cars: ['hachi'], car: 'hachi', skins: {}, paint: { hachi: 2 }, met }); m.game.go('garage'); }, [c, met]).then(() => page.waitForTimeout(300)).then(() => page.evaluate(() => document.querySelector('#mw-tab-car').click())); // the old page takes a moment to leave
+    await garage(8); await skin(7); let w = await wore(); ok(w[0] === 8 && w[1] === 2 && w[2] === '{}' && /Buy for 5/.test(w[4]), 'trying one on costs nothing', w); const tried = w[3]; await foot(1); w = await wore(); ok(w[1] === 2 && /Start/.test(w[4]) && w[3] !== tried, 'taken off: the old one’s back', w);
+    await skin(7); await page.evaluate(() => document.querySelector('#mw-tab-ups').click()); ok((await wore())[3] !== tried, 'leaving the page takes it off'); await page.evaluate(() => document.querySelector('#mw-tab-car').click());
+    await skin(7); await foot(0); w = await wore(); ok(w[0] === 3 && w[1] === 7 && w[2] === '{"hachi":[7]}' && w[3] === tried, 'bought, and on', w); await skin(6); w = await wore(); ok(/2 more charms/.test(w[4]) && w[1] === 7, 'short: says by how many', w); await foot(0); w = await wore(); ok(w[0] === 3 && w[2] === '{"hachi":[7]}', 'and sells nothing', w);
+    // What a rival on the same car races in.
+    const of = await page.evaluate(async (AT) => { const { RIVALS } = await import(AT + 'run/rivals.ts'), { theirSkin, winsFor } = await import(AT + 'run/charms.ts'); const r = RIVALS.find((r) => r.car === 'hachi' && !r.boss && theirSkin(r.id)); return { id: r.id, name: r.name, n: theirSkin(r.id).n, all: winsFor(r.id) }; }, AT);
+    const met = (beaten) => ({ [of.id]: { met: 20, beaten, lost: 1 } }); await garage(50, met(of.all - 1)); await skin(of.n); w = await wore(); ok(w[1] === 2 && w[4].includes(`Beat ${of.name} 1 more time`) && !/Buy/.test(w[4]), 'a rival’s: try it on, and it says how to get it', w); await foot(0); w = await wore(); ok(w[0] === 50 && w[1] === 2, 'and no charms buy it', w);
+    await garage(50, met(of.all)); await skin(of.n); w = await wore(); ok(w[0] === 50 && w[1] === of.n && /Start/.test(w[4]), 'beaten often enough: it’s yours', w);
+    const end = await page.evaluate(async ([AT, of]) => { const m = window.__mw, { Run } = await import(AT + 'run/run.ts'), g = m.game; g.save.met = { [of.id]: { met: 9, beaten: of.all - 1, lost: 0 } }; g.use(new Run(5, { car: 'hachi' })); g.go('drive'); g.run.beaten.push(of.id); g.run.metNow?.add?.(of.id); g.run.ended = { how: 'wrecked', at: '0' }; for (let i = 0; i < 300 && g.phase === 'drive'; i++) m.tick(1 / 30); return [g.phase, g.news.skins.length, document.querySelector('.mw-end')?.innerText]; }, [AT, of]); ok(end[0] === 'over' && end[1] === 1 && /New graphic for Hachi/.test(end[2]), 'the night you win it, it says so', end);
+  }
+});
+console.log(bad.length ? `${bad.length} of ${n} wrong` : `all ${n} right`); process.exit(bad.length ? 1 : 0);

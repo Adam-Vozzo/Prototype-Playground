@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import main from './cars.bin?url';
 
-/** The cars out of the mystery box: a file each, fetched when somebody wants one. Everything else, and everyone in it, is in cars.bin. */
+/** The cars out of the shrine: a file each, fetched when somebody wants one. Everything else, and everyone in it, is in cars.bin. */
 const OWN = import.meta.glob<string>('./box/*.bin', { query: '?url', import: 'default', eager: true }), fileOf = (body: string): string | undefined => OWN[`./box/${body}.bin`];
 
 /** One indexed mesh in cars.bin: [byte offset, vertices, indices, 1 = right half only]. Written by scripts/midnight-wash/cars/pack.py. */

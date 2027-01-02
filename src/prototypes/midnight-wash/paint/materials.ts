@@ -130,7 +130,7 @@ vec3 beam(vec3 wp, vec3 n, float wet) {
   float high = clamp(uBeam - 1.0, 0.0, 1.0), rise = to.y - (uBeamDir.y / flat_ + 0.055) * f; // metres above the lamps
   float off = abs(d) / (2.0 + f * mix(0.27, 0.33, high)) * (1.0 + 0.9 * wet), side = exp(-1.5 * off * off);
   float reach = smoothstep(3.0, mix(14.0, 19.0, high), f * (1.0 + 0.5 * wet)) * exp(-f * mix(0.03, 0.016, high)), cut_ = mix(mix(0.12 * exp(-max(0.0, rise) * 0.6), 1.0, 1.0 - smoothstep(-0.05, 0.75, rise + wet * 0.3)), exp(-max(0.0, rise) * 0.2 * (1.0 + wet)), high);
-  return vec3(1.0, 0.74, 0.4) * side * reach * cut_ * (0.5 + 0.5 * max(0.0, -dot(n, normalize(to)))) * mix(18.0, 13.0, high) * uElectric;
+  return vec3(1.0, 0.74, 0.4) * side * reach * cut_ * (0.5 + 0.5 * max(0.0, -dot(n, normalize(to)))) * mix(18.0, 13.0, high) * min(1.0, uBeam * 2.0) * uElectric; // half is a parked car's, and all there is: below that it's going out
 }
 /** Two red beams going round on a patrol car's roof, across whatever they meet. wet: as for beam(). */
 uniform vec3 uSirenAt, uBeacon; uniform vec4 uSiren;

@@ -1,3 +1,5 @@
+import { CHARMS, theirSkin, wonAll } from './run/charms';
+import { rivalById, RIVALS } from './run/rivals';
 import { clamp } from './core/rng';
 import type { DriveInput } from './core/types';
 import { Auto } from './run/auto';
@@ -7,8 +9,9 @@ import { type Kept, Run, type Moment, type Worn } from './run/run';
 import { type GarageCar, load, type Save, catchUp, gloveGrade, moved, stash, stashed, stashedWorn, stashWorn, store, unlock } from './run/save';
 import { Sim } from './sim/sim';
 import { before, Film, merge, TURN } from './world/parking/film';
+import { Visit } from './world/shrine/visit';
 
-export type Phase = 'title' | 'garage' | 'drive' | 'reward' | 'parking' | 'over' | 'dawn';
+export type Phase = 'title' | 'garage' | 'drive' | 'reward' | 'parking' | 'over' | 'dawn' | 'shrine';
 const COAST: DriveInput = { steer: 0, throttle: 0, brake: 0, slide: false, boost: false, flash: false, lookBack: false };
 
 /** The whole evening: which screen is up, the current run, and the sim it drives. No drawing in here. */
@@ -19,7 +22,7 @@ export class Game {
   paused = false;
   readonly save: Save;
   /** What the finished night changed: new keys, and whether it was the best yet. For the last page. */
-  news: { cars: GarageCar[]; best: boolean; first: boolean } = { cars: [], best: false, first: false };
+  news: { cars: GarageCar[]; /** What rivals race in, yours from tonight. */ skins: NonNullable<ReturnType<typeof theirSkin>>[]; best: boolean; first: boolean } = { cars: [], skins: [], best: false, first: false };
   /** How fast time runs: eases to a stop when a page opens and back up when it closes, so you're never thrown into a corner. */
   pace = 1;
   /** How fast the road's clock runs against yours: 1, or less while it eases back in and when the night ends in a wreck. */
@@ -34,6 +37,8 @@ export class Game {
   films = false;
   /** The one that's on. */
   film: Film | null = null;
+  /** You're at the shrine: how far along it is. */
+  visit: Visit | null = null;
   private auto = new Auto();
   /** Seconds until the page that's coming (the choice after a duel, the end) opens. */
   private due = 0; private logged = false; /** Which road tonight was last written down on, and how long ago the car died. */ private noted = ''; private dead = 0;
@@ -52,7 +57,7 @@ export class Game {
   private hello(): void { for (const e of this.sim.events) this.run.handle(this.sim, e); }
   /** Put another run under the wheels, e.g. a fixed one for tests. */
   use(run: Run): void { this.run = run; this.sim = this.drive(); this.due = 0; this.logged = false; this.noted = run.leg.id; this.dead = 0; this.pace = 1; this.paused = false; this.film = null; this.hello(); this.onRoad(); }
-  go(phase: Phase): void { this.phase = phase; this.onPhase(); }
+  go(phase: Phase): void { this.gifts = null; if (phase === 'shrine') this.visit = new Visit(this.save.car, this.phase === 'garage' ? 'garage' : 'title', this.films); else this.visit = null; this.phase = phase; this.onPhase(); }
 
   /** A quiet road to look at behind the title. */
   attract(): void {
@@ -97,7 +102,8 @@ export class Game {
   step(dt: number, input: DriveInput): void {
     const run = this.run, sim = this.sim, open = this.phase === 'reward' || this.phase === 'parking';
     if (this.phase === 'parking' && this.film) this.reel(dt);
-    if (this.paused || open || this.phase === 'garage') { this.pace = 0; return; }
+    if (this.phase === 'shrine') this.visit?.step(dt);
+    if (this.paused || open || this.phase === 'garage' || this.phase === 'shrine') { this.pace = 0; return; }
     this.pace = Math.min(1, this.pace + dt / 0.9); this.rate = 1;
     const t = dt * (0.12 + 0.88 * this.pace * this.pace);
     if (this.phase === 'title') { if (sim.car.s > sim.leg.length - 1200) { sim.car.s = 420; this.onRoad(); } sim.advance(dt, this.auto.step(sim, dt, 34)); return; }
@@ -116,7 +122,7 @@ export class Game {
     const wait = this.greet > 0 && !input.throttle && !input.brake; sim.advance(t, wait ? { ...input, throttle: sim.car.speed < 27 ? 0.3 : 0.12 } : input); this.rate = dt > 0 ? t / dt : 1; if (this.greet > 0) this.hold(t, input);
     if (F) { S.fragile = frail; if (F.over) this.film = null; }
     for (let i = 0; i < sim.events.length; i++) run.handle(sim, sim.events[i]!);
-    run.update(sim, t);
+    this.give(sim, dt); run.update(sim, t);
     run.clock = this.clock;
     // Between races, at the start of each new road, tonight is worth writing down.
     if ((run.leg.id !== this.noted || (run.news && this.kept)) && run.settled) { this.noted = run.leg.id; run.news = false; this.tonight(run.pack(sim)); store(this.save); }
@@ -139,6 +145,16 @@ export class Game {
     return spec.clock + clamp(c.s / c.leg.length, 0, 1) * span;
   }
 
+  /** Charms you've won that aren't in the car yet, and the seconds to the next. */
+  private gifts: { left: number; of: number; wait: number; boss: boolean } | null = null;
+  /** How many of tonight's charms are still to come, for whoever's counting them. */
+  get owed(): number { return this.gifts?.left ?? 0; }
+  /** A boss's three, and the sunrise's five, come one at a time: you've just won them, so you see each one. */
+  private give(sim: Sim, dt: number): void {
+    for (const e of sim.events) if (e.t === 'duel' && e.phase === 'win' && rivalById(e.rival).boss) this.gifts = { left: CHARMS.boss, of: CHARMS.boss, wait: 0.45, boss: true };
+    if (this.run.ended?.how === 'dawn' && !this.logged) this.gifts = { left: CHARMS.sunrise + this.owed, of: CHARMS.sunrise, wait: 0.35, boss: false };
+    const G = this.gifts; if (!G?.left || (G.wait -= dt) > 0) return; const n = G.of - --G.left; G.wait = G.boss ? 0.36 : 0.3; sim.events.push({ t: 'gift', n, of: G.of, side: [0, -1, 1, -0.5, 0.5][(n - 1) % 5]! });
+  }
   private wait(dt: number, seconds: number): boolean { if (!this.due) this.due = seconds; this.due = Math.max(0, this.due - dt); if (this.due <= 0.0001) { this.due = 0; return true; } return false; }
   private after(dt: number): void {
     const run = this.run;
@@ -151,11 +167,11 @@ export class Game {
   }
   private finish(): void {
     this.logged = true; this.tonight(null); const s = this.save, best = Math.max(0, ...s.best.map((b) => b.km)), dawns = s.dawns;
-    this.run.log(s); this.news = { cars: unlock(s), best: s.nights > 1 && this.run.km > best, first: dawns === 0 && s.dawns > 0 }; store(s);
+    const had = RIVALS.filter((r) => wonAll(s, r.id)); this.run.log(s); this.news = { cars: unlock(s), skins: RIVALS.filter((r) => !had.includes(r) && wonAll(s, r.id)).flatMap((r) => theirSkin(r.id) ?? []), best: s.nights > 1 && this.run.km > best, first: dawns === 0 && s.dawns > 0 }; store(s);
   }
 
   /** Called off half way: what you did tonight still counts in the garage. */
-  quit(): void { for (const x of this.run.points()) this.save.cred += x.n; this.save.charms += this.run.charms; this.tonight(null); store(this.save); }
+  quit(): void { for (const x of this.run.points()) this.save.cred += x.n; this.save.charms += this.run.charms; this.run.knows(this.save); this.tonight(null); store(this.save); }
 
   choose(part: Part | null): void { this.run.choose(part, this.sim); this.go('drive'); }
   leave(): void {

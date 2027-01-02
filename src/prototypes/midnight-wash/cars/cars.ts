@@ -51,7 +51,7 @@ export interface TrafficModels { readonly root: THREE.Object3D; /** `eye`: where
 
 /** Loads whatever the models need. Awaited once before the title shows. `on` hears how much has come, 0 to 1. */
 export const loadCars = (on?: (share: number) => void): Promise<void> => load(on);
-/** A car out of the mystery box comes in a file of its own: wait for this before makeCar(), or you get Hachi's shape. Never fails; false if it couldn't be had. */
+/** A car out of the shrine comes in a file of its own: wait for this before makeCar(), or you get Hachi's shape. Never fails; false if it couldn't be had. */
 export const fetchCar = (look: Pick<CarLook, 'id' | 'who'>): Promise<boolean> => need(styleOf(look.who, look.id).body).then(() => true, () => false);
 /** It's all here already. */
 export const carHere = (look: Pick<CarLook, 'id' | 'who'>): boolean => !!info(styleOf(look.who, look.id).body);

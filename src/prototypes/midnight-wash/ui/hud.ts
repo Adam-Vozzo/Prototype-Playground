@@ -98,7 +98,7 @@ export class Hud {
     for (const e of sim.events) if (e.t === 'police' && e.phase === 'lost') this.shout('is-plain', 1.8, 'You got away from the police.', icon(Siren, 22), text('span', '', 'You got away')); else if (e.t === 'round') restart(this.seal, 'mad'); else if (e.t === 'near') { this.near.textContent = `+¥${yen(this.nearCash)}`; this.near.style.setProperty('--side', String(e.side)); this.near.style.setProperty('--chain', String(Math.min(6, e.chain - 1))); this.nearFor = 1.1; restart(this.near); restart(this.nerveBox, 'fed'); }
     if (this.nearFor > 0) { this.nearFor -= dt; flag(this.near, 'off', this.nearFor <= 0); }
     // What you have is always there: it's half of which road to take.
-    if (this.luckWas !== run.charms) { const more = this.luckWas < 0 ? 0 : run.charms - this.luckWas; this.luckWas = run.charms; this.luck.textContent = String(run.charms); flag(this.luckBox, 'off', !run.charms); if (more > 0 && !run.ended) { restart(this.luckBox, 'paid'); this.live.textContent = `${more} ${more === 1 ? 'charm' : 'charms'}. ${run.charms} tonight.`; } }
+    const luck = run.charms - this.game.owed; if (this.luckWas !== luck) { const more = this.luckWas < 0 ? 0 : luck - this.luckWas; this.luckWas = luck; this.luck.textContent = String(luck); flag(this.luckBox, 'off', !luck); if (more > 0) { restart(this.luckBox, 'paid'); this.live.textContent = `${more} ${more === 1 ? 'charm' : 'charms'}. ${luck} tonight.`; } }
     if (this.cashWas !== run.cash) { if (this.cashWas >= 0 && run.cash > this.cashWas) restart(this.purse.node, 'paid'); this.cashWas = run.cash; this.purse.set(`¥${yen(run.cash)}`); }
   }
 
@@ -153,7 +153,7 @@ export class Hud {
   private verdict(m: Extract<Moment, { t: 'verdict' }>): void {
     const n = shortName(m.who.name);
     if (m.won) { this.lampsGo = 1.6; this.shout('is-won', 1.9, `You beat ${n}.`, rivalSeal(m.who, 76), text('b', '', m.who.boss === 3 ? 'Last boss beaten' : m.who.boss ? 'Boss beaten' : 'You won'), ...(m.who.boss ? [el('mw-won-luck', partSketch('charm', 40), text('b', '', `+${CHARMS.boss}`))] : [])); return; }
-    const c = m.lost, sum = m.cash ? `¥${yen(m.cash)}` : ''; if (c?.off) { this.shout('is-lost is-taken', 5.5, `You lost. ${n} takes a part. ${spoken(c).replace('Replaces', 'You lose')}`, text('b', 'mw-taken-say', 'You lost this part'), turns(c, 88, 0, rivalSeal(m.who, 50)), changes(c)); return; }
+    const c = m.lost, sum = m.cash ? `¥${yen(m.cash)}` : ''; if (c?.off) { this.shout('is-lost is-taken', 5.5, `You lost. ${n} takes a part. ${spoken(c).replace('Replaces', 'You lose')}`, text('b', 'mw-taken-say', 'You lost this part'), turns(c, 88, rivalSeal(m.who, 50)), changes(c)); return; }
     this.shout('is-lost', 2.8, sum ? `You lost. ${n} takes ${sum}.` : `You lost to ${n}.`, rivalSeal(m.who, 44), text('span', '', sum ? `You lost ${sum}` : 'You lost'));
   }
 
