@@ -20,7 +20,7 @@ import { partSketch } from './things';
 export const shortName = (n: string): string => (/^(Madam|Mr|DJ) /.test(n) ? n : n.split(' ')[0]!);
 export const KIND: Record<LegKind, { icon: IconNode; word: string }> = {
   cruise: { icon: Moon, word: 'Quiet road' }, duel: { icon: Flag, word: 'Race' }, courier: { icon: Package, word: 'Delivery' },
-  patrol: { icon: Siren, word: 'Police' }, parking: { icon: CircleParking, word: 'Shop' }, boss: { icon: Crown, word: 'Boss race' },
+  patrol: { icon: Siren, word: 'Police' }, parking: { icon: CircleParking, word: 'Rest area' }, boss: { icon: Crown, word: 'Boss race' },
 };
 /** What sort of place it is, at a glance: the docks, the city, the mountain, the sea. */
 export const PLACE: Record<PlaceId, IconNode> = { bayshore: Ship, inner: Building2, touge: Mountain, coast: Waves };
@@ -109,7 +109,7 @@ export class Hud {
     if (c.body < this.bodyWas - 1) restart(this.body, 'hit'); else if (c.body > this.bodyWas + 2) restart(this.body, 'mend'); this.bodyWas = c.body;
     const low = c.body < max * 0.28, pc = c.body > 0 ? Math.max(1, Math.round((c.body / max) * 100)) : 0; flag(this.body, 'low', low); flag(this.share, 'low', low);
     if (pc !== this.shareWas) { this.shareWas = pc; this.share.textContent = `${pc}%`; }
-    const say = Math.ceil(c.body); if (say !== this.bodySaid) { this.bodySaid = say; this.body.setAttribute('aria-label', `Body ${say} of ${Math.round(max)}`); }
+    const say = Math.ceil(c.body); if (say !== this.bodySaid) { this.bodySaid = say; this.body.setAttribute('aria-label', `Condition ${pc}%`); }
     // Heat: only once it's worth knowing.
     if (!this.dabs.length) { this.dabs = Array.from({ length: 8 }, (_, i) => { const d = h('i'); d.style.setProperty('--i', String(i / 7)); return d; }); this.heat.append(...this.dabs); }
     flag(this.heat, 'off', c.heat < limit * 0.6 && !c.cooked); flag(this.heat, 'cooked', c.cooked); this.dabs.forEach((d, i) => flag(d, 'on', c.cooked || c.heat / limit > (i + 0.35) / 8));
@@ -190,8 +190,8 @@ export class Hud {
   }
   private road(s: LegSpec, i: number): HTMLElement {
     const who = s.rival && rivalById(s.rival), pay = s.kind === 'courier' ? this.game.run.worth(s).pay : '';
-    const sky = s.weather.rain > 0.2 ? icon(CloudRain, 16) : inFog(s) && icon(CloudFog, 16), what = s.kind === 'boss' && who ? `Boss: ${shortName(who.name)}` : pay || KIND[s.kind].word;
-    return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}`, icon(i ? ArrowRight : ArrowLeft, 22), el('mw-road-in', el('mw-road-at', icon(PLACE[s.place], 18), text('b', '', placeName(s)), sky), el('mw-road-for', who ? rivalSeal(who, 20) : icon(KIND[s.kind].icon, 16), pay && text('span', 'mw-wide-only', 'Delivery,'), text('span', '', what))));
+    const sky = s.weather.rain > 0.2 ? icon(CloudRain, 16) : inFog(s) && icon(CloudFog, 16);
+    return el(`mw-road mw-road-${i ? 'r' : 'l'} is-${s.kind}`, icon(i ? ArrowRight : ArrowLeft, 22), el('mw-road-in', el('mw-road-at', icon(PLACE[s.place], 18), text('b', '', placeName(s)), sky), el('mw-road-for', who ? rivalSeal(who, 20) : icon(KIND[s.kind].icon, 16), text('span', '', KIND[s.kind].word), pay && text('b', 'mw-wide-only', pay))));
   }
 
   private note(t: string, bad = false): void { const n = el(`mw-note${bad ? ' is-bad' : ''}`, t); this.notes.replaceChildren(n); setTimeout(() => { n.classList.add('off'); setTimeout(() => n.remove(), 260); }, 2400); }

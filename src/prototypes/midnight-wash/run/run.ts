@@ -199,7 +199,7 @@ export class Run {
       case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, spec))}`, pay: `¥${yen(this.pay(c, spec))}` }; }
       case 'patrol': return { what: 'Police', get: 'Near misses pay triple' };
       case 'parking': return { what: 'Rest area', get: 'Repairs and parts for sale' };
-      default: return { what: 'Quiet road', get: 'Hit nothing and 15% body is repaired' };
+      default: return { what: 'Quiet road', get: 'Hit nothing and get 15% condition back' };
     }
   }
   private prize(act: number): number { return 5000 + act * 2000; }
@@ -279,7 +279,7 @@ export class Run {
         if (h > 0.05) { if (h >= 0.8) this.delivered++; was.mark = 'cargo'; this.said.push({ t: 'delivered', n: this.earn(full * h * (h >= 0.95 ? 1.25 : 1), 'delivery'), health: h * 100 }); }
         else this.said.push({ t: 'delivered', n: 0, health: 0 });
       }
-      if (was.spec.kind === 'cruise' && !this.legHits && legNo(was.spec.id) > 1) { sim.grant({ body: 15 }); this.said.push({ t: 'news', text: 'You hit nothing: 15% body repaired.' }); }
+      if (was.spec.kind === 'cruise' && !this.legHits && legNo(was.spec.id) > 1) { sim.grant({ body: 15 }); this.said.push({ t: 'news', text: 'You hit nothing: condition +15%.' }); }
     }
     this.cargo = null; this.legHits = 0; this.lastS = 0;
     const pts: [number, number][] = [], D = sim.leg.data;
@@ -367,8 +367,8 @@ export class Run {
     return {
       parts: this.stock(spec.seed, act, []), seed: spec.seed,
       items: [
-        { id: 'patch', name: 'Small repair', does: '+35% body', price: price(4000), sold: false },
-        { id: 'full', name: 'Full repair', does: 'Body back to full', price: price(11000), sold: false },
+        { id: 'patch', name: 'Small repair', does: 'Condition +35%', price: price(4000), sold: false },
+        { id: 'full', name: 'Full repair', does: 'Condition back to 100%', price: price(11000), sold: false },
         { id: 'coolant', name: 'Coolant', does: '+25% cooling', price: price(4500), sold: false },
         { id: 'coffee', name: 'Coffee', does: 'Boost tank +20%', price: price(1800), sold: false },
         { id: 'rumour', name: 'Boss tip', does: 'Boss 20% weaker', price: price(2500), sold: false },
@@ -383,8 +383,8 @@ export class Run {
     if (p) { if (p.sold || this.toPay(p) > this.cash) return ''; this.cash -= p.price; p.sold = true; this.fit(p.part); sim.fit(this.stats(), this.mods()); return `${p.part.name} fitted`; }
     const it = shop.items.find((x) => x.id === id); if (!it || it.sold || it.price > this.cash) return '';
     this.cash -= it.price; it.sold = true;
-    if (id === 'patch') { sim.grant({ body: 35 }); return 'Body +35%'; }
-    if (id === 'full') { sim.grant({ body: 999 }); return 'Body full'; }
+    if (id === 'patch') { sim.grant({ body: 35 }); return 'Condition +35%'; }
+    if (id === 'full') { sim.grant({ body: 999 }); return 'Condition 100%'; }
     if (id === 'coolant') { this.buffs.push({ stats: { cooling: 1.25 } }); sim.fit(this.stats(), this.mods()); return 'Cooling +25%'; }
     if (id === 'more') { shop.parts = this.stock(shop.seed + 1, this.act, shop.parts.map((x) => x.part.id)); return '3 new parts'; }
     if (id === 'coffee') { this.buffs.push({ stats: { nerveMax: 1.2 } }); sim.fit(this.stats(), this.mods()); sim.grant({ nerve: 999 }); return 'Boost full'; }
