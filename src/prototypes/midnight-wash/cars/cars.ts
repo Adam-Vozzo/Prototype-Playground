@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CarId, CarState, Rgb, TrafficCar, TrafficKind } from '../core/types';
 import type { CatSpot } from './cat';
 import { Hero } from './hero';
-import { load } from './load';
+import { info, load, need } from './load';
+import { styleOf } from './looks';
 import { lampsOf, Traffic } from './traffic';
 
 /** How somebody's car looks. Only `id` is needed; anything unknown falls back to something sensible. */
@@ -50,6 +51,10 @@ export interface TrafficModels { readonly root: THREE.Object3D; /** `eye`: where
 
 /** Loads whatever the models need. Awaited once before the title shows. `on` hears how much has come, 0 to 1. */
 export const loadCars = (on?: (share: number) => void): Promise<void> => load(on);
+/** A car out of the mystery box comes in a file of its own: wait for this before makeCar(), or you get Hachi's shape. Never fails; false if it couldn't be had. */
+export const fetchCar = (look: Pick<CarLook, 'id' | 'who'>): Promise<boolean> => need(styleOf(look.who, look.id).body).then(() => true, () => false);
+/** It's all here already. */
+export const carHere = (look: Pick<CarLook, 'id' | 'who'>): boolean => !!info(styleOf(look.who, look.id).body);
 export const makeCar = (look: CarLook): CarModel => new Hero(look);
 /** Where a traffic car's lamps are: [x, y, z] of the right-hand one from the middle of the car on the road, nose towards -z, on the face of the lens; the left one is at -x. For whoever draws their glow: each kind, and each body within a kind, has them somewhere else. Allocates nothing. */
 export const trafficLamps = (kind: TrafficKind, tint: number): { head: readonly number[]; tail: readonly number[] } => lampsOf(kind, tint);

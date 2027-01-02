@@ -20,7 +20,7 @@ def build():
     s = sh.sides(plan.ts(6, 7, zs, 7, 5), [-1, -.1, 0, .1, .22, .36, .5, .62, .74, .87, 1, 1.25, 1.5, 1.75, 2]); extra = []
     for z in (AF, AR): s, e = arch(s, z, .300, .338); extra.append(e)
     door = rpoly([(-.52, .19), (.44, .19), (.60, .42), (.58, 1.2), (-.42, 1.2), (-.60, .7)], .07); s = cut(s, SIDE, [(rpoly([(-.74, .36), (-.66, .33), (-.60, .50), (-.63, .60), (-.70, .60)], .01), 'gap'), (door, 'paint@1')], where=OUT)
-    s = cut(s, SIDE, [(sbox(-5, -1, 5, .215), lambda t: 'trim' if t.startswith('paint') else t)])
+    s = cut(s, SIDE, [(rrect(1.44, .67, 1.55, .78, .02), 'paint@6')], where=OUT); s = cut(s, SIDE, [(sbox(-5, -1, 5, .215), lambda t: 'trim' if t.startswith('paint') else t)])
     s = cut(s, SIDE, [(rrect(-1.80, .43, -1.68, .465, .012), 'amber')], where=OUT)
     # ── nose: a wide mouth, two ducts, slim turn lamps
     mouth = rpoly([(-1, .195), (.33, .195), (.40, .350), (-1, .365)], .035); duct = rpoly([(.47, .20), (.64, .22), (.64, .32), (.47, .335)], .03)
@@ -56,7 +56,7 @@ def build():
     blade = [(-.13, .0), (-.06, .018), (.02, .024), (.03, .016), (-.04, .0), (-.13, -.006)]
     rise = lambda t: .955 + .055 * smooth(3.2, 4.3, t); parts.append(sweep(plan, [3.35, 3.55, 3.75, 4, 4.3, 4.65, 5], blade, 'paint@6', y=rise)); parts.append(rbox((.46, .94, 1.99), (.035, .13, .13), .012, 'paint@6'))
     parts.append(flat(rrect(-.13, -.009, .13, .009, .004), (0, 1.018, 2.172), 'high'))
-    X = surface_x(s); parts += [mirror((.745, .815, -.31), (.17, .095, .1), 'paint@7', arm=.03), handle(.42, .715, X(.42, .715), 'trim', .11), rbox((X(1.35, .62) - .004, .62, 1.35), (.012, .10, .10), .004, 'paint@6'),
+    X = surface_x(s); parts += [mirror((.745, .815, -.31), (.17, .095, .1), 'paint@7', arm=.03), handle(.42, .715, X(.42, .715), 'trim', .11),
               seat(.34, .44, y=.16, bucket=True, h=.62), rbox((0, .68, -.22), (1.2, .15, .34), .05, 'cabin'), rbox((0, .78, 1.12), (.95, .02, .6), .008, 'cabin'), rbox((0, 1.115, .04), (.19, .05, .02), .015, 'cabin')]
     sym = total(*parts)
     one = total(plate((0, .513, 2.098), '湾岸 33', '13-03', kana='す'), plate((0, .275, -2.10), '湾岸 33', '13-03', n=(0, 0, -1), kana='す', w=.30, h=.14), driver(.34, .44, y=.13, wheel_y=.40), pipe(.46, .235, 2.10, .058, .3),

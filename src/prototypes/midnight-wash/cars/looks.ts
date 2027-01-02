@@ -14,8 +14,8 @@ export const STYLES: Record<string, Style> = {
   hako: { body: 'hako', look: { paint: [0.16, 0.42, 0.36], paint2: [0.86, 0.82, 0.68], parts: ['soba'] }, colours: { letter: [0.88, 0.82, 0.62] } },
 
   // Out of the mystery box. Bodies marked STAND-IN borrow another car's until their own is built (scripts/midnight-wash/cars).
-  tsubame: { body: 'suisei', look: {} }, // STAND-IN
-  tatsu: { body: 'raijin', look: {} }, // STAND-IN
+  tsubame: { body: 'tsubame', look: { paint: [0.3, 0.34, 0.4], rims: [0.1, 0.1, 0.12] } },
+  tatsu: { body: 'tatsu', look: { paint: [0.84, 0.29, 0.03] } },
   arashi: { body: 'arashi', look: { paint: [0.012, 0.045, 0.34], rims: GOLD, stripe: [0.16, 0.015, 0.022] } },
   oni: { body: 'oni', look: { paint: [0.43, 0.46, 0.49] } },
   mame: { body: 'mame', look: { paint: [0.61, 0.011, 0.008] } },

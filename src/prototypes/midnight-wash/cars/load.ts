@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import url from './cars.bin?url';
+import main from './cars.bin?url';
+
+/** The cars out of the mystery box: a file each, fetched when somebody wants one. Everything else, and everyone in it, is in cars.bin. */
+const OWN = import.meta.glob<string>('./box/*.bin', { query: '?url', import: 'default', eager: true }), fileOf = (body: string): string | undefined => OWN[`./box/${body}.bin`];
 
 /** One indexed mesh in cars.bin: [byte offset, vertices, indices, 1 = right half only]. Written by scripts/midnight-wash/cars/pack.py. */
 type Group = [number, number, number, 0 | 1];
@@ -21,7 +24,7 @@ export interface CarInfo {
   lantern?: [number, number, number];
   /** Where each rival's own lamp shines from (cars/signature.ts). */
   sign?: Record<string, [number, number, number][]>;
-  /** Where the cat sits (scripts/midnight-wash/cars/extras.py, perch): [x, y, z, tilt] on the bonnet, [x, y, z, size] behind the back window. */
+  /** Where the cat sits (scripts/midnight-wash/cars/extras.py, perch): [x, y, z, tilt] on the bonnet, [x, y, z, size, how high it can hop] behind the back window. */
   cat?: [number[], number[]];
   /** Where the rear bumper still holds when the other end lets go: x, y (scripts/midnight-wash/cars/damage.py). */
   hang?: [number, number];
@@ -31,32 +34,36 @@ export interface CarInfo {
 }
 interface Pack { slots: [string, number, number, number, number, number][]; cars: Record<string, CarInfo>; base: number; buf: ArrayBuffer }
 
-let pack: Pack | null = null, loading: Promise<void> | null = null;
+/** By body, and the one everything else is in. */
+const packs = new Map<string, Pack>(); let pack: Pack | null = null; const loading = new Map<string, Promise<void>>();
 /** Milliseconds without a single byte before it's given up. */
 const STALL = 20000;
-let heard: (share: number) => void = () => {};
 /** The file, saying as it comes how much of it has. */
-async function download(): Promise<ArrayBuffer> {
-  const ac = new AbortController(); let late = 0; const wait = (): void => { clearTimeout(late); late = window.setTimeout(() => ac.abort(new Error('cars.bin: stalled')), STALL); }; wait();
+async function download(url: string, heard: (share: number) => void): Promise<ArrayBuffer> {
+  const ac = new AbortController(); let late = 0; const wait = (): void => { clearTimeout(late); late = window.setTimeout(() => ac.abort(new Error('cars: stalled')), STALL); }; wait();
   try {
-    const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw new Error(`cars.bin: ${r.status}`);
+    const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw new Error(`cars: ${r.status}`);
     const all = Number(r.headers.get('content-length')) || 0, from = r.body?.getReader(); if (!from) return await r.arrayBuffer();
     const bits: Uint8Array<ArrayBuffer>[] = []; let n = 0; for (;;) { const { done, value } = await from.read(); if (done) break; wait(); bits.push(value); n += value.length; if (all) heard(Math.min(1, n / all)); }
     return await new Blob(bits).arrayBuffer();
   } finally { clearTimeout(late); }
 }
-/** `on` hears how much has come, 0 to 1. After a failure it can be asked again. */
-export function load(on?: (share: number) => void): Promise<void> {
-  if (on) heard = on;
-  return (loading ??= (async () => {
-    let buf = await download();
-    // Packed with gzip, unless a server has already unpacked it on the way.
-    if (new Uint8Array(buf, 0, 2)[0] === 0x1f && new Uint8Array(buf, 0, 2)[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Omit<Pack, 'base' | 'buf'>;
-    pack = { ...head, base: 4 + n, buf };
-  })().catch((e: unknown) => { loading = null; throw e; }));
+async function open(url: string, on: (share: number) => void): Promise<Pack> {
+  let buf = await download(url, on);
+  // Packed with gzip, unless a server has already unpacked it on the way.
+  if (new Uint8Array(buf, 0, 2)[0] === 0x1f && new Uint8Array(buf, 0, 2)[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Omit<Pack, 'base' | 'buf'>;
+  return { ...head, base: 4 + n, buf };
 }
-export const info = (id: string): CarInfo | undefined => pack?.cars[id];
+/** After a failure it can be asked again. */
+const once = (key: string, go: () => Promise<void>): Promise<void> => { let p = loading.get(key); if (!p) { p = go().catch((e: unknown) => { loading.delete(key); throw e; }); loading.set(key, p); } return p; };
+let heard: (share: number) => void = () => {};
+/** What everyone needs. `on` hears how much has come, 0 to 1. */
+export function load(on?: (share: number) => void): Promise<void> { if (on) heard = on; return once('', async () => { pack = await open(main, (s) => heard(s)); }); }
+/** One more body, if it has a file of its own and isn't here yet. */
+export const need = (body: string): Promise<void> => { const url = fileOf(body); return !url || packs.has(body) ? Promise.resolve() : once(body, async () => { packs.set(body, await open(url, () => {})); }); };
+const from = (id: string): Pack => packs.get(id) ?? pack!;
+export const info = (id: string): CarInfo | undefined => from(id)?.cars[id];
 
 /** Colours for named slots (see scripts/midnight-wash/cars/slots.py), e.g. { paint2: [0.02, 0.02, 0.03] }. A fourth number changes the part id too. */
 export type Colours = Record<string, readonly [r: number, g: number, b: number, part?: number] | undefined>;
@@ -69,7 +76,7 @@ export const geometry = (id: string, names: string[], colours: Colours = {}): TH
 
 /** Join pieces into one geometry, with aBone for celMaterial's LIMBS if asked. Right-hand halves are mirrored here. */
 export function assemble(pieces: Piece[], colours: Colours, bones = true): THREE.BufferGeometry {
-  const P = pack!, list = pieces.flatMap((p) => p.names.map((n) => P.cars[p.id]!.groups[n]).filter((g): g is Group => !!g).map((g) => [...g, p] as const));
+  const P = pack!, list = pieces.flatMap((p) => p.names.map((n) => from(p.id).cars[p.id]!.groups[n]).filter((g): g is Group => !!g).map((g) => [...g, p] as const));
   let nv = 0, ni = 0; for (const g of list) { const k = g[3] ? 2 : 1; nv += g[1] * k; ni += g[2] * k; }
   const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), tint = new Uint8Array(nv * 4), inf = new Uint8Array(nv * 4), bone = new Uint8Array(bones ? nv * 4 : 0), index = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   const b8 = (v: number): number => Math.max(0, Math.min(255, Math.round(v * 255)));
@@ -78,7 +85,7 @@ export function assemble(pieces: Piece[], colours: Colours, bones = true): THREE
   let v0 = 0, i0 = 0;
   for (const [at, n, m, sym, piece] of list) {
     const off = piece.at ?? [0, 0, 0], own = piece.bone ?? 0, mix = piece.blend;
-    const o = P.base + at, p = new Int16Array(P.buf.slice(o, o + n * 6)), ix = new Uint16Array(P.buf.slice(o + n * 6, o + n * 6 + m * 2)), nn = new Int8Array(P.buf, o + n * 6 + m * 2, n * 3), s = new Uint8Array(P.buf, o + n * 9 + m * 2, n * 2);
+    const { base, buf } = from(piece.id), o = base + at, p = new Int16Array(buf.slice(o, o + n * 6)), ix = new Uint16Array(buf.slice(o + n * 6, o + n * 6 + m * 2)), nn = new Int8Array(buf, o + n * 6 + m * 2, n * 3), s = new Uint8Array(buf, o + n * 9 + m * 2, n * 2);
     for (let side = 1; side >= (sym ? -1 : 1); side -= 2) {
       for (let k = 0; k < n; k++) {
         const v = v0 + k, l = look[s[k * 2]!]!;

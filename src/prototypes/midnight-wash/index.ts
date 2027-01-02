@@ -5,7 +5,7 @@ import { keepAwake } from '../../lib/sensors';
 import type { Cleanup, MountFn } from '../../types';
 import signs from './assets/sign.woff2?url';
 import { Sound } from './audio/audio';
-import { loadCars } from './cars/cars';
+import { fetchCar, loadCars } from './cars/cars';
 import { FrameClock } from './core/clock';
 import { Input } from './core/input';
 import { Game } from './game';
@@ -51,7 +51,8 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   const art = title(Math.min(2, devicePixelRatio || 1) > 1 ? 2 : 1.5), name = h('canvas', { class: 'mw-lettering', width: art.width, height: art.height, 'aria-hidden': 'true' }); name.getContext('2d')!.drawImage(art, 0, 0); wait.prepend(el('mw-loading-name', name)); wait.classList.add('is-named');
   await new Promise((f) => setTimeout(f, 30)); if (signal.aborted) return;
 
-  const game = new Game(); let canvas!: HTMLCanvasElement, view!: View;
+  const game = new Game(); await Promise.all([game.save.car, game.run.car].map((id) => fetchCar({ id }))); if (signal.aborted) return;
+  let canvas!: HTMLCanvasElement, view!: View;
   /** A canvas and everything painted on it. Made again from nothing whenever the browser takes the graphics memory back: what was sent there isn't kept anywhere else. */
   const open = (): void => {
     const c = h('canvas', { class: 'mw-canvas', role: 'img', 'aria-label': 'The road' }); view = new View(c, game); canvas = c; box.prepend(c);

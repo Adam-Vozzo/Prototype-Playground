@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeCar, makeTraffic, type CarLook, type CarModel } from './cars/cars';
+import { carHere, fetchCar, makeCar, makeTraffic, type CarLook, type CarModel } from './cars/cars';
 import { roadFrame } from './core/fractions';
 import type { Leg } from './core/leg';
 import type { CarState, PlaceId, TrafficCar } from './core/types';
@@ -49,7 +49,9 @@ export class View {
   rides(on: boolean): void { this.rider = on; }
   get riding(): boolean { return this.rider; }
   /** Swap the player's car. */
-  drive(look: CarLook): void { this.mine = look.id; this.way = null; this.scene.remove(this.you.root); this.you.dispose(); this.you = grounded(makeCar(look), true); this.scene.add(this.you.root); }
+  drive(look: CarLook): void { const n = ++this.asked; if (carHere(look)) this.swap(look); else void fetchCar(look).then(() => { if (n === this.asked && !this.gone) this.swap(look); }); }
+  private asked = 0; private gone = false;
+  private swap(look: CarLook): void { this.mine = look.id; this.way = null; this.scene.remove(this.you.root); this.you.dispose(); this.you = grounded(makeCar(look), true); this.scene.add(this.you.root); }
   /** The sim was replaced. */
   reset(): void { this.next = null; this.unpost(); this.rider = false; this.night.snap(); this.world.clear(); this.fx.clear(); this.parcels.clear(); this.charms.clear(); }
   /** Build everything in sight at once (loading, or a test stage). */
@@ -177,7 +179,7 @@ export class View {
     for (const o of off) o!.visible = true;
     cam.position.copy(was.p); cam.quaternion.copy(was.q); cam.up.copy(was.up); cam.fov = was.fov; if (was.view) cam.view = was.view; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); frame(); this.draw(); return c;
   }
-  dispose(): void { this.unpost(); this.amber?.geometry.dispose(); this.quad.dispose(); this.rest?.dispose(); this.next = null; this.paints.dispose(); this.world.dispose(); this.fx.dispose(); this.parcels.dispose(); this.charms.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
+  dispose(): void { this.gone = true; this.unpost(); this.amber?.geometry.dispose(); this.quad.dispose(); this.rest?.dispose(); this.next = null; this.paints.dispose(); this.world.dispose(); this.fx.dispose(); this.parcels.dispose(); this.charms.dispose(); this.traffic.dispose(); this.you.dispose(); this.rival?.dispose(); this.painter.dispose(); }
 }
 
 /** Backed in and going nowhere. */
