@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { inPerson } from '../../regulars/presence.ts';
 import { floods,mid,regulars,top,type Stall } from './layout.ts';
 
 // Each channel stores visibility to one roof lamp. Draw the shadows on
@@ -43,6 +44,7 @@ export function paintDeck(stalls:Stall[],soles:T.Matrix4[]){
         project(s,t,.53,yaw,.94,1.14,.95);
       }
       project(along,x,1.21,yaw,.78,1.29,.93);
+      if(!inPerson(driver))continue;
       const person=regulars[driver];
       for(const [y,w,d] of [[.31,.25,.135],[.65,.24,.126],[.95,.202,.161],[1.24,.271,.154],[1.45,.232,.152],[1.64,.114,.12]])
         project(person.along,person.x,y,person.yaw,w,d,.73);
@@ -62,6 +64,7 @@ export function paintDeck(stalls:Stall[],soles:T.Matrix4[]){
         }
       }
     });
+    if(!inPerson(driver))continue;
     const person=regulars[driver];
     pool(person.along,person.x,.22,.24,.53,.41);
   }

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { inPerson } from '../../regulars/presence.ts';
 import { createRegular } from '../../regulars/index.ts';
 import { createMeetRival } from '../../cars/meet.ts';
 import { drivers } from '../../drive.ts';
@@ -9,7 +10,7 @@ import { guests,regulars,top } from './layout.ts';
 import { paintDeck } from './contact.ts';
 
 // Keep the motorway's three batched car materials. Only visiting the upper
-// level needs articulated figures, near car interiors or the painted floor.
+// level needs Mako, near car interiors or the painted floor.
 export function gathering(site:Roadside,inverse:T.Matrix4){
   const road=allLinks[site.link],group=new T.Group(),here=new T.Vector3();
   group.name='Night crew · '+site.link;
@@ -24,17 +25,19 @@ export function gathering(site:Roadside,inverse:T.Matrix4){
   const soles:T.Matrix4[]=[];
   const hosts=stalls.map(stall=>{
     const id=stall.driver,spot=regulars[id];
-    const driver=createRegular(id);
-    // Read the actual posed ankles in deck coordinates before bending
-    // into the road frame. The contact map is in the unbent survey.
-    driver.root.position.set(spot.along,0,spot.x);
-    driver.root.rotation.y=spot.yaw;
-    driver.root.updateMatrixWorld(true);
-    for(const tag of ['shoe.L','shoe.R']){
-      const shoe=driver.root.getObjectByName(tag);
-      if(shoe)soles.push(shoe.matrixWorld.clone());
+    const driver=inPerson(id)?createRegular(id):undefined;
+    if(driver){
+      // Read the actual posed ankles in deck coordinates before bending
+      // into the road frame. The contact map is in the unbent survey.
+      driver.root.position.set(spot.along,0,spot.x);
+      driver.root.rotation.y=spot.yaw;
+      driver.root.updateMatrixWorld(true);
+      for(const tag of ['shoe.L','shoe.R']){
+        const shoe=driver.root.getObjectByName(tag);
+        if(shoe)soles.push(shoe.matrixWorld.clone());
+      }
+      seat(driver.root,spot);
     }
-    seat(driver.root,spot);
     const car=createMeetRival(id,drivers[id].paint);
     seat(car.root,stall);
     const centre=road.at(site.s+stall.along,stall.x,top+.72);
@@ -48,6 +51,7 @@ export function gathering(site:Roadside,inverse:T.Matrix4){
     const walk=view.meet?.link===site.link?view.meet:undefined;
     for(const {car,driver,id,centre} of hosts){
       car.setDistance(centre.distanceTo(eye));
+      if(!driver)continue;
       driver.root.getWorldPosition(here);
       const range=here.distanceTo(eye);
       const talking=walk?.talk===id;
@@ -56,7 +60,7 @@ export function gathering(site:Roadside,inverse:T.Matrix4){
     }
   }
   function dispose(){
-    for(const {car,driver} of hosts){driver.dispose();car.dispose();}
+    for(const {car,driver} of hosts){driver?.dispose();car.dispose();}
     group.removeFromParent();
     contact.dispose();contact.image.width=contact.image.height=1;
   }

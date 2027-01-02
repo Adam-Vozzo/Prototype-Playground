@@ -3,6 +3,7 @@ import {bridgeLamp,createDeck} from './deck.ts';
 import {apron} from './apron.ts';
 import {createKiosk,prepareKiosk} from '../kiosk/index.ts';
 import {createVan,prepareVan} from '../sound-van/index.ts';
+import {inPerson} from '../regulars/presence.ts';
 import {createRegular,prepareRegulars} from '../regulars/index.ts';
 import {createMeetRival} from '../cars/meet.ts';
 import {drivers} from '../drive.ts';
@@ -38,6 +39,7 @@ export function createCourt(renderer:T.WebGLRenderer,hdr:boolean,scene:T.Scene,g
  const driversHere=hosts.map(({car,person},id)=>{
    const m=createMeetRival(id,drivers[id].paint);
    place(m.root,car);root.add(m.root);
+   if(!inPerson(id))return {m,driver:undefined};
    const driver=createRegular(id);
    // Both ankles stay planted through the gestures. Read the posed bones
    // in deck metres once, before the parent adds the harbour transform.
@@ -104,7 +106,7 @@ export function createCourt(renderer:T.WebGLRenderer,hdr:boolean,scene:T.Scene,g
    for(let i=0;i<driversHere.length;i++){
      const {driver,m}=driversHere[i];
      m.setDistance(localCamera.position.distanceTo(m.root.position));
-     driver.update(dt,t+i*.87,camera.position,s.focus===i?1:0,s.focus===i?s.gesture:0);
+     driver?.update(dt,t+i*.87,camera.position,s.focus===i?1:0,s.focus===i?s.gesture:0);
    }
    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
    for(const a of guests)if(visible(a))cars.push(a);
@@ -133,6 +135,6 @@ export function createCourt(renderer:T.WebGLRenderer,hdr:boolean,scene:T.Scene,g
    reflect(wet:number,quality:number){ground.reflect(scene,camera,wet,quality);},
    dispose(){
      root.removeFromParent();sound.dispose();kioskShop.dispose();steel.dispose();ground.dispose();
-     for(const {m,driver} of driversHere){driver.dispose();m.dispose();}
+     for(const {m,driver} of driversHere){driver?.dispose();m.dispose();}
    }};
 }

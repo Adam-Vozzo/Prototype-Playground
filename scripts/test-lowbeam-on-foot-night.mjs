@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Drive,newProfile} from '../src/prototypes/lowbeam/drive.ts';
 import {Journey} from '../src/prototypes/lowbeam/freeway/journey.ts';
+import {paths} from '../src/prototypes/lowbeam/freeway/foot/paths.ts';
 import {Deck,walkSite} from '../src/prototypes/lowbeam/freeway/foot/deck.ts';
 import {cruiseLinks} from '../src/prototypes/lowbeam/freeway/layout/pass.ts';
 import {placeSite} from '../src/prototypes/lowbeam/freeway/service-sites.ts';
@@ -233,9 +234,17 @@ test('either side of Q1 leads on foot to the five drivers, radio studio and same
     walk(aisle,-roofDoor);
     walk(-12.2,-roofDoor);
     assert.equal(meet.floor(p),top);
-    const spot=actor===-1?{x:-11.62,along:-.73}:regulars[actor];
-    Object.assign(p,actor===-1?{x:-9.8,z:.73}:{x:spot.x+.04,z:-spot.along+(spot.along>0?1.64:-1.64)});
-    assert.ok(deck.resolve(p));
+    const spot=actor===-1?{x:-11.62,along:-.73}:actor===0?regulars[0]:meet.stalls.find(car=>car.driver===actor);
+    // Go all the way from the stairs, following the open aisle around the
+    // radio booth. Approach each window or meet Mako by the front wing.
+    const [x,z]=[[-9.8,.73],[-10.67,14.42],[-11.31,7.5],[-10.64,-15.37],[-10.38,15.48],[-10.64,-15.37]][actor+1];
+    const route=paths(meet.roof,{x,z},[-14.47,-6.84,19.66]);
+    for(let i=0;i<1300&&Math.hypot(p.x-x,p.z-z)>.14;i++){
+      const q=route(p)??{x,z};
+      step(Math.atan2(q.x-p.x,p.z-q.z));
+    }
+    p.stop();
+    assert.ok(Math.hypot(p.x-x,p.z-z)<.16,'Cannot walk to '+actor+' from the landing on '+link);
     p.yaw=Math.atan2(spot.x-p.x,p.z+spot.along);
     const hit=deck.closest(p)?.key;
     assert.equal(hit,actor===-1?'broadcast':'host'+actor);

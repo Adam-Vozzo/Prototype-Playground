@@ -1,3 +1,5 @@
+import {inPerson} from '../regulars/presence.ts';
+
 // P7 sits on the reclaimed strip inside the east turn. +X looks south,
 // -Z looks across lane 3 to the wheel. All dimensions here are metres.
 export const site={x:1894,y:14.23,z:102,turn:-Math.PI/2,s:4074};
@@ -19,8 +21,8 @@ export const guest=marker(3.0,1.36,-.347);
 export const van=marker(-14.6,4.2,2.202);
 export const kiosk=marker(-23.8,-10.31,.483);
 export const callbox=marker(9.4,13.03,Math.PI);
-// The open space ahead of every nose belongs to a person, not the next
-// car. The halo of the rest stop frames the group on the western row.
+// Reserve an approach beside each nose, clear of the next car. Only a
+// driver standing here should block walkers and cast a contact shadow.
 export const hosts=[
  {car:marker(-4.28,.64,3.531),person:marker(-2.08,2.03,.294)},
  {car:marker(-14.36,-9.09,3.614),person:marker(-12.22,-7.37,.67)},
@@ -73,7 +75,8 @@ export function brush(p:XY,w:Bay,slack:number){
  p.x+=(x*c+z*s)*k;p.z+=(z*c-x*s)*k;
  return true;
 }
-export const crowd=hosts.map(({person})=>({...person,r:.327})).concat(poles.map(({x,z})=>({x,z,yaw:0,r:.26})));
+export const onDeck=hosts.filter((_,i)=>inPerson(i));
+export const crowd=onDeck.map(({person})=>({...person,r:.327})).concat(poles.map(({x,z})=>({x,z,yaw:0,r:.26})));
 export class Terrace {
  resolve(p:XY){
    const slack=.273;

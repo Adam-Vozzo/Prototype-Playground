@@ -4,6 +4,7 @@
 @import './identity/events.css';
 @import './identity/handset.css';
 @import './identity/scale.css';
+@import './identity/dialogue.css';
 
 .lb-game .lb-resolution{float:right;font:600 11px/1.6 Lowbeam,monospace;letter-spacing:.04em;font-variant-numeric:tabular-nums;opacity:.8}
 @font-face{font-family:Lowbeam;src:url('@fontsource/oxanium/files/oxanium-latin-500-normal.woff2') format('woff2');font-weight:400 500;font-display:swap}
