@@ -7,9 +7,8 @@ import { yen } from '../../run/run';
 import { carById, type Settings as Set_ } from '../../run/save';
 import { button, el, nightDots, press, text } from '../bits';
 import { card, heading, inked, item, menu, stat } from '../kit';
-import { carSketch } from '../sketch';
 import { partSketch } from '../things';
-import { type Desk, pips, sure } from './common';
+import { type Desk, named, pips, sure } from './common';
 
 export const settings = (d: Desk): HTMLButtonElement => { const b = button('Settings', () => { b.focus({ preventScroll: true }); d.click('page'); d.open(settingsPage(d)); }, { kind: 'bare' }); return b; };
 function slider(name: string, value: number, lo: number, hi: number, show: (v: number) => string, on: (v: number) => void): HTMLElement {
@@ -51,10 +50,10 @@ function habitLine(t: Tag, n: number): HTMLElement {
   const H = HABITS[t], all = Math.min(3, n), line = el(`mw-habitline${all === 3 ? ' is-on' : ''}`, pips(all, 3), text('span', '', all === 3 ? effects(H) : `One more part: ${effects(H)}`)); line.setAttribute('aria-label', `${H.word} set, ${all} of 3: ${effects(H)}`); return line;
 }
 export function pausePage(d: Desk, resume: () => void): HTMLElement {
-  const { game } = d, { run, sim } = game, won = run.points().reduce((t, x) => t + x.n, 0), c = carById(run.car), max = sim.car.stats.bodyMax, whole = Math.round(Math.max(0, sim.car.body / max) * 100);
+  const { game } = d, { run, sim } = game, tall = innerHeight > innerWidth, won = run.points().reduce((t, x) => t + x.n, 0), c = carById(run.car), max = sim.car.stats.bodyMax, whole = Math.round(Math.max(0, sim.car.body / max) * 100);
   const quit = item('Give up', Flag, () => { if (!sure(quit, won ? `End it with ${won} points?` : 'End this night?')) { d.click('deny'); return; } d.click('back'); game.quit(); d.home(); });
   const set = item('Settings', Settings2, () => { set.focus({ preventScroll: true }); d.click('page'); d.open(settingsPage(d)); });
-  const mine = card('mw-mycar', carSketch(run.car, c.paints[game.save.paint[run.car] ?? 0]!.rgb, 250),
+  const mine = card('mw-mycar', named(el('mw-shot', d.shot(Math.min(440, innerWidth - 40), tall ? (innerHeight < 640 ? 84 : 150) : innerHeight < 481 ? 104 : 168)), `Your car, condition ${whole}%`),
     el('mw-mycar-top', text('h3', '', c.name), stat('Condition', `${whole}%`, whole < 35 ? 'is-low' : ''), stat('Money', `¥${yen(run.cash)}`), stat('Points', String(won))), build(d));
   return inked('mw-over-road mw-pausing', [heading('Paused'), el('mw-far', text('span', 'mw-label', 'Progress'), nightDots(run.leg.id)),
     menu(item('Drive on', Play, resume, { first: true }), set, game.kept && item('Save and quit', DoorOpen, () => { d.click('back'); d.home(); }), quit)], [mine]);

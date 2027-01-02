@@ -14,7 +14,7 @@ import { rewardPage } from './pages/reward';
 import { parkingPage } from './pages/shop';
 import { titlePage } from './pages/title';
 
-export interface Hands { input?: Input; sound?: Sound; signal?: AbortSignal; /** Settings changed. */ apply?: () => void; /** The car or its colour changed. */ look?: () => void }
+export interface Hands { input?: Input; sound?: Sound; signal?: AbortSignal; /** Settings changed. */ apply?: () => void; /** The car or its colour changed. */ look?: () => void; /** Your car, as it is and where it is. */ shot?: (w: number, h: number) => HTMLCanvasElement }
 
 const BEAT = 280; // ms
 
@@ -52,7 +52,7 @@ export class Ui {
     this.guard(hands.signal);
     const self = this;
     this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true));
-    this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: () => hands.look?.(), mark: (id, broke) => this.row.mark(id, broke),
+    this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: () => hands.look?.(), shot: (w, t) => hands.shot?.(w, t) ?? h('canvas'), mark: (id, broke) => this.row.mark(id, broke),
       begin: () => this.sweep(() => game.begin()), carryOn: () => this.sweep(() => game.carryOn()), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => this.sweep(() => game.leave()) };
     game.turn = (f) => this.sweep(f);
     this.root.append(this.hudBox.root, this.hudBox.live, this.row.root, this.wipe);

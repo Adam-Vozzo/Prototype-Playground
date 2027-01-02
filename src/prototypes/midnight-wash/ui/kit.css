@@ -30,6 +30,8 @@
 .mw-stat { display: grid; gap: 1px; } .mw-stat > span { font: 600 var(--f1)/1.3 var(--hand); color: var(--pencil); } .mw-stat > b { font: 400 var(--f4)/1.15 var(--brush); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mw-panel .mw-stat > span { color: var(--soft); }
 
+/* A photograph of your car as it is now (Desk.shot), cropped to the card. */
+.mw-shot { width: 100%; } .mw-shot canvas { display: block; width: 100% !important; object-fit: cover; }
 /* Something you can take: the whole card is the button. */
 .mw-offer { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; border-radius: var(--r); background: var(--card); color: var(--ink); box-shadow: var(--lift); font: 600 var(--f1)/1.3 var(--hand); text-align: left; cursor: pointer; transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), filter var(--dur-1) var(--ease-out); }
 .mw-offer-art { flex: none; display: grid; place-items: center; height: 84px; border-radius: var(--r) var(--r) 0 0; background: var(--mw-wet) center / cover, var(--tint); } .mw-offer-art .mw-thing { filter: drop-shadow(0 0 2px #fff8e6) drop-shadow(0 3px 3px rgb(20 16 50 / .3)); transition: transform var(--dur-2) var(--ease-out); }

@@ -15,6 +15,13 @@ something new, put it in the kit so the next page has it too.
 The picture behind is part of the page. Never cover it all, and never dim it evenly to hide it: on the title, in the
 garage and in a rest area it's the best thing on the glass.
 
+## Cars
+
+Never a drawing of a car on a page. Yours is the real one: in the scene behind (garage, rest area, title), or a photograph
+taken that moment with `d.shot(w, h)` in an `el('mw-shot', …)`, so its dents, paint and fitted parts are what you have.
+Anybody else's, and cars you haven't got, are portraits painted by the same engine (`ui/portraits.ts`, being made).
+The small car in the corner while driving is a gauge, and stays a drawing.
+
 ## Rules
 
 - Words: page names in `heading()` (34 px, 27 on short glass, a red line under). Names of things in the brush face,

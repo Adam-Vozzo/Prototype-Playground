@@ -45,7 +45,7 @@ export const mount: MountFn = async (root, { signal }) => {
     view.chase.shakeOn = S.shake && !calm.matches; view.fx.calm = calm.matches; ui.still = calm.matches; input.sensitivity = S.steer; input.autoThrottle = S.auto; sound.volume({ music: S.music, sound: S.sound });
     for (const u of box.querySelectorAll('.mw-unit')) u.textContent = S.units === 'mph' ? 'mph' : 'km/h';
   };
-  const ui = new Ui(game, { signal, input, sound, apply, look }); box.append(ui.root);
+  const ui = new Ui(game, { signal, input, sound, apply, look, shot: (w, t) => view.shot(w, t) }); box.append(ui.root);
   apply(); calm.addEventListener('change', apply, { signal });
 
   const scene = (): void => { const p = game.phase, s = game.sim.leg.spec; sound.scene(p === 'reward' ? 'drive' : p, { place: s.place, clock: game.clock }); };
