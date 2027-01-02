@@ -1,7 +1,7 @@
 // Whole nights of road, as they're really laid, looked over for things only a few players ever drive into:
 //   apart    the two branches of a fork never come near each other again while either can be seen (the other one's road, cars and walls would cross yours)
 //   water    no road goes under the sea of the one before it, beside it or after it: those are flat sheets out to the horizon
-//   lanes    nothing solid stands between 0.5 and 3.9 m over the lanes, anywhere along a leg (but for the nose of land where it splits, which you're steered round)
+//   lanes    nothing solid stands between 0.5 and 3.9 m over the lanes, anywhere along a leg or the other way out of the fork before it (but for the nose of land where it splits, which you're steered round)
 //   cliffs   the land beside the road never ends or steps in a wall of its own: 18 m up within 9 m along
 //   joins    where one leg hands over to the next nothing steps: the line, its height, heading, slope, bank, width, edges and painted lines, the colour of
 //            the tarmac and the pattern in it; and, as built, tarmac right across with no hole in it and no lip
@@ -106,6 +106,8 @@ const SOFT = new Set([K.BRINE, K.SEA, K.WIRE, K.DECAL, K.MARKING, K.ASPHALT, K.S
 if (WHAT === 'all' || WHAT === 'lanes') for (let seed = FIRST; seed < FIRST + Math.ceil(NIGHTS / 10); seed++) for (const l of legs(seed)) {
   built++; const o = new Vector3(0, 0, 0), grid = new Map(), C = 24, tall = new Map(), near = (r, s, whose) => { const k = Math.floor(r.x / C) * 65537 + Math.floor(r.z / C); (grid.get(k) ?? grid.set(k, []).get(k)).push([r.x, r.y, r.z, r.half, Math.cos(r.heading), Math.sin(r.heading), s, whose]); };
   for (let s = 2; s < l.length; s += 3) if (!l.inTunnel(s)) near({ ...l.at(s) }, s, l.at(s).slope);
+  // Nor in the other way out of the fork behind it, once the two are apart: this one's still standing while you drive that.
+  if (l.twin) for (let s = 60; s < Math.min(700, l.twin.length); s += 3) { const r = { ...l.twin.at(s) }, q = l.at(s); if (!l.twin.inTunnel(s) && Math.hypot(r.x - q.x, r.z - q.z) > r.half + q.half + 16) near(r, -s, l.twin.at(s).slope); }
   const cells = new Map(); for (const [who, a, b] of [[l, 2, l.length], ...l.next.map((n) => [n, 0, 700])]) for (let s = a; s < b; s += 12) if (!who.inTunnel(s)) { const r = who.at(s), k = Math.floor(r.x / C) * 65537 + Math.floor(r.z / C); (cells.get(k) ?? cells.set(k, []).get(k)).push([r.x, r.y, r.z, who, s]); }
   for (let from = 0; from < l.length; from += 160) {
     const c = { leg: l, from, to: Math.min(l.length, from + 160), twin: l.offset ? (l.offset < 0 ? 1 : -1) : 0, rng: new Rng(l.spec.seed).fork(`chunk${from}`), solid: new Mesher(o), glows: new Glows(o) };
@@ -123,7 +125,7 @@ if (WHAT === 'all' || WHAT === 'lanes') for (let seed = FIRST; seed < FIRST + Ma
       if (LAND.has(kind)) { const s = road[k * 3], d = road[k * 3 + 1]; if (Math.abs(d) > 30) { const key = Math.round(s / 5.4) * 4096 + Math.round(d / 4) + 2048; tall.set(key, [x, y, z, s, d]); } continue; }
       const e = k % 3 === 2 ? -2 : 1, ex = p[(k + e) * 3] - x, ey = p[(k + e) * 3 + 1] - y, ez = p[(k + e) * 3 + 2] - z, n = Math.max(1, Math.min(40, Math.ceil(Math.hypot(ex, ez) / 2), Math.ceil(Math.abs(ey) / 2)));
       for (let i = 0; i < n; i++) { const X = x + (ex * i) / n, Y = y + (ey * i) / n, Z = z + (ez * i) / n;
-        for (let a = -1; a <= 1; a++) for (let w = -1; w <= 1; w++) for (const q of grid.get((Math.floor(X / C) + a) * 65537 + Math.floor(Z / C) + w) ?? []) { const dx = X - q[0], dz = Z - q[2]; const on = dx * q[5] - dz * q[4]; if (Math.abs(on) > 1.6) continue; const lat = Math.abs(dx * q[4] + dz * q[5]), up = Y - q[1] - on * q[7]; if (lat > q[3] - 0.45 || (q[6] > l.length - 110 && lat < 3.2)) continue; if (up > 0.5 && up < 3.9) fault(`${name[kind]} in the lanes`, label(seed, l, q[6]), q[3] - lat); } }
+        for (let a = -1; a <= 1; a++) for (let w = -1; w <= 1; w++) for (const q of grid.get((Math.floor(X / C) + a) * 65537 + Math.floor(Z / C) + w) ?? []) { const dx = X - q[0], dz = Z - q[2]; const on = dx * q[5] - dz * q[4]; if (Math.abs(on) > 1.6) continue; const lat = Math.abs(dx * q[4] + dz * q[5]), up = Y - q[1] - on * q[7]; if (lat > q[3] - 0.45 || (q[6] > l.length - 110 && lat < 3.2)) continue; if (up > 0.5 && up < 3.9) fault(`${name[kind]} in the lanes${q[6] < 0 ? ' of the other way out' : ''}`, label(seed, l, Math.abs(q[6])), q[3] - lat); } }
     }
   }
   // Land: from one cross-section to the next, the same way out.

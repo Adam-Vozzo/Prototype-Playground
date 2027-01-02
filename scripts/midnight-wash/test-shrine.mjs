@@ -1,5 +1,5 @@
 // The shrine, the cars and the graphics: fair odds, paid for once, written down before the show, skipped at any moment, and nothing bought by looking.
-//   node scripts/midnight-wash/test-shrine.mjs [rules|show|skip|ways|files|skins]…      each part under a minute, on the dev server; all of them if none's named
+//   node scripts/midnight-wash/test-shrine.mjs [rules|show|skip|ways|files|skins|paint]…      each part under a minute, on the dev server; all of them if none's named
 import { withPage } from './browser.mjs';
 const bad = []; let n = 0; const only = process.argv.slice(2), part = (w) => !only.length || only.includes(w);
 const ok = (is, what, got) => { n++; if (!is) { bad.push(what); console.log(`NO  ${what}${got === undefined ? '' : `  (${JSON.stringify(got)})`}`); } };
@@ -80,6 +80,24 @@ await withPage({ viewport: { width: 820, height: 577 }, touch: true }, async (pa
     await page.evaluate(() => { const m = window.__mw; m.ui.still = true; m.game.go('title'); Object.assign(m.game.save, { cars: ['hachi', 'arashi'], car: 'hachi', paint: {} }); m.game.go('garage'); document.querySelector('.mw-garage #mw-tab-car').click(); document.querySelector('[data-car=arashi]').click(); }); let g = await car(); ok(g.busy && g.on === 'true' && g.mine === 'hachi', 'garage: busy, and the old one still there', g);
     await page.waitForTimeout(150); for (const f of held.splice(0)) f(); await page.waitForFunction(() => /couldn’t be loaded/.test(document.querySelector('.mw-cartab').textContent), null, { timeout: 15000 }); g = await car(); ok(!g.busy && g.car === 'hachi' && g.mine === 'hachi' && /still in Hachi/.test(g.text), 'not to be had: says so, and you’re in the old one', g); await page.unroute(files);
     await page.evaluate(() => { const m = window.__mw; m.game.go('title'); m.game.save.cars = ['hachi', 'mame', 'kaku', 'oukan', 'nezumi', 'momo']; m.game.go('garage'); document.querySelector('.mw-garage #mw-tab-car').click(); }); await page.evaluate(() => document.querySelector('[data-id=all]').click()); await page.evaluate(() => document.querySelector('.mw-allcars [data-car=momo]').click()); ok(await page.evaluate(() => window.__mw.game.save.car === 'momo' && !document.querySelector('.mw-allcars')), 'any of them in two taps');
+  }
+
+  if (part('paint')) {
+    // Some graphics cards send the top of an ImageBitmap for any piece cut out of it. This one does now too: the graphics have to land where they belong all the same.
+    const far = await page.evaluate(async (AT) => {
+      const real = window.createImageBitmap.bind(window); window.createImageBitmap = (src, ...a) => (typeof a[0] === 'number' ? real(src, a[0], 0, ...a.slice(2)) : real(src, ...a));
+      const m = window.__mw, { wears, carById } = await import(AT + 'run/cars.ts'), { fetchCar } = await import(AT + 'cars/cars.ts'), r = m.view.painter.renderer, gl = r.getContext(), out = [];
+      for (const [car, livery] of [['raijin', 'thunder'], ['hako', 'itasha'], ['kirin', 'pass']]) {
+        const look = wears(car, carById(car).paints.findIndex((q) => q.livery === livery)); await fetchCar(look); m.view.swap(look); m.view.painter.before(); const t = m.view.you.art.uniforms.uArt.value, { width, height } = t.image; if (width < 2) { out.push([car, 'nothing hung']); continue; }
+        const fb = gl.createFramebuffer(), got = new Uint8Array(width * height * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, r.properties.get(t).__webglTexture, 0); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, got); gl.deleteFramebuffer(fb); r.resetState();
+        const img = new Image(); img.src = `${AT}cars/art/${car}-${livery}.webp`; await img.decode(); const c = document.createElement('canvas'); c.width = width; c.height = height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); const want = x.getImageData(0, 0, width, height).data;
+        let off = 0, n = 0; for (let i = 0; i < want.length; i += 4 * 97) { const a = want[i + 3] / 255; n++; if (Math.abs(got[i] - want[i] * a) + Math.abs(got[i + 1] - want[i + 1] * a) + Math.abs(got[i + 2] - want[i + 2] * a) + Math.abs(got[i + 3] - want[i + 3]) > 24) off++; } out.push([car, off / n]);
+      }
+      window.createImageBitmap = real; return out; }, AT);
+    ok(far.length === 3 && far.every(([, off]) => off < 0.005), 'graphics land where they were painted, on any graphics card', far);
+    // Wrecked on the road, whole at home.
+    const hurt = (to) => page.evaluate((to) => { const m = window.__mw; if (to === 'drive') { m.game.begin(7); for (let i = 0; i < 10; i++) m.tick(1 / 60); m.game.sim.car.body = 4; } else m.game.go(to); for (let i = 0; i < 20; i++) m.tick(1 / 60); return m.view.you.hurt; }, to);
+    const worn = [await hurt('drive'), await hurt('garage'), await hurt('shrine')]; ok(worn[0] > 0.5 && !worn[1] && !worn[2], 'a car wrecked last night is whole in the garage and at the shrine', worn);
   }
 
   if (part('skins')) {

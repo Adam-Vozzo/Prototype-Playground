@@ -15,6 +15,8 @@ export class ChaseCamera {
   readonly camera = new THREE.PerspectiveCamera(58, 1, 0.2, 4000);
   /** Reduced motion or the setting turns this off: no shake, kicks, lean or lens punches. The framing stays the same. */
   shakeOn = true;
+  /** How much taller than an ordinary car yours is, metres. A van's roof would hide the road, so you look over it from higher up and further back. */
+  over = 0;
   private hang = 0; private fov = 58; private turn = 0; private swing = 0; private pitch = 0; private lean = 0; private high = 0; private out = 0;
   private shake = 0; private punch = 0; private t = 0;
   /** Shoves that spring back: sideways, forwards, up. Metres. */
@@ -84,8 +86,8 @@ export class ChaseCamera {
     this.fov = soft(this.fov, lens, 0.2);
     const dolly = Math.pow(Math.tan((lerp(54, 74, tall) * DEG) / 2) / Math.tan((this.fov * DEG) / 2), 0.4);
     this.out = soft(this.out, c.slide, 0.05);
-    const dist = (lerp(5.9, 7, tall) + 0.5 * this.out + this.hang * (calm ? 0.3 : 1)) * dolly * (back ? 1.05 : 1), dir = back ? -1 : 1;
-    this.high = soft(this.high, lerp(2.3, 1.98, clamp(fast, 0, 1)) + 0.5 * tall + 0.16 * c.slide, 0.4);
+    const dist = (lerp(5.9, 7, tall) + 2 * this.over + 0.5 * this.out + this.hang * (calm ? 0.3 : 1)) * dolly * (back ? 1.05 : 1), dir = back ? -1 : 1;
+    this.high = soft(this.high, lerp(2.3, 1.98, clamp(fast, 0, 1)) + 0.5 * tall + 2.3 * this.over + 0.16 * c.slide, 0.4);
 
     // Knocks.
     const settle = Math.exp(-dt / 0.075); this.kick[0]! *= settle; this.kick[1]! *= settle; this.kick[2]! *= settle; this.bob = damp(this.bob, 0, 0.06, dt);
