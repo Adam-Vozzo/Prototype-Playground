@@ -1,5 +1,5 @@
 import { deck } from '../cars/ibis-panels'
-import { IBIS_BODY, IBIS_HEAD } from '../cars/ibis-spec'
+import { IBIS_BODY, IBIS_HEAD, ibisRoofY } from '../cars/ibis-spec'
 import { abs, felt, gloss, hide, rubber, satin, shadow } from './finishes'
 import { lerp, mix, Parts, signedPow, tau, type Finish, type Pair, type Point } from './geometry'
 import { centreMirror } from './mirror-fit'
@@ -7,7 +7,7 @@ import { binding, demister } from './dash-trim'
 
 const eye = IBIS_BODY.eye
 const centre = -1000 * eye.x
-const crown = 1000 * (IBIS_BODY.height - eye.y)
+const crown = 1000 * (ibisRoofY(0,0) - eye.y)
 const halfWidth = IBIS_BODY.width * 500
 const ink: Finish = [0x141821,.33,.7,.16]
 const gasket: Finish = [0x26272d,.67,.21,.37]
@@ -24,7 +24,7 @@ function glasshouse(body: Parts) {
     const post = (t: number, a: number, b: number): Point => {
       const bulge = Math.sin(t * Math.PI)
       const w = 1.45 - .58 * bulge
-      return [centre + s * (811 - 216 * t + 9 * bulge + a * w),
+      return [centre + s * (811 - 188 * t + 9 * bulge + a * w),
         -303 + (crown + 299) * t + 18 * bulge + b * w, -1022 + 746 * t - .53 * b]
     }
     const ring: Pair[] = [[-34,5],[-35,-6],[-29,-17],[-14,-24],[9,-26],[20,-22],
@@ -55,7 +55,7 @@ function glasshouse(body: Parts) {
   }
   const roof = (x: number,h: number,z: number): Point => {
     const t = (x-centre)/625
-    return [x,crown + h + 3 - 28*t*t - 17*t**6,z + 67*t*t + 20]
+    return [x,crown + h + 3 + 46*Math.min(1,Math.max(0,(z+358)/285)) - 28*t*t - 17*t**6,z + 67*t*t + 20]
   }
   const arch: Pair[] = [[-358,20],[-358,-14],[-350,-23],[-328,-27],[-294,-27],
     [-271,-26],[-259,-17],[-249,-16],[-234,-21],[-147,-27],[52,-30]]
@@ -221,8 +221,8 @@ function mirrors(body: Parts, lenses: Parts) {
   }
   const rear:Point = [centre+51,104,-412], angle:Point = [.084,.303,-.028]
   const fit = centreMirror(body,lenses,rear,angle[1],()=>{
-    body.block(ink,[centre+34,150,-338],[55,24,40],11,5)
-    body.rod(gasket,[centre+37,150,-348],[centre+41,154,-460],10.5,8.2,12)
+    body.block(ink,[centre+34,crown-11,-338],[55,24,40],11,5)
+    body.rod(gasket,[centre+37,crown-11,-348],[centre+41,154,-460],10.5,8.2,12)
     body.rod(abs,[centre+41,154,-460],[centre+42,106,-431],8.2,13,12)
     glass(rear,angle,false,116.5,27.4)
   })

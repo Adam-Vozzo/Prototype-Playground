@@ -52,13 +52,17 @@ The fifth-rival reward is a cab-forward, rear-mid-engine two-seater with a 3.6 L
 
 | Item | Value |
 | --- | --- |
-| Body | 4.28 m long, 1.92 m wide, 1.18 m high, excluding mirrors and optional aero |
+| Body | 4.28 m long, 1.92 m wide, 1.26 m high, excluding mirrors and optional aero |
 | Running gear | Axles at Z −1.29 m and +1.23 m, 2.52 m wheelbase, .325 m tyre radius |
 | Projectors | `IBIS_HEAD` at (±.555, .672, −1.916) |
 | Tail rings | `IBIS_TAIL` at (±.617, .683, 2.079) |
 | Twin exhaust outlets | (±.107, .224, 2.136) |
 | Physical eye position | (.335, 1.018, −.304) |
 | Suggested cockpit camera | (.31, 1.032, −.665), using the same forward allowance as the Aster |
+
+![Ibis side, front and rear glasshouse sections](ibis-sections.svg)
+
+The [section study](ibis-sections.svg) fixes the lower screen seam, the driver’s eye, the axle centres and the deck. In a matched side view the old roof almost disappears behind the standard spoiler. The revision gives the header a rolled leading edge, draws both roof rails farther out, lowers the door shoulder under the glass and carries the higher rear corner through both buttresses. The street spoiler sits 20 mm lower in the middle with another 24 mm out of the tip rise. The mirror mount, visor, handhold and opening door follow their new surfaces. The cabin uses the lower height at the header.
 
 ## Kogane Tobi 16T integration
 

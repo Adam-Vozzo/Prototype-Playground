@@ -26,6 +26,7 @@ import { HEAD } from './cars/front.ts';
 import { IBIS_HEAD } from './cars/ibis-spec.ts';
 import { TOBI_HEAD } from './cars/tobi-spec.ts';
 import {models} from './chassis.ts';
+import {ChaseArm} from './chase.ts';
 import {seatView} from './mount.ts';
 import { collection } from './cars/collection.ts';
 import { travelScale } from './cars/index.ts';
@@ -193,7 +194,8 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
   harbourSet?.road.resize(mirrorWidth,mirrorHeight);
  }
  const target=new T.Vector3(),tmp=new T.Vector3(),viewTemp=new T.Vector3();
- let bodyFollow=0,lastFacing=0,clearance=0,chaseX=0,chaseBack=0,lastDrive:Drive|undefined, angle=0;
+ const arm=new ChaseArm(),priorCar=new T.Vector3();
+ let clearance=0,chaseX=0,chaseBack=0,lastDrive:Drive|undefined, angle=0;
  const yAxis=new T.Vector3(0,1,0);
  let course:Drive['road']=route;
  function follow(d:Drive,dt:number,park:boolean,rear:boolean){
@@ -231,12 +233,14 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      camera.setViewOffset(width,height,-width*(across*.5+.026*(tall?0:1)),height*(tall?tall*.5+.021:0),width,height);
    }
    else if(camera.view?.enabled)camera.clearViewOffset();
-   if(lastDrive!==d){bodyFollow=facing;clearance=0;lastDrive=d;}
-   // Keep the lag in chassis space while the road beneath the car
-   // changes coordinates at a median opening or at the mountain gate.
-   else if(Math.abs(lastFacing-facing)>1)bodyFollow+=facing-lastFacing;
-   lastFacing=facing;
-   bodyFollow=damp(bodyFollow,facing,spec['cam.follow'],dt);
+   const jump=lastDrive!==d||priorCar.distanceToSquared(hero.root.position)>(3+Math.max(0,dt)*d.speed*1.7)**2;
+   if(jump)clearance=0;
+   priorCar.copy(hero.root.position);
+   lastDrive=d;
+   const baseYaw=rotation.y-d.yaw;
+   const lag=arm.turn(baseYaw+facing,dt,d.speed,spec['cam.follow'],opt.motion,
+     jump||park||rear||pose>=2||!!d.freeway?.servicing);
+   const bodyFollow=facing+lag*(1-shelter);
    if(d.freeway?.servicing){
      // Face the physical centre dispenser. Follow its local up axis even
      // on a grade so each interactive label stays on its mounting plate.
@@ -296,10 +300,14 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      chaseX=clamp(x+distance*Math.sin(bodyFollow)-ground.curve*chaseBack*chaseBack*.5,left,right);
      route.at(s-chaseBack,chaseX,elev+d.pitch*1.4-opt.motion*(.115*fast+.07*pressure),camera.position);
      const sight=near?14:15.8;
-     // The road supplies the vertical sight line. Horizontal aiming uses the
-     // car alone, with just enough lag to show steering and tyre slip.
-     const up=route.at(s+sight*Math.cos(bodyFollow),x,near?.52:.18,tmp).y;
-     target.set(0,0,-sight).applyAxisAngle(yAxis,rotation.y-d.yaw+bodyFollow).add(hero.root.position);
+     // Aim a little ahead of the trailing arm. Where a rail restricts
+     // travel, compensate for that actual arm angle to keep the car in frame.
+     const up=route.at(s+sight*Math.cos(facing),x,near?.52:.18,tmp).y;
+     const offset=camera.position,car=hero.root.position;
+     const bearing=Math.atan2(offset.x-car.x,offset.z-car.z);
+     const diff=bearing-(baseYaw+facing);
+     const aim=baseYaw+facing+.635*Math.atan2(Math.sin(diff),Math.cos(diff));
+     target.set(0,0,-sight).applyAxisAngle(yAxis,aim).add(car);
      target.y=up;
      camera.fov=(near?58:spec['cam.fov'])+wide*20+(speed*spec['cam.surge']+fast*3.9+pressure*5.4+2.8*pulse)*opt.motion;
    }

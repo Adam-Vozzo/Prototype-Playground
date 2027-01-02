@@ -1,4 +1,5 @@
 import type { HoodCuts } from './hood-cut'
+import { ibisRoofY } from './ibis-spec'
 import { coal, deck, iron, seal } from './ibis-panels'
 import { lerp, mid, plus, sides, spline, step } from './loft'
 import type { Cut, DoorCuts } from './door-cut'
@@ -8,15 +9,14 @@ import { ibisDash, roadCabin } from './road-cabin'
 import { wingMirror } from './wing-mirror'
 
 export function roof(q:number,t:number):P {
-  const y=1.134+.012*Math.sin(Math.PI*t)-.023*t*t
-    +.037*(1-.47*q*q-.53*q**8)
-  return [q*(.568+.029*t),y,lerp(-.469,.186,t)+.103*q*q]
+  const half=.603+.031*t+.011*Math.sin(Math.PI*t)
+  return [q*half,ibisRoofY(q,t),lerp(-.465,.186,t)+.103*q*q]
 }
 
 export function screen(q:number,t:number):P {
   const lower=deck(.871*q,-1.163+.327*q*q,.003)
   const p=mid(lower,roof(q,0),t)
-  return plus(p,[0,.022*Math.sin(t*Math.PI),-.029*Math.sin(t*Math.PI)])
+  return plus(p,[0,t*(1-t)*(.035+.149*t*t),-.021*Math.sin(t*Math.PI)])
 }
 
 function back(q:number,t:number):P {
@@ -88,13 +88,14 @@ function quarter(parts:Parts,s:number,cuts:DoorCuts) {
   })
 }
 
-const crest=spline([[.234,1.123],[.369,1.102],[.735,1.026],[1.134,.958],[1.448,.915],[1.69,.881]])
+const join=.234
+const crest=spline([[join,ibisRoofY(1,.916)+.003],[.369,1.184],[.735,1.077],[1.134,.973],[1.448,.913],[1.69,.881]])
 function sail({paint,trim,black}:Parts,s:number) {
   const station=(t:number)=>{
-    const z=lerp(.234,1.69,t),side=deck(s*.884,z,.002),heel=deck(s*.596,z,.002)
+    const z=lerp(join,1.69,t),side=deck(s*.884,z,.002),heel=deck(s*.596,z,.002)
     const arc=Math.sin(t*Math.PI)
-    const a:P=[s*(.53+.048*arc+.062*t),crest(z)-.018,z]
-    const b:P=[s*(.588+.079*arc+.215*t),crest(z),z]
+    const a:P=[s*(.545+.043*arc+.047*t),crest(z)-.018,z]
+    const b:P=[s*(.633+.061*arc+.17*t),crest(z),z]
     const fade=step(.794,1,t)
     return {inside:mid(a,heel,fade),outside:mid(b,side,fade),heel,side}
   }
@@ -166,8 +167,8 @@ function cabin(parts:Parts) {
     }
     metal.rod([s*.547,.747,.176],[s*.49,1.042,.146],.017,0x454f57,6)
   }
-  black.rod([0,1.121,-.472],[0,1.056,-.556],.009,iron,6)
-  black.pod([0,1.054,-.555],[.114,.031,.025],coal,.46,10)
+  black.rod(screen(0,.936),[0,1.094,-.556],.009,iron,6)
+  black.pod([0,1.091,-.555],[.114,.031,.025],coal,.46,10)
 }
 
 export function ibisCanopy(parts:Parts,cuts:DoorCuts,hood:HoodCuts) {
