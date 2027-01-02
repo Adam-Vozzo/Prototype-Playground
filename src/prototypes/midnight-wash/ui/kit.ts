@@ -34,7 +34,7 @@ export function offer(o: { art: Kids; tint: Tint; name: string; by?: Kid; does: 
   return h('button', { type: 'button', class: `mw-offer ${o.class ?? ''}`, 'data-id': o.id, 'aria-label': o.label, onclick: o.onclick }, art, el('mw-offer-head', text('b', '', o.name), o.by), el('mw-offer-does', o.does), o.foot && el('mw-offer-foot', ...all(o.foot)));
 }
 /** What something costs, in yen, street cred or charms. `off`: you can't have it, and the tag says so. */
-export const price = (words: string, art?: IconNode, off = false): HTMLElement => el(`mw-tag${off ? ' is-off' : ''}`, art && icon(art, 15), text('b', '', words));
+export const price = (words: string, art?: IconNode | HTMLElement, off = false): HTMLElement => el(`mw-tag${off ? ' is-off' : ''}`, art instanceof HTMLElement ? art : art && icon(art, 15), text('b', '', words));
 /** Pages of the same book, side by side along the top of the ink. */
 export function tabs<T extends string>(all: [T, string, IconNode][], at: T, on: (t: T) => void): HTMLElement {
   const box = el('mw-tabs', ...all.map(([id, name, art]) => h('button', { type: 'button', role: 'tab', id: `mw-tab-${id}`, class: 'mw-tab', 'aria-selected': String(id === at), onclick: () => on(id) }, icon(art, 19), h('span', {}, name)))); box.setAttribute('role', 'tablist'); return box;

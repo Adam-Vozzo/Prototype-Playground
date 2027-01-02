@@ -7,6 +7,7 @@ import { clamp, lerp, smooth } from './core/rng';
 import { weatherNow } from './core/weather';
 import { ChaseCamera } from './fx/camera';
 import { Fx } from './fx/fx';
+import { Hero } from './fx/hero';
 import type { Game } from './game';
 import { asleep, applyMood, shared } from './paint/materials';
 import { Night } from './paint/mood';
@@ -29,7 +30,7 @@ export class View {
   readonly world = new World((g) => this.painter.send(g));
   readonly fx = new Fx(); readonly parcels = new Parcels(); readonly charms = new CharmsHung(); private there = (leg: Leg, s: number): boolean => this.world.there(leg, s);
   you: CarModel; rival: CarModel | null = null;
-  private night = new Night();
+  private night = new Night(); /** How the garage shows your car. */ hero = new Hero();
   private heard = -1; private rivalId = ''; private mine = 'hachi';
   /** The cat from the last rest area is behind your back window. It gets down at the next one. */
   private rider = false;
@@ -111,7 +112,7 @@ export class View {
     const brake = slowing || (F && (F.what === 'in' ? Math.abs(t - ARRIVE.turn) < 0.14 || (t >= ARRIVE.end && t < ARRIVE.end + 0.3) : t < LEAVE.go)) ? 1 : 0, garage = this.game.phase === 'garage';
     // The cat waits for the engine to stop; and when it starts, it's off the bonnet before the car is out of the bay.
     you.hop = !F ? 1 : F.what === 'in' ? clamp((t - ARRIVE.end - 0.25) / 0.42, 0, 1) : 1 - clamp(t / 0.34, 0, 1); you.cat = garage || !you.hop ? null : 'bonnet'; you.blink = 0;
-    const car: CarState = { ...c, s: S.s + P.x, d: S.d + P.z, speed: Math.abs(P.v), vs: P.v, vd: 0, yaw: 0, steer: F ? P.steer / 0.42 : 0.3 * smooth(0, 1, this.parkTime), throttle: P.v * P.ax > 0 ? 0.6 : 0, braking: !!brake, boosting: false, slide: 0, ax: P.ax, ay: P.ay, rev: moving ? clamp(0.14 + Math.abs(P.v) * 0.042 + (P.v * P.ax > 0 ? 0.12 : 0), 0.12, 0.8) : 0.12, heave: 0, scrape: 0, bite: 0, flash: 0, draft: 0 }; you.update(car, dt);
+    const car: CarState = { ...c, s: S.s + P.x, d: S.d + P.z, speed: Math.abs(P.v), vs: P.v, vd: 0, yaw: 0, steer: F ? P.steer / 0.42 : 0.3 * smooth(0, 1, this.parkTime), throttle: P.v * P.ax > 0 ? 0.6 : 0, braking: !!brake, boosting: false, slide: 0, ax: P.ax, ay: P.ay, rev: moving ? clamp(0.14 + Math.abs(P.v) * 0.042 + (P.v * P.ax > 0 ? 0.12 : 0), 0.12, 0.8) : 0.12, heave: 0, scrape: 0, bite: 0, flash: this.hero.wink, draft: 0 }; you.update(car, dt);
     this.click = F?.what === 'in' && t >= ARRIVE.turn && t - dt < ARRIVE.turn ? 'gear' : !this.sat && F?.done ? 'brake' : null; this.rolling = moving || this.click ? { ...car, s: c.s, d: 0 } : null;
     if (!this.sat && F?.done) { this.sat = true; you.thump?.(0.3); } R.shine(you, lamps, brake, reverse, cam.position);
     { const a = P.heading, x = Math.sin(a), z = -Math.cos(a); shared.uBeam.value = lamps * 0.5; shared.uBeamAt.value.set(you.root.position.x + x * 2, 0.65, you.root.position.z + z * 2); shared.uBeamDir.value.set(x, -0.055, z).normalize(); }
@@ -123,7 +124,7 @@ export class View {
     cam.position.copy(v.position); cam.up.set(0, 1, 0); cam.lookAt(v.look); cam.fov = lerp(v.fov, v.fov + 3, off);
     // On a phone the page covers the bottom: look at the same thing, higher up. In a narrow window it covers the left: further right.
     if (up || over) cam.setViewOffset(1000 * cam.aspect, 1000, -over * 1000 * cam.aspect, up, 1000 * cam.aspect, 1000); else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
-    this.override?.(cam); R.update(dt);
+    this.hero.frame(cam, v.look, you, dt); this.override?.(cam); R.update(dt);
   }
 
   update(dt: number, lookBack: boolean): void {
@@ -164,7 +165,7 @@ export class View {
     this.world.frame(sim.leg, c.s, this.night.at, c.speed, this.chase.camera);
   }
   size(w: number, h: number): void { this.aside = clamp((1 + Math.min(0.56 + 62 / w, 532 / w)) / 2 - 0.67, 0, 0.17); this.painter.resize(w, h); shared.uTall.value = h; this.chase.camera.aspect = w / h; }
-  draw(): void { this.painter.render(this.scene, this.chase.camera); }
+  draw(): void { if (!this.hero.covered) this.painter.render(this.scene, this.chase.camera); }
   /** A picture of your car as it is this moment, where it is: its dents, its paint and everything bolted to it. `w` by `h` CSS pixels. */
   shot(w: number, h: number): HTMLCanvasElement {
     const c = document.createElement('canvas'), from = this.painter.renderer.domElement, cam = this.chase.camera, W = from.width, H = from.height, a = w / h, cw = Math.min(W, H * a), ch = cw / a, k = Math.min(1, (w * Math.min(3, devicePixelRatio || 1)) / cw);
