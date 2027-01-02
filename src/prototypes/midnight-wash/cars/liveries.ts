@@ -50,13 +50,20 @@ export const liveriesReady = lettering;
 /** A sheet with nothing on it. */
 const BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1);
 
+/** What the shader wants to know, before there's anything to show. */
+const nothing = (art: THREE.IUniform<THREE.Texture>, glow = 0, lamps = false): Record<string, THREE.IUniform> => ({ uArt: art, uArtAt: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uArtMore: { value: new THREE.Vector3(9, glow, lamps ? 0.985 : 0) } });
+/** Nothing to look at: it only keeps the shader for cars in graphics at hand, so that a rival doesn't have to wait for it at speed (Painter.warm meets it with everything else). `m` is made ready and thrown away by whoever holds it. */
+export function artSample(m: THREE.ShaderMaterial): THREE.Mesh { m.defines.ART = 1; Object.assign(m.uniforms, nothing({ value: BLANK })); const q = new THREE.Mesh(new THREE.PlaneGeometry(0, 0), m); q.visible = false; return q; }
+
 export class Livery {
-  private canvas: HTMLCanvasElement | null = null; private map: THREE.Texture | null = null; private hand: Worker | null = null; private gone = false; private art: THREE.IUniform<THREE.Texture> = { value: BLANK };
-  readonly uniforms: Record<string, THREE.IUniform>; /** The car's measurements, for looking at a sheet by itself. */ readonly fit: Fit;
-  /** `later`: don't hold anything up for it. */
+  private canvas: HTMLCanvasElement | null = null; private map: THREE.Texture | null = null; private hand: Worker | null = null; private gone = false; private wait = 0; private art: THREE.IUniform<THREE.Texture> = { value: BLANK };
+  readonly uniforms: Record<string, THREE.IUniform>; /** The car's measurements, for looking at a sheet by itself. */ fit: Fit | null = null;
+  /** `later`: don't hold anything up for it. Even the measuring waits, for a frame that hasn't a whole car to build. */
   constructor(id: string, i: CarInfo, solid: THREE.BufferGeometry, glass: THREE.BufferGeometry, paint: Rgb, later = false) {
-    const f = this.fit = measure(i, solid, glass, paint), plan = layOut(f);
-    this.uniforms = { uArt: this.art, uArtAt: { value: plan.axes.map((a) => new THREE.Vector4(...a)) }, uArtMore: { value: new THREE.Vector3(f.end - 0.42, ART[id]?.glow ?? 0, ART[id]?.lamps ? 0.985 : 0) } };
+    this.uniforms = nothing(this.art, ART[id]?.glow, ART[id]?.lamps); const begin = (): void => this.begin(id, i, solid, glass, paint, later); if (later) this.wait = window.setTimeout(begin, 120); else begin();
+  }
+  private begin(id: string, i: CarInfo, solid: THREE.BufferGeometry, glass: THREE.BufferGeometry, paint: Rgb, later: boolean): void {
+    const f = this.fit = measure(i, solid, glass, paint), plan = layOut(f); this.uniforms.uArtAt!.value = plan.axes.map((a) => new THREE.Vector4(...a)); (this.uniforms.uArtMore!.value as THREE.Vector3).x = f.end - 0.42;
     const now = (): void => {
       const c = (this.canvas ??= document.createElement('canvas')); paintSheet(c, id, f, plan); if (this.map) { this.map.needsUpdate = true; return; }
       const t = new THREE.CanvasTexture(c); t.premultiplyAlpha = true; this.hang(t);
@@ -68,5 +75,5 @@ export class Livery {
   }
   /** Thinned colours are kept as they come, and made light again in the shader: mixed any other way, every edge gets a dark line. */
   private hang(t: THREE.Texture): void { t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; this.map = this.art.value = t; }
-  dispose(): void { this.gone = true; this.hand?.terminate(); this.map?.dispose(); if (this.canvas) this.canvas.width = this.canvas.height = 0; }
+  dispose(): void { this.gone = true; clearTimeout(this.wait); this.hand?.terminate(); this.map?.dispose(); if (this.canvas) this.canvas.width = this.canvas.height = 0; }
 }

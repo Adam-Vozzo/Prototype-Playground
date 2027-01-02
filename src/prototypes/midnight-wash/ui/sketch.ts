@@ -56,7 +56,6 @@ export function carSketch(id: string, paint: Rgb, width: number, part: 'all' | '
   }
   c.style.width = `${width}px`; c.style.height = `${H / dpr}px`; c.setAttribute('aria-hidden', 'true'); return c;
 }
-/** A dab of a colour, for choosing paint. */
 
 
 // ───────── the car on the dashboard ─────────
