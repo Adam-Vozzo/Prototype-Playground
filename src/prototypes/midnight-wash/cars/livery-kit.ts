@@ -1,5 +1,5 @@
 import type { Fit } from './sheet';
-import { curve, type Ink, type Pen, type Pt, stroke } from './pen';
+import { curve, type Ink, type Pen, type Pt } from './pen';
 
 /** What every set of graphics is made with (livery-art.ts, livery-famous.ts): the colours on the bench, and the marks that turn up on more than one car. */
 export type Draw = (p: Pen, f: Fit) => void;
@@ -15,7 +15,6 @@ export const star = (p: Pen, x: number, y: number, r: number, a: number, col: st
 /** Parallel bands leaning by `lean` metres for each metre up. */
 export const bands = (p: Pen, x: number, y0: number, y1: number, lean: number, list: readonly (readonly [string, number])[]): void => { let a = x; for (const [col, w] of list) { if (col) p.fill(col, [[a + y0 * lean, y0], [a + w + y0 * lean, y0], [a + w + y1 * lean, y1], [a + y1 * lean, y1]]); a += w; } };
 export const roundel = (p: Pen, x: number, y: number, r: number, n: string, back = WHITE, ink = INK, turn = 0): void => { p.dot(back, x, y, r, { ink, w: r * 0.07 }); p.text(n, x, y, r * 1.18, ink, { max: r * 1.45, turn }); };
-export const sticker = (p: Pen, t: string, x: number, y: number, w: number, h: number, back: string, ink: string, turn = 0): void => { p.at(x, y, 1, turn, () => { p.fill(back, [[-w / 2 - h * 0.2, -h / 2], [w / 2 - h * 0.1, -h / 2], [w / 2 + h * 0.2, h / 2], [-w / 2 + h * 0.1, h / 2]], { ink: WHITE, w: 0.012 }); p.text(t, 0, 0, h * 0.72, ink, { max: w * 0.9, lean: 0.15 }); }); };
 export const mirror = (p: Pen, job: () => void): void => { job(); p.flip(job); };
 export const checks = (p: Pen, col: string, x0: number, x1: number, y: number, s: number, rows: number): void => { for (let i = 0, n = Math.round((x1 - x0) / s); i < n; i++) for (let j = 0; j < rows; j++) if ((i + j) % 2 === 0) p.box(col, x0 + i * s, y + j * s, x0 + (i + 1) * s, y + (j + 1) * s, { shake: 0.003 }); };
 
@@ -30,8 +29,6 @@ export function ragged(p: Pen, a: Pt, b: Pt, n: number, out: number, lean = 0.5)
   for (let i = 0; i < n; i++) { const d = ((i + 1) / n - t) * p.some(0.75, 1.15), u = t + d * lean + lean * 0.4 / n, h = out * p.some(0.45, 1.1); q.push([a[0] + dx * u - (dy / l) * h, a[1] + dy * u + (dx / l) * h]); t = i === n - 1 ? 1 : min(1, t + d); const k = i === n - 1 ? 0 : out * p.some(-0.1, 0.12); q.push([a[0] + dx * t - (dy / l) * k, a[1] + dy * t + (dx / l) * k]); }
   return q;
 }
-/** One tongue of a flame from (x, y), `l` long and `w` thick where it leaves the fire: it swells, pinches in and flicks up at the tip. */
-export const tongue = (x: number, y: number, l: number, w: number, rise = 0, bend = 0.06): Pt[] => stroke([[x - w * 0.5, y], [x + l * 0.2, y + bend * 0.6], [x + l * 0.45, y + rise * 0.3 - bend], [x + l * 0.72, y + rise * 0.75 - bend * 0.2], [x + l, y + rise + bend]], [w, w * 1.06, w * 0.7, w * 0.34, 0.002]);
 /** A soft-cornered shape. */
 export const soft = (...pts: Pt[]): Pt[] => curve(pts, true);
 /** A ribbon between two lines, each a smooth curve: how a stripe that follows the body is drawn. */
