@@ -4,6 +4,7 @@ import { icon } from '../../../../lib/icon';
 import { type Game } from '../../game';
 import { Run } from '../../run/run';
 import { button, el, flag, text } from '../bits';
+import { partSketch } from '../things';
 
 /** What a page can ask for. */
 export interface Desk { game: Game; /** Settings changed: tell sound, camera and hands. */ apply(): void; click(what: 'move' | 'pick' | 'back' | 'buy' | 'deny' | 'page'): void; /** Show another page over this one. */ open(page: HTMLElement): void; close(): void; look(): void; /** A photograph of your car as it is this moment, where it is. Costs two frames: take it once. */ shot(w: number, h: number): HTMLCanvasElement; /** Shows which fitted part would have to go, and which set goes with it, in the row along the top. */ mark(id: string, broke?: string): void; still: boolean; begin(): void; carryOn(): void; home(): void; garage(): void; leave(): void; mode: 'keys' | 'touch' | 'pad' }
@@ -24,8 +25,10 @@ export function marks(d: Desk, box: HTMLElement): void {
 }
 /** How much stronger somebody has got since you first met. */
 export const up = (d: Desk, id: string): number => Run.up(id, d.game.save.met[id]?.beaten ?? 0, d.game.save.dawns);
-/** Points, wherever they're written. */
-export const points = (n: number | string, word = 'points'): HTMLElement => el('mw-points', icon(Trophy, 18), text('b', '', String(n)), word && text('span', '', word));
+/** Street cred, wherever it's written. */
+export const cred = (n: number | string, word = 'street cred'): HTMLElement => el('mw-points', icon(Trophy, 18), text('b', '', String(n)), word && text('span', '', word));
+/** Omamori, wherever they're counted: the charm itself, never an icon of something else. */
+export const charms = (n: number | string, word = 'charms'): HTMLElement => el('mw-points mw-charms', partSketch('charm', 26), text('b', '', String(n)), word && text('span', '', word));
 /** An arrow over the foot of a list for as long as there's more of it below. */
 export function cue(sheet: HTMLElement): HTMLElement {
   const list = sheet.querySelector<HTMLElement>('.mw-scroll')!, arrow = el('mw-more', icon(ChevronDown, 20)), look = (): void => flag(arrow, 'off', list.scrollHeight - list.clientHeight - list.scrollTop < 12);

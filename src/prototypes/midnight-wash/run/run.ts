@@ -407,7 +407,7 @@ export class Run {
   /** Write tonight into the book. */
   log(s: Save): void {
     const e = this.ended; if (!e) return;
-    s.nights++; for (const x of this.points()) s.points += x.n; s.km += this.km; s.nearBest = Math.max(s.nearBest, this.bestChain); s.delivered += this.delivered; if (e.how === 'dawn') s.dawns++;
+    s.nights++; for (const x of this.points()) s.cred += x.n; s.km += this.km; s.nearBest = Math.max(s.nearBest, this.bestChain); s.delivered += this.delivered; if (e.how === 'dawn') s.dawns++;
     const m = (id: string): { met: number; beaten: number; lost: number } => (s.met[id] ??= { met: 0, beaten: 0, lost: 0 });
     for (const id of this.metNow) m(id).met++; for (const id of this.beaten) m(id).beaten++; for (const id of this.lostTo) m(id).lost++;
     s.found = [...new Set([...s.found, ...this.got])];

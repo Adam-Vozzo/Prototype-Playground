@@ -50,10 +50,10 @@ function habitLine(t: Tag, n: number): HTMLElement {
 }
 export function pausePage(d: Desk, resume: () => void): HTMLElement {
   const { game } = d, { run, sim } = game, tall = innerHeight > innerWidth, won = run.points().reduce((t, x) => t + x.n, 0), c = carById(run.car), max = sim.car.stats.bodyMax, whole = Math.round(Math.max(0, sim.car.body / max) * 100);
-  const quit = item('Give up', Flag, () => { if (!sure(quit, won ? `End it with ${won} points?` : 'End this night?')) { d.click('deny'); return; } d.click('back'); game.quit(); d.home(); });
+  const quit = item('Give up', Flag, () => { if (!sure(quit, won ? `End it with ${won} street cred?` : 'End this night?')) { d.click('deny'); return; } d.click('back'); game.quit(); d.home(); });
   const set = item('Settings', Settings2, () => { set.focus({ preventScroll: true }); d.click('page'); d.open(settingsPage(d)); });
   const mine = card('mw-mycar', named(el('mw-shot', d.shot(Math.min(440, innerWidth - 40), tall ? (innerHeight < 640 ? 84 : 150) : innerHeight < 481 ? 104 : 168)), `Your car, condition ${whole}%`),
-    el('mw-mycar-top', text('h3', '', c.name), stat('Condition', `${whole}%`, whole < 35 ? 'is-low' : ''), stat('Money', `¥${yen(run.cash)}`), stat('Points', String(won))), build(d));
+    el('mw-mycar-top', text('h3', '', c.name), stat('Condition', `${whole}%`, whole < 35 ? 'is-low' : ''), stat('Money', `¥${yen(run.cash)}`), stat('Street cred', String(won))), build(d));
   return inked('mw-over-road mw-pausing', [heading('Paused'), el('mw-far', text('span', 'mw-label', 'Progress'), nightDots(run.leg.id)),
     menu(item('Drive on', Play, resume, { first: true }), set, game.kept && item('Save and quit', DoorOpen, () => { d.click('back'); d.home(); }), quit)], [mine]);
 }

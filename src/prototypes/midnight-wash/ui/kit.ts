@@ -33,7 +33,7 @@ export function offer(o: { art: Kids; tint: Tint; name: string; by?: Kid; does: 
   const art = el('mw-offer-art', ...all(o.art)); art.style.setProperty('--tint', TINT[o.tint]);
   return h('button', { type: 'button', class: `mw-offer ${o.class ?? ''}`, 'data-id': o.id, 'aria-label': o.label, onclick: o.onclick }, art, el('mw-offer-head', text('b', '', o.name), o.by), el('mw-offer-does', o.does), o.foot && el('mw-offer-foot', ...all(o.foot)));
 }
-/** What something costs, in yen or in points. `off`: you can't have it, and the tag says so. */
+/** What something costs, in yen, street cred or charms. `off`: you can't have it, and the tag says so. */
 export const price = (words: string, art?: IconNode, off = false): HTMLElement => el(`mw-tag${off ? ' is-off' : ''}`, art && icon(art, 15), text('b', '', words));
 /** Pages of the same book, side by side along the top of the ink. */
 export function tabs<T extends string>(all: [T, string, IconNode][], at: T, on: (t: T) => void): HTMLElement {

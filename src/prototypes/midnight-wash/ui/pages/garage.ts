@@ -6,14 +6,14 @@ import { type Part, partById } from '../../run/parts';
 import { rivalById, RIVALS } from '../../run/rivals';
 import { clockText, Run } from '../../run/run';
 import { carById, CARS, gloveGrade, starters } from '../../run/save';
-import { buy, cost, refund, spentOn, type Upgrade, UPGRADES } from '../../run/upgrades';
+import { buy, cost, refund, type Upgrade, UPGRADES } from '../../run/upgrades';
 import { button, el, rivalSeal, text } from '../bits';
 import { card, heading, inked, offer, price, stat, tabs, type Tint } from '../kit';
 import { fetchPaints, portrait, rivalPortrait } from '../portraits';
 import { dab } from '../sketch';
 import { changes, grade, spoken } from '../swap';
 import { partSketch } from '../things';
-import { cue, type Desk, named, pips, points, start, sure, up } from './common';
+import { cred, cue, type Desk, named, pips, start, sure, up } from './common';
 
 type Tab = 'ups' | 'car' | 'people' | 'nights';
 let tab: Tab = 'ups';
@@ -51,15 +51,15 @@ export function garagePage(d: Desk, at?: Tab): HTMLElement {
   const progress = (id: string): HTMLElement | null => id === 'hako' ? named(pips(Math.min(3, s.delivered), 3), `${Math.min(3, s.delivered)} of 3`) : id === 'kitsune' ? el('mw-seals', ...['rin', 'ran'].map((x) => { const e = rivalSeal(rivalById(x), 30); if (!s.met[x]?.beaten) e.classList.add('is-met'); return e; })) : null;
   /** What you've got to spend, and the way back: nothing bought here is for ever. */
   const upsHead = (): HTMLElement => {
-    const all = spentOn(s.ups), back = all > 0 && button('Refund all', () => { if (!sure(back as HTMLElement, 'Take it all back?')) { d.click('deny'); return; } refund(s); game.keep(); d.click('buy'); told = `You got ${all} points back`; draw('[data-id=body]'); }, { kind: 'bare', icon: Undo2 });
-    return el('mw-ups-head', points(s.points, 'points to spend'), h('p', { class: 'mw-said', role: 'status' }, told || (s.nights ? '' : 'Every night you drive earns points')), back);
+    const all = s.spent, back = all > 0 && button('Refund all', () => { if (!sure(back as HTMLElement, 'Take it all back?')) { d.click('deny'); return; } refund(s); game.keep(); d.click('buy'); told = `You got ${all} street cred back`; draw('[data-id=body]'); }, { kind: 'bare', icon: Undo2 });
+    return el('mw-ups-head', cred(s.cred, 'street cred to spend'), h('p', { class: 'mw-said', role: 'status' }, told || (s.nights ? '' : 'Every night you drive earns street cred')), back);
   };
   const upsTab = (): HTMLElement => el('mw-ups', ...UPGRADES.map(upCard));
   const upCard = (u: Upgrade): HTMLElement => {
-    const has = s.ups[u.id] ?? 0, c = cost(u, has), short = c !== null && c > s.points, does = Array.isArray(u.does) ? u.does[Math.min(has, u.levels - 1)]! : u.does;
-    const again = `[data-id=${u.id}]`, b = offer({ id: u.id, class: `is-row mw-up${c === null ? ' is-full' : ''}`, tint: PLACE[u.id] ?? 'care', art: partSketch(u.art, 50), name: u.name, does: does, foot: [pips(has, u.levels), c === null ? price('Max', Check, true) : price(String(c), Trophy, short)], label: `${u.name}. ${does}. Level ${has} of ${u.levels}. ${c === null ? 'Fully upgraded' : `${c} points`}`, onclick: () => {
+    const has = s.ups[u.id] ?? 0, c = cost(u, has), short = c !== null && c > s.cred, does = Array.isArray(u.does) ? u.does[Math.min(has, u.levels - 1)]! : u.does;
+    const again = `[data-id=${u.id}]`, b = offer({ id: u.id, class: `is-row mw-up${c === null ? ' is-full' : ''}`, tint: PLACE[u.id] ?? 'care', art: partSketch(u.art, 50), name: u.name, does: does, foot: [pips(has, u.levels), c === null ? price('Max', Check, true) : price(String(c), Trophy, short)], label: `${u.name}. ${does}. Level ${has} of ${u.levels}. ${c === null ? 'Fully upgraded' : `${c} street cred`}`, onclick: () => {
       if (c === null) { d.click('deny'); told = `${u.name} is fully upgraded`; draw(again); return; }
-      if (!buy(s, u.id)) { d.click('deny'); told = `You need ${c - s.points} more points`; draw(again); return; }
+      if (!buy(s, u.id)) { d.click('deny'); told = `You need ${c - s.cred} more street cred`; draw(again); return; }
       game.keep(); d.click('buy'); told = `${u.name}, level ${has + 1}`; draw(again); sheet.querySelector(again)?.classList.add('bought');
       if (u.id === 'part') d.open(startPartPage(d, s.car, () => draw(again)));
     } }); b.setAttribute('aria-disabled', String(c === null || short)); return b;

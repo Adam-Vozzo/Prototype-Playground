@@ -15,7 +15,7 @@ export type Screen = (typeof SCREENS)[number];
 interface Parts { game: Game; ui: Ui; view: View; input: Input; tick(dt: number): void }
 
 const PLAYED = {
-  points: 186, ups: { body: 2, tank: 1, cash: 1, part: 2, near: 1 }, nights: 9, dawns: 1, delivered: 2, km: 214, nearBest: 11, car: 'hachi', cars: ['hachi', 'raijin', 'suisei'], paint: { hachi: 1 }, glove: 'dice', found: ['dice', 'coffee', 'radiator', 'cams', 'towbar', 'whistle'], taught: ['go', 'near', 'boost', 'slide', 'heat', 'fork', 'duel', 'cargo', 'law'],
+  v: 2, cred: 186, spent: 415, charms: 14, skins: { hachi: [6] }, ups: { body: 2, tank: 1, cash: 1, part: 2, near: 1 }, nights: 9, dawns: 1, delivered: 2, km: 214, nearBest: 11, car: 'hachi', cars: ['hachi', 'raijin', 'suisei'], paint: { hachi: 1 }, glove: 'dice', found: ['dice', 'coffee', 'radiator', 'cams', 'towbar', 'whistle'], taught: ['go', 'near', 'boost', 'slide', 'heat', 'fork', 'duel', 'cargo', 'law'],
   met: { aoi: { met: 4, beaten: 3, lost: 1 }, ogawa: { met: 2, beaten: 2, lost: 0 }, koto: { met: 3, beaten: 1, lost: 1 }, morita: { met: 1, beaten: 1, lost: 0 }, kuroda: { met: 5, beaten: 3, lost: 2 }, yagi: { met: 3, beaten: 1, lost: 2 }, shirakawa: { met: 1, beaten: 1, lost: 0 }, rin: { met: 2, beaten: 1, lost: 1 }, ran: { met: 1, beaten: 0, lost: 1 }, tetsu: { met: 1, beaten: 0, lost: 0 } },
   best: [{ seed: 48213, km: 33.4, legs: 12, minutes: 480, dawn: true, car: 'hachi', beaten: ['aoi', 'koto', 'kuroda', 'yagi', 'shirakawa'], near: 11, how: 'dawn' }, { seed: 7710, km: 24.8, legs: 8, minutes: 311, dawn: false, car: 'hachi', beaten: ['ogawa', 'kuroda'], near: 7, how: 'boss', by: 'yagi' }, { seed: 1996, km: 17.2, legs: 6, minutes: 226, dawn: false, car: 'hachi', beaten: ['kuroda', 'aoi'], near: 6, how: 'wrecked' }],
 };
@@ -89,7 +89,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     }
     case 'pause': case 'pause-full': case 'settings-pause': { const r = road(5, 'bayshore', 'cruise'); if (name === 'pause-full') r.parts = [...FULL]; go(r, 700, 0.6); game.kept = game.run.pack(game.sim); ui.peek('pause'); if (name === 'settings-pause') ui.root.querySelectorAll<HTMLElement>('.mw-pausing .mw-item')[1]!.click(); break; }
     case 'settings': game.attract(); view.fill(); ui.peek('settings'); break;
-    case 'wrecked': { const r = night(6, [null, 'win', 'rest', 'win', 'cargo', null]); r.ended = { how: 'wrecked', at: '', blow: { what: 'Head-on with a taxi', speed: 41 } }; game.save.points = 96; over(r, 238, 'over'); break; }
+    case 'wrecked': { const r = night(6, [null, 'win', 'rest', 'win', 'cargo', null]); r.ended = { how: 'wrecked', at: '', blow: { what: 'Head-on with a taxi', speed: 41 } }; game.save.cred = 96; over(r, 238, 'over'); break; }
     case 'beaten': { const r = night(8, [null, 'win', 'rest', 'win', 'cargo', 'win', 'win', 'lose']); r.ended = { how: 'boss', by: rivalById('yagi'), at: '' }; over(r, 344, 'over'); break; }
     case 'sunrise': case 'morning': {
       const r = night(13, [null, 'win', 'rest', 'win', 'cargo', 'win', 'rest', 'win', 'win', 'caught', 'win', 'win']); r.ended = { how: 'dawn', at: '' };

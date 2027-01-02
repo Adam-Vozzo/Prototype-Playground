@@ -13,6 +13,14 @@ export const STYLES: Record<string, Style> = {
   raijin: { body: 'raijin', look: { paint: [0.2, 0.1, 0.46], parts: ['cage'] } },
   hako: { body: 'hako', look: { paint: [0.16, 0.42, 0.36], paint2: [0.86, 0.82, 0.68], parts: ['soba'] }, colours: { letter: [0.88, 0.82, 0.62] } },
 
+  // Out of the mystery box. Bodies marked STAND-IN borrow another car's until their own is built (scripts/midnight-wash/cars).
+  tsubame: { body: 'suisei', look: {} }, // STAND-IN
+  tatsu: { body: 'raijin', look: {} }, // STAND-IN
+  arashi: { body: 'raijin', look: {} }, // STAND-IN
+  oni: { body: 'kitsune', look: {} }, // STAND-IN
+  mame: { body: 'suisei', look: {} }, // STAND-IN
+  tento: { body: 'hachi', look: {} }, // STAND-IN
+
   aoi: { body: 'hako', look: { paint2: WHITE, paint: [0.72, 0.42, 0.44], parts: ['moon'] }, colours: { letter: [0.92, 0.88, 0.72] } },
   ogawa: { body: 'kaku', look: { stripe: [0.5, 0.12, 0.08] }, colours: { rim: [0.5, 0.48, 0.42] } },
   rin: { body: 'kitsune', look: { rims: [0.08, 0.08, 0.1] }, colours: { stripe2: WHITE, soft: [0.4, 0.05, 0.05] } },

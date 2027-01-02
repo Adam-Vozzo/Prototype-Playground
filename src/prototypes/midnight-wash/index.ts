@@ -10,7 +10,7 @@ import { FrameClock } from './core/clock';
 import { Input } from './core/input';
 import { Game } from './game';
 import { disposeMaterials } from './paint/materials';
-import { asLight, carById } from './run/save';
+import { wears } from './run/cars';
 import css from './style.css?inline';
 import kit from './ui/kit.css?inline';
 import pages from './ui/pages/css';
@@ -61,8 +61,8 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   const sound = new Sound(signal), input = new Input(box, signal), calm = matchMedia('(prefers-reduced-motion: reduce)');
   let wearing = '';
   const look = (): void => {
-    const id = game.phase === 'garage' || game.phase === 'title' ? game.save.car : game.run.car, paint = carById(id).paints[game.save.paint[id] ?? 0]!, parts = game.phase === 'garage' || game.phase === 'title' ? [] : game.run.fitted().map((p) => p.id), key = [id, paint.name, ...parts].join();
-    if (key !== wearing) { wearing = key; view.drive({ id, paint: asLight(paint.rgb), parts }); }
+    const id = game.phase === 'garage' || game.phase === 'title' ? game.save.car : game.run.car, skin = game.save.paint[id] ?? 0, parts = game.phase === 'garage' || game.phase === 'title' ? [] : game.run.fitted().map((p) => p.id), key = [id, skin, ...parts].join();
+    if (key !== wearing) { wearing = key; view.drive({ ...wears(id, skin), parts }); }
   };
   const apply = (): void => {
     const S = game.save.set;

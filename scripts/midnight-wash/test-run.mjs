@@ -96,7 +96,7 @@ function swaps(K) {
 /** Between nights, in the garage: a novice buys whatever catches their eye, the others what's cheapest of what helps. Then the best part they're allowed. */
 function shopping(K, s, who, rng) {
   for (;;) {
-    const can = K.UPGRADES.filter((u) => { const c = K.cost(u, s.ups[u.id] ?? 0); return c !== null && c <= s.points; }); if (!can.length) break;
+    const can = K.UPGRADES.filter((u) => { const c = K.cost(u, s.ups[u.id] ?? 0); return c !== null && c <= s.cred; }); if (!can.length) break;
     K.buy(s, (who === 'novice' ? rng.pick(can) : can.sort((a, b) => K.cost(a, s.ups[a.id] ?? 0) - K.cost(b, s.ups[b.id] ?? 0))[0]).id);
   }
   const box = K.starters(s), top = box[0]?.tier; s.glove = box.length ? rng.pick(who === 'novice' ? box : box.filter((p) => p.tier === top)).id : '';
@@ -105,10 +105,10 @@ function shopping(K, s, who, rng) {
 /** The garage's sums: nothing's ever lost or made, every level does what it says, old saves keep what they had, and rivals only ever get better. */
 function garage(K) {
   const bad = [], ok = (is, what) => { if (!is) bad.push(what); }, rng = new K.Rng(9);
-  for (let i = 0; i < 400; i++) { const s = K.tidy(null), purse = rng.int(0, 4000); s.points = purse; for (let j = 0; j < 60; j++) K.buy(s, rng.pick(K.UPGRADES).id); ok(s.points >= 0 && s.points + K.spentOn(s.ups) === purse, 'points lost or made in the shop'); ok(K.UPGRADES.every((u) => (s.ups[u.id] ?? 0) <= u.levels), 'a level too many'); ok(((t) => K.UPGRADES.every((u) => t.ups[u.id] === s.ups[u.id]) && t.points === s.points)(K.tidy(JSON.parse(JSON.stringify(s)))), 'upgrades lost on the way to the disk'); K.refund(s); ok(s.points === purse && !Object.keys(s.ups).length, 'a refund that isn’t one'); }
+  for (let i = 0; i < 400; i++) { const s = K.tidy(null), purse = rng.int(0, 4000); s.cred = purse; for (let j = 0; j < 60; j++) K.buy(s, rng.pick(K.UPGRADES).id); ok(s.cred >= 0 && s.cred + s.spent === purse, 'points lost or made in the shop'); ok(K.UPGRADES.every((u) => (s.ups[u.id] ?? 0) <= u.levels), 'a level too many'); ok(((t) => K.UPGRADES.every((u) => t.ups[u.id] === s.ups[u.id]) && t.points === s.cred)(K.tidy(JSON.parse(JSON.stringify(s)))), 'upgrades lost on the way to the disk'); K.refund(s); ok(s.cred === purse && !Object.keys(s.ups).length, 'a refund that isn’t one'); }
   const plain = new K.Run(1, { car: 'hachi' }), P = { ...plain.stats(), ...plain.mods(), cash: plain.cash };
   for (const u of K.UPGRADES) for (let n = 1, last = null; n <= u.levels; n++) { const r = new K.Run(1, { car: 'hachi', ups: { [u.id]: n } }), R = { ...r.stats(), ...r.mods(), cash: r.cash, lives: r.lives, n: 0 }, now = JSON.stringify(R); if (!['fix', 'part'].includes(u.id)) ok(now !== last && now !== JSON.stringify({ ...P, lives: 0, n: 0 }), `${u.name}, level ${n}, does nothing`); last = now; }
-  const old = K.tidy({ v: 1, nights: 6, dawns: 0, welds: 3, found: ['dice'], met: { yagi: { met: 1, beaten: 0, lost: 1 } } }); ok(old.ups.body === 3 && old.ups.part === 2 && old.points === 120, `an old save comes out as ${JSON.stringify([old.ups, old.points])}`); ok(!K.tidy(null).points, 'points for nothing');
+  const old = K.tidy({ v: 1, nights: 6, dawns: 0, welds: 3, found: ['dice'], met: { yagi: { met: 1, beaten: 0, lost: 1 } } }); ok(old.ups.body === 3 && old.ups.part === 2 && old.cred === 120, `an old save comes out as ${JSON.stringify([old.ups, old.cred])}`); ok(!K.tidy(null).points, 'points for nothing');
   for (const r of K.RIVALS) { let was = -1; for (let n = 0; n < 12; n++) { const run = new K.Run(1, { car: 'hachi', calm: true, bested: { [r.id]: n }, dawns: n >> 2 }), s = run.rival(r.id); ok(s.spirit >= was, `${r.name} gets weaker`); was = s.spirit; } }
   // One wreck a night, and no more.
   { const g = new K.Game(); g.save.nights = 2; g.use(new K.Run(3, { car: 'hachi', ups: { life: 1 } })); g.go('drive'); const still = { steer: 0, throttle: 0, brake: 0, slide: false, boost: false, flash: false, lookBack: false }; const go = () => { for (let i = 0; i < 30; i++) g.step(1 / 60, still); };  const ram = () => { const c = g.sim.car; c.body = 1; c.vs = 50; c.d = c.leg.lane(1); g.sim.traffic.length = 0; g.sim.put(16, 1, 'truck'); for (let i = 0; i < 40 && c.body <= 1 && !g.run.ended; i++) g.step(1 / 60, still); }; go(); go(); go(); ram(); ok(!g.run.ended && g.sim.car.body > 20, 'no second chance'); const w = g.run.pack(g.sim); ok(w.saved && K.Run.unpack(w)?.lives === 0, 'a second chance that comes back after a break'); go(); go(); ram(); ok(g.run.ended?.how === 'wrecked', 'a third chance'); }
@@ -176,7 +176,7 @@ if (!isMainThread) {
     if (job.car) { const g = new K.Game(); g.save.nights = 3; g.use(new K.Run(job.seed, { car: job.car })); g.go('drive'); parentPort.postMessage({ job, nights: [drive(K, g, job.who, rng)] }); return; }
     if (job.part !== undefined) { const g = new K.Game(); g.save.nights = 3; g.use(new K.Run(job.seed, { car: 'hachi', glove: job.part || undefined })); g.go('drive'); parentPort.postMessage({ job, nights: [drive(K, g, 'decent', rng, true)] }); return; }
     const g = new K.Game(), nights = [];
-    for (let n = 0; n < job.nights; n++) { g.save.car = rng.pick(g.save.cars); shopping(K, g.save, job.who, rng); const had = g.save.points, ups = K.spentOn(g.save.ups); g.begin(job.seed * 100 + n); nights.push({ ...drive(K, g, job.who, rng), car: g.save.car, cars: g.save.cars.length, points: g.save.points - had, ups }); }
+    for (let n = 0; n < job.nights; n++) { g.save.car = rng.pick(g.save.cars); shopping(K, g.save, job.who, rng); const had = g.save.cred, ups = g.save.spent; g.begin(job.seed * 100 + n); nights.push({ ...drive(K, g, job.who, rng), car: g.save.car, cars: g.save.cars.length, points: g.save.cred - had, ups }); }
     parentPort.postMessage({ job, nights });
   });
 } else {

@@ -147,7 +147,7 @@ export class Game {
   }
 
   /** Called off half way: what you did tonight still counts in the garage. */
-  quit(): void { for (const x of this.run.points()) this.save.points += x.n; this.tonight(null); store(this.save); }
+  quit(): void { for (const x of this.run.points()) this.save.cred += x.n; this.tonight(null); store(this.save); }
 
   choose(part: Part | null): void { this.run.choose(part, this.sim); this.go('drive'); }
   leave(): void { this.run.leaveShop(this.sim); this.go('drive'); }
