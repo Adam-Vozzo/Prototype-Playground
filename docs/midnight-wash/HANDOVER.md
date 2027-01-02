@@ -37,6 +37,7 @@ node scripts/midnight-wash/test-strict.mjs                  sums a phone can't d
 node scripts/midnight-wash/test-sharpness.mjs               lowers the resolution only when that helps
 node scripts/midnight-wash/test-garbage.mjs                 memory thrown away while driving
 node scripts/midnight-wash/test-chunks.mjs                  how long building the road ahead takes
+node scripts/midnight-wash/portraits.mjs                    repaints the cars shown in menus (ui/portraits/): run it after changing a car, a paint or the painter
 ```
 
 `#/midnight-wash?qa` exposes `window.__mw` for staging a scene. Cars are built in Blender: `scripts/midnight-wash/cars/build.py`.
