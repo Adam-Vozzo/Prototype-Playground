@@ -111,7 +111,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   };
   let raf = 0, last = 0; const clock = new FrameClock();
   const size = (): void => { const w = box.clientWidth || 2, t = box.clientHeight || 2; view.size(w, t); const was = box.classList.contains('is-tall'); if (box.classList.toggle('is-tall', t > w) !== was) ui.turned(); };
-  const sharp = new Sharpness(Math.min(devicePixelRatio || 1, 2)); view.painter.scale = qa ? 1 : sharp.now;
+  view.patient = !qa; const sharp = new Sharpness(Math.min(devicePixelRatio || 1, 2)); view.painter.scale = qa ? 1 : sharp.now;
   // A canvas is wiped when its size changes, so that waits for the next frame, which paints it again at once.
   let fits = true; const watch = new ResizeObserver(() => { if (raf) fits = false; else size(); }); watch.observe(box); size();
 

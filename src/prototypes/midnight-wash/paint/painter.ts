@@ -205,19 +205,33 @@ export class Painter {
 
   /** Before the night starts: makes every shader there is in the scene, hidden things' too, and sends what they're made of, so nothing is met for the first time at speed. */
   async warm(scene: THREE.Scene, camera: THREE.PerspectiveCamera): Promise<void> {
-    const r = this.renderer, was: [THREE.Object3D, boolean, boolean][] = []; let late = 0;
+    const r = this.renderer; let late = 0;
     r.setRenderTarget(this.scene); // a shader is made for the kind of picture it paints
     await Promise.race([r.compileAsync(scene, camera), new Promise((f) => { late = window.setTimeout(f, 8000); })]); clearTimeout(late);
+    const was: [THREE.Object3D, boolean, boolean][] = []; for (const f of this.errands) f(r);
     scene.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-    camera.layers.enable(1); r.setRenderTarget(this.desk); r.render(scene, camera); for (const [o, seen, culled] of was) { o.visible = seen; o.frustumCulled = culled; }
+    camera.layers.enable(1); r.setRenderTarget(this.desk); r.render(scene, camera); for (const [o, seen, culled] of was) { o.visible = seen; o.frustumCulled = culled; } this.pin();
   }
+  /** What something is made of goes to the graphics card a piece with each picture, a while before it's seen. */
+  soon(o: THREE.Object3D): void { o.traverse((m) => { if (!(m instanceof THREE.Mesh)) return; const g = m.geometry as THREE.BufferGeometry; if (this.drip.includes(g)) return; this.drip.push(g); g.addEventListener('dispose', () => { const i = this.drip.indexOf(g); if (i >= 0) this.drip.splice(i, 1); }); }); }
+  /** All of it's there. */
+  get idle(): boolean { return !this.drip.length; }
+  private drip: THREE.BufferGeometry[] = [];
+  private deliver(): void { const g = this.drip.shift(); if (!g) return; const { start, count } = g.drawRange; this.send(g); g.setDrawRange(start, count); }
+  /** Run before each picture: whatever has pictures of its own to send. */
+  readonly errands: ((r: THREE.WebGLRenderer) => void)[] = [];
+  /** A shader made once is kept. three.js throws one out with the last thing that used it, and then the next rival would have to wait for it again. */
+  private pin(): void { const all = this.renderer.info.programs; if (!all || all.length === this.pinned.size) return; for (const p of all) if (!this.pinned.has(p)) { this.pinned.add(p); p.usedTimes++; } }
+  private pinned = new Set<object>();
+  /** With each picture, what it isn't about. */
+  before(): void { for (const f of this.errands) f(this.renderer); this.deliver(); this.pin(); }
 
   /** The shaders of something that'll be shown later, made without holding up the picture. */
   mix(o: THREE.Object3D, scene: THREE.Scene, camera: THREE.Camera): void { const r = this.renderer, was = r.getRenderTarget(); r.setRenderTarget(this.scene); void r.compileAsync(o, camera, scene).catch(() => {}); r.setRenderTarget(was); }
 
   /** `camera` must be up to date. Objects only on layer 1 are drawn in the picture but not in the road's reflection. */
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
-    const r = this.renderer, S = this.soft; camera.layers.enable(1);
+    const r = this.renderer, S = this.soft; camera.layers.enable(1); this.before();
     this.reflect(scene, camera);
     r.setRenderTarget(this.scene); r.setClearColor(0, 0); r.clear(); r.render(scene, camera);
     const b = this.soak.uniforms, [color, guide] = this.scene.textures;

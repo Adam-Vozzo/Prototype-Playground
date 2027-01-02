@@ -1,3 +1,4 @@
+import { sendArt } from '../cars/liveries';
 import * as THREE from 'three';
 import { fetchCar, loadCars, makeCar, type CarLook } from '../cars/cars';
 import { styleOf } from '../cars/looks';
@@ -41,7 +42,7 @@ function cutOut(src: string): string {
 
 export async function studio(v: View): Promise<(look: CarLook, shadow?: boolean) => Promise<Uint8ClampedArray>> {
   await loadCars();
-  const painter = new Painter(document.createElement('canvas')), P = painter as unknown as { picture: THREE.ShaderMaterial; scene: THREE.WebGLRenderTarget; go(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null): void };
+  const painter = new Painter(document.createElement('canvas')); painter.errands.push(sendArt); const P = painter as unknown as { picture: THREE.ShaderMaterial; scene: THREE.WebGLRenderTarget; go(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null): void };
   painter.scale = v.scale; painter.smooth = false; painter.resize(v.width, v.height);
   const W = Math.round(v.width * v.scale), H = Math.round(v.height * v.scale), out = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType, depthBuffer: false });
   P.picture.fragmentShader = cutOut(P.picture.fragmentShader); Object.assign(P.picture.uniforms, { tColor: { value: P.scene.textures[0] }, uShadow: { value: 0 } });
@@ -57,7 +58,7 @@ export async function studio(v: View): Promise<(look: CarLook, shadow?: boolean)
   const state = { s: v.s, d: v.d, vs: 0, vd: 0, speed: 0, yaw: 0, steer: 0, throttle: 0, braking: false, boosting: false, slide: 0, ax: 0, ay: 0, rev: 0.12, heave: 0, scrape: 0, bite: 0, flash: 0, body: 60, stats: { bodyMax: 60 } } as unknown as CarState;
 
   return async (look, shadow = false) => {
-    await fetchCar(look);    const car = makeCar(look); car.power = v.lamps; scene.add(car.root); car.update(state, 1 / 60); P.picture.uniforms.uShadow!.value = shadow ? v.shadow : 0;
+    await fetchCar(look); const car = makeCar(look); car.power = v.lamps; scene.add(car.root); car.update(state, 1 / 60); P.picture.uniforms.uShadow!.value = shadow ? v.shadow : 0;
     car.root.traverse((o) => { if (o instanceof THREE.Mesh && (o.renderOrder === 1) !== shadow) o.visible = false; });
     const sum = new Float32Array(W * H * 4), one = new Float32Array(W * H * 4);
     for (let n = 0; n < v.passes; n++) {

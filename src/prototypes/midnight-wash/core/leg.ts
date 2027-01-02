@@ -163,20 +163,16 @@ const tmp = roadFrame();
 
 /** Places with open water beside the road. */
 export const wet = (spec: LegSpec): boolean => spec.place === 'bayshore' || spec.place === 'coast';
-/** Builds the leg(s) after `from` and hangs them on `from.next`. `from` must have been made with endHalf = forkHalf() if there are two. */
-export function follow(from: Leg, specs: LegSpec[], endHalf: (spec: LegSpec) => number | undefined, /** Does water wait at the end of it? */ leads: (spec: LegSpec) => boolean = () => false): Leg[] {
-  const at = from.end(), start = from.start + from.length;
-  const shore = (spec: LegSpec): [boolean, boolean] => [wet(from.spec) || specs.some((q) => q !== spec && wet(q)), leads(spec)];
-  if (specs.length === 1) from.next = [new Leg(specs[0]!, at, { startHalf: at.half, endHalf: endHalf(specs[0]!), start, shift: from.shift, closes: closing(from, specs[0]!, false), shore: shore(specs[0]!) })];
-  else {
-    // Both mouths are as wide as the wider branch, which is what forkHalf() makes room for.
-    const mouth = Math.max(halfWidth(specs[0]!), halfWidth(specs[1]!));
-    from.next = specs.slice(0, 2).map((spec, i) => new Leg(spec, at, { offset: (i ? 1 : -1) * (mouth + GORE), startHalf: mouth, endHalf: endHalf(spec), start, shift: from.shift, closes: closing(from, spec, true), shore: shore(spec) }));
-    from.next[0]!.twin = from.next[1]!; from.next[1]!.twin = from.next[0]!;
-  }
-  for (const n of from.next) n.from = from;
-  return from.next;
+type EndHalf = (spec: LegSpec) => number | undefined; type Leads = (spec: LegSpec) => boolean;
+/** One of the legs after `from`, not yet hung on it. `leads`: does water wait at the end of it? */
+export function branch(from: Leg, specs: LegSpec[], i: number, endHalf: EndHalf, leads: Leads = () => false): Leg {
+  const at = from.end(), start = from.start + from.length, spec = specs[i]!, shore: [boolean, boolean] = [wet(from.spec) || specs.some((q) => q !== spec && wet(q)), leads(spec)];
+  const fork = specs.length > 1, mouth = fork ? Math.max(halfWidth(specs[0]!), halfWidth(specs[1]!)) : 0; // both mouths are as wide as the wider branch, which is what forkHalf() makes room for
+  const n = new Leg(spec, at, { ...(fork && { offset: (i ? 1 : -1) * (mouth + GORE) }), startHalf: fork ? mouth : at.half, endHalf: endHalf(spec), start, shift: from.shift, closes: closing(from, spec, fork), shore });
+  n.from = from; return n;
 }
-
-/** How wide a leg must be at its end to feed two branches side by side. */
+/** Hangs the leg(s) after `from` on `from.next`. `from` must have been made with endHalf = forkHalf() if there are two. */
+export function hang(from: Leg, next: Leg[]): Leg[] { from.next = next; if (next.length > 1) { next[0]!.twin = next[1]!; next[1]!.twin = next[0]!; } return next; }
+/** Both at once. */
+export const follow = (from: Leg, specs: LegSpec[], endHalf: EndHalf, leads?: Leads): Leg[] => hang(from, specs.slice(0, 2).map((_, i) => branch(from, specs, i, endHalf, leads)));
 export const forkHalf = (a: LegSpec, b: LegSpec): number => Math.max(halfWidth(a), halfWidth(b)) * 2 + GORE;

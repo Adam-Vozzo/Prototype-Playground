@@ -39,6 +39,8 @@ export interface CarModel {
   thump?(power: number): void;
   /** Points in the car's own space: tail lamps, headlamps, exhaust, tyre contact patches. For glows, smoke and skids. */
   readonly points: { tail: THREE.Vector3[]; head: THREE.Vector3[]; exhaust: THREE.Vector3[]; tyres: THREE.Vector3[] };
+  /** Its graphics, if it wears any: `slowly` while nobody can see it, and whether all of them are on the graphics card. */
+  readonly art?: { slowly: boolean; readonly sent: boolean } | null;
   dispose(): void;
 }
 /** Everything on the road that isn't you or a rival. */
