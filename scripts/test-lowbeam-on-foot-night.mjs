@@ -7,6 +7,8 @@ import {cruiseLinks} from '../src/prototypes/lowbeam/freeway/layout/pass.ts';
 import {placeSite} from '../src/prototypes/lowbeam/freeway/service-sites.ts';
 import {HarbourGlass,crown,lookout,telescope} from '../src/prototypes/lowbeam/freeway/mountain/lookout.ts';
 import {teaHouse} from '../src/prototypes/lowbeam/freeway/spur.ts';
+import {aisle,bottomDoor,regulars,roofDoor,top} from '../src/prototypes/lowbeam/freeway/overlook/layout.ts';
+import {conversation,followLead} from '../src/prototypes/lowbeam/freeway/overlook/talk.ts';
 import {plaza} from '../src/prototypes/lowbeam/parking-area/plan.ts';
 import {reflect} from '../src/prototypes/lowbeam/parking-area/walk.ts';
 
@@ -18,6 +20,7 @@ function parked(link,x,z=0,yaw=0,car=0){
   d.s=j.s=site.s-z;
   j.start(d);d.x=x;d.yaw=yaw;
   j.sync(d);d.begin();d.park();
+  if(site.kind==='meet')j.visit.inside=true;
   assert.equal(walkSite(d),site);
   const deck=new Deck(d,site);
   return {d,j,deck,p:deck.spawn()};
@@ -206,4 +209,55 @@ test('the sound of a passing car follows its lane across the gallery in both dir
   }
   j.flow.nearby=[];
   assert.ok(listener(.8).street.voices.every(v=>v.level===0));
+});
+
+test('either side of Q1 leads on foot to the five drivers, radio studio and same parked car',()=>{
+  const stride={turn:0,look:0,side:0,quick:true,forward:1};
+  for(const link of [29,83])for(const actor of link===29?[0,1,2,-1]:[3,4,-1]){
+    const {p,d,j,deck}=parked(link,-10.55),meet=deck.meet;
+    const start=[d.x,j.s,d.yaw],door=deck.exit(deck.vehicles[0]);
+    function step(angle){
+      p.yaw=angle;
+      const before=meet.floor(p);
+      p.stepOn(deck,d.car,stride,1/60,0,1.78);
+      assert.ok(Math.abs(meet.floor(p)-before)<.06);
+      assert.equal(deck.ground(p).height,meet.floor(p));
+    }
+    function walk(x,z){
+      for(let i=0;i<420&&Math.hypot(x-p.x,z-p.z)>.1;i++)step(Math.atan2(x-p.x,p.z-z));
+      p.stop();
+      assert.ok(Math.hypot(x-p.x,z-p.z)<.15,'Stuck at '+[p.x,p.z]+' on the way to '+[x,z]);
+    }
+    walk(p.x,-bottomDoor);
+    walk(aisle,-bottomDoor);
+    walk(aisle,-roofDoor);
+    walk(-12.2,-roofDoor);
+    assert.equal(meet.floor(p),top);
+    const spot=actor===-1?{x:-11.62,along:-.73}:regulars[actor];
+    Object.assign(p,actor===-1?{x:-9.8,z:.73}:{x:spot.x+.04,z:-spot.along+(spot.along>0?1.64:-1.64)});
+    assert.ok(deck.resolve(p));
+    p.yaw=Math.atan2(spot.x-p.x,p.z+spot.along);
+    const hit=deck.closest(p)?.key;
+    assert.equal(hit,actor===-1?'broadcast':'host'+actor);
+    const desk=conversation(hit,d,{units:0,music:0,station:1},meet);
+    if(actor!==-1){
+      assert.equal(meet.talk,actor);
+      assert.equal(desk.items[0].key,'follow');
+      assert.equal(j.target,null);
+      const next=followLead(d,meet);
+      assert.equal(next.id,[14,4,10,45,teaHouse.id][actor]);
+      assert.equal(next,j.target);
+      assert.ok(j.remaining>0&&Number.isFinite(j.remaining));
+    }else assert.equal(desk.items[0].key,'tune');
+    for(let n=0;n<1900;n++){
+      const cue=deck.guide(p,d.car);
+      if(cue.metres<.31)break;
+      step(p.yaw+cue.angle);
+    }
+    assert.ok(Math.hypot(p.x-door.x,p.z-door.z)<.35,'Return from '+hit+' at '+[p.x,p.z,meet.floor(p)]);
+    assert.equal(meet.floor(p),0);
+    p.yaw=door.yaw;
+    assert.equal(deck.closest(p)?.key,'drive');
+    assert.deepEqual([d.x,j.s,d.yaw],start);
+  }
 });

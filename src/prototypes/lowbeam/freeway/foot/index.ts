@@ -21,7 +21,7 @@ type Actions={
   cue:(cue:BayCue)=>void;
   save:()=>void;
   map:()=>void;
-  radio:()=>void;
+  radio:(quay?:boolean)=>void;
   drive:()=>void;
   phone:()=>void;
   input:(kind:Input)=>void;
@@ -56,7 +56,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   }
   get('[data-foot="low"]').setAttribute('aria-pressed','false');
   if(!garage)get('[data-foot="find"]').setAttribute('aria-pressed','false');
-  get('.lb-name').textContent=site.name;
+  get('.lb-name').textContent=site.name+(deck.meet?'   /   Roof meet':'');
   const stick=get('.lb-stick'),knob=get('.lb-stick span'),spot=get('.lb-spot'),hint=get('.lb-footnote');
   const caption=get('.lb-spot span'),buttonKey=get('.lb-spot kbd'),shade=get('.lb-seat-fade');
   const guide=get('.lb-compass'),needle=icon(Navigation2,21),bearing=get('.lb-compass small');
@@ -93,7 +93,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   let look=-1,move=-1,mx=0,my=0,sx=0,sy=0,pad=drivingPad()?.buttons.map(b=>b.value)??[];
   const held=new Set<string>();
   let boarding:Boarding|undefined,seat:Walker|undefined,parked:Vehicle;
-  const order=workOrder(frame,d,opt,site,deck.counter,{guide:takeKeys,cue:a.cue,save:a.save,close(){lift.lower();clear();}});
+  const order=workOrder(frame,d,opt,site,deck,{radio:a.radio,guide:takeKeys,cue:a.cue,save:a.save,close(){lift.lower();clear();}});
   let target=deck.closest(p);
   function clear(){
     p.stop();held.clear();move=look=-1;sx=sy=0;
@@ -314,6 +314,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     if(locked)return;
     const input=controls();
     if(locked||signal.aborted)return;
+    if(order.active)order.refresh();
     if(deck.viewer){
       deck.viewer.update(dt,input,opt.motion);
       const text=deck.viewer.power.toFixed(1)+'×';

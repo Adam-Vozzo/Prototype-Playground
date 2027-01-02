@@ -1,4 +1,5 @@
-import type { Counter } from './counter.ts';
+import type { Deck } from './deck.ts';
+import { conversation,followLead } from '../overlook/talk.ts';
 import type { Roadside } from '../service-sites.ts';
 import { Check, ChevronLeft, X } from 'lucide';
 import { icon } from '../../../../lib/icon.ts';
@@ -14,17 +15,21 @@ type Action={
   cue:(cue:BayCue)=>void;
   close:()=>void;
   save:()=>void;
+  radio:(quay?:boolean)=>void;
 };
 
-export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadside,counter:Counter|undefined,a:Action){
+export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadside,deck:Deck,a:Action){
+  const {counter,meet}=deck;
   const ui=document.createElement('section');
   ui.className='lb-desk lb-workorder';
-  ui.setAttribute('aria-label',counter?site.name+' counter':'Bay 06 work order');
+  ui.setAttribute('aria-label',meet?'Overlook 07 roof':counter?site.name+' counter':'Bay 06 work order');
   ui.hidden=true;
   frame.append(ui);
   const p=drive.profile;
   let page='',fromWorkshop=false;
+  let ashtray:HTMLButtonElement|undefined;
   function list(id:string):Desk{
+    if(meet&&(id==='broadcast'||id.startsWith('host')))return conversation(id,drive,opt,meet);
     if(id==='break'&&counter)return counter.desk(drive,!!opt.units);
     if(id==='keys')return {title:'Key locker',text:'Choose a car to upgrade, then walk to its right-hand door.',
       items:models.map((m,i)=>{
@@ -47,6 +52,8 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
     return group;
   }
   function close(){
+    if(meet){meet.talk=-1;meet.gesture=0;}
+    ashtray=undefined;
     page='';ui.hidden=true;frame.removeAttribute('data-desk');
     frame.focus({preventScroll:true});a.close();
   }
@@ -61,14 +68,26 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
   }
   function select(){
     const buttons=options();
-    (buttons.find(node=>node===document.activeElement)??buttons[1]??buttons[0])?.click();
+    const fallback=page==='break'?buttons.at(-1):buttons[1]??buttons[0];
+    (buttons.find(node=>node===document.activeElement)??fallback)?.click();
+  }
+  function refresh(){
+    // Never replace a free action under the pointer with a paid one while
+    // the desk is open. Reopening the counter offers a fresh cigarette.
+    if(!ashtray||counter?.smoking(drive.clock))return;
+    if(document.activeElement===ashtray)options().at(-1)?.focus({preventScroll:true});
+    ashtray.disabled=true;
+    ashtray.querySelector('em')!.textContent='Already out';
+    ashtray=undefined;
   }
   function open(id:string,from?:string,message?:string){
+    ashtray=undefined;
     fromWorkshop=page==='build'||(page===id&&fromWorkshop);
     frame.setAttribute('data-desk',id);
     ui.hidden=false;page=id;
     const group=list(id);
     ui.innerHTML='<header><button type="button" class="lb-close" aria-label="Close"></button><small>Hamakaze Motors</small><h2></h2><p></p></header><div></div><footer><output aria-live="polite"></output></footer>';
+    if(meet)ui.querySelector('small')!.textContent=id==='broadcast'?'Q1   /   ON AIR':'Overlook 07   /   Roof';
     if(id==='break')ui.querySelector('small')!.textContent=counter?.house?'Nami Pass   /   Summit':site.name+'   /   P.A.';
     const leave=ui.querySelector('button')!;
     leave.append(icon(X,20));leave.onclick=close;
@@ -78,10 +97,12 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
     const footer=ui.querySelector('output')!;
     footer.textContent=message??'06   /   '+p.plate.replace(/^(..)/,'$1-')+'   ·   '+models[p.car].code.toUpperCase();
     if(id==='break')footer.textContent=message??(counter?.offer?'Balance   /   ¥'+p.cash.toLocaleString('en-US'):'OPEN   /   24 H');
+    if(meet)footer.textContent=message??(id==='broadcast'?'FM   /   88.7 MHz':'07   /   North Quay');
     grid.dataset.chips=String(id==='paint');
     for(const item of group.items){
       const b=document.createElement('button');
       b.type='button';b.dataset.order=item.key;b.disabled=!!item.disabled;
+      if(item.key==='stub')ashtray=b;
       if(item.active!==undefined)b.setAttribute('aria-pressed',String(item.active));
       if(item.chip){
         const swatch=document.createElement('i');
@@ -95,12 +116,29 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
       if(item.active)b.append(icon(Check,16));
       grid.append(b);
       b.onclick=()=>{
+        if(meet&&item.key==='follow'){
+          const next=followLead(drive,meet);
+          if(next){a.cue('switch');open(id,'shut','GPS   /   '+next.name);}
+          return;
+        }
+        if(meet&&item.key==='tune'){
+          a.cue('switch');a.radio(true);open(id,'shut','Now playing   /   Last Ferry');return;
+        }
         if(id==='break'&&counter){
           if(item.key==='drink'){
             const drink=counter.serve(drive);
             if(!drink)return;
             a.cue(drink==='coffee'?'can':'tea');a.save();
             open(id,'shut');return;
+          }
+          if(item.key==='smoke'){
+            if(!counter.light(drive))return;
+            a.cue('lighter');a.save();
+            open(id,'shut');return;
+          }
+          if(item.key==='stub'){
+            if(counter.smoking(drive.clock))a.cue('stub');
+            counter.stubOut();refresh();return;
           }
           if(item.key==='route'){
             const next=counter.navigate(drive);
@@ -130,11 +168,11 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
     const buttons=options();
     // Pressing Use twice must never spend money. Start on the free exit
     // and require explicit focus or a click on the price.
-    const focused=id==='break'?buttons.at(-1):from?buttons.find(el=>el.dataset.order===from)??buttons[0]:
+    const focused=(meet||id==='break')?buttons.at(-1):from?buttons.find(el=>el.dataset.order===from)??buttons[0]:
       buttons.find(el=>el.getAttribute('aria-pressed')==='true')??buttons[1]??buttons[0];
     ui.scrollTop=0;
     focused?.focus({preventScroll:true});
     focused?.scrollIntoView({block:'nearest'});
   }
-  return {open,back,move,select,get active(){return !!page;}};
+  return {open,back,move,select,refresh,get active(){return !!page;}};
 }

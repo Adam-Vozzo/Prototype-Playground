@@ -86,6 +86,29 @@ function make(ctx: BaseAudioContext, kind: Contact, take: number) {
       rub(.061+take*.005,.116,260,1892,.24,.013);
       break;
     }
+    case 'lighter':
+      // A thumb rolls the ratchet. Each tooth strikes a little faster,
+      // then the metal lever bottoms out and cuts off the gas.
+      strike(.005, 1240, .32, .044);
+      for (let i = 0; i < 9; i++) {
+        const t = .076 + .0081 * i - .00038 * i * i;
+        rub(t, .012, 1730, 8710, .69);
+        ring(t, 2060 + i * 87, .009, .22);
+      }
+      strike(.125, 1085, .87, .061);
+      rub(.136, .357, 192, 1123, .42, .023);
+      rub(.127, .512, 2746, 7600, .183, .019);
+      strike(.562, 1450, .42, .055);
+      break;
+    case 'stub':
+      // Light tap on the thin steel rim, then two short turns in the grit.
+      ring(.002, 1840, .185, .21);
+      ring(.003, 3737, .111, .09);
+      rub(0, .051, 374, 3372, .55);
+      rub(.062, .183, 866, 4720, .59, .046);
+      rub(.216, .144, 431, 3040, .47, .025);
+      for (let i = 0; i < 13; i++) rub(.056 + random() * .219, .012, 1200, 6100, .094);
+      break;
     case 'tea':
       // A short pour, a final pair of drops, then ceramic on cedar.
       for(let i=0;i<83;i++){

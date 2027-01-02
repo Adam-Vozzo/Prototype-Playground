@@ -24,7 +24,8 @@ void main(){
 
 const {pitch,reach,height,inner,outer}=roofLights;
 export const fragmentShader=vary+nightGLSL+headLight+/* glsl */`
-uniform sampler2D grain,sheet;
+uniform sampler2D grain,sheet,contact;
+uniform float visit;
 uniform vec4 cars[3];
 uniform float wet,limit,seconds,motion,quality;
 const vec3 cold=vec3(.54,.802,1.);
@@ -54,6 +55,25 @@ vec2 flood(vec3 n,vec3 ray,float gloss,vec3 at){
   vec3 l=v*inversesqrt(.01+d);
   float k=(.09+.91*max(0.,l.y))*22./(5.+d);
   return k*vec2(.16+.84*max(0.,dot(n,l)),pow(max(0.,dot(ray,l)),gloss));
+}
+
+// Integrated return from the lamp above each landing. At the low
+// tread markers the lens faces into the stair, rather than down.
+vec2 landingLamp(vec3 n,vec3 ray,float gloss,float x,float y){
+  vec3 v=vec3(x,y,-16.762)-p;
+  v.x-=clamp(v.x,-.28,.28);
+  float d=dot(v,v);
+  vec3 l=v*inversesqrt(.014+d);
+  float fall=(.11+.89*max(l.y,0.))*9./(.99+d);
+  return fall*vec2(.12+.88*max(0.,dot(n,l)),pow(max(0.,dot(ray,l)),gloss));
+}
+vec2 marker(vec3 n,vec3 ray,float gloss,float h,float a){
+  float i=clamp(floor((p.x-a)/1.572+.5),0.,2.);
+  vec3 v=vec3(a+i*1.572,h+.476+i*1.036,p.z< -16.4?-17.406:-15.394)-p;
+  float d=dot(v,v);
+  vec3 l=v*inversesqrt(.003+d);
+  float fall=(.21+.79*abs(l.z))*.41/(.123+d);
+  return fall*vec2(.08+.92*max(0.,dot(n,l)),pow(max(0.,dot(ray,l)),gloss));
 }
 
 // Project the real shelves onto the three glazed openings. The phone
@@ -102,6 +122,7 @@ void main(){
     float road=1.-smoothstep(4.86,${top},p.y);
     float shelter=(1.-smoothstep(19.35,20.53,abs(p.x)))*road;
     float shine=kind==7.?.88:kind==2.?.36:kind==1.?.18:.036;
+    if(kind==11.)shine=.21+.15*wet;
     float gloss=13.+72.*shine+17.*wet;
     float cap=.5+.5*n.y;
     vec3 sky=mix(vec3(.057,.064,.081),vec3(.225,.249,.313),cap);
@@ -110,13 +131,28 @@ void main(){
     float occlusion=1.;
     // Separate the two light fields *inside* the slab. A branch at its
     // exact top lets interpolation error speckle the roof with aisle light.
-    if(road>.5){
+    if(p.z< -15.17&&p.x>5.12){
+      vec2 low=landingLamp(n,ray,gloss,6.455,3.008)+marker(n,ray,gloss,0.,7.63);
+      vec2 high=landingLamp(n,ray,gloss,12.164,5.598)+landingLamp(n,ray,gloss,17.83,8.188)+marker(n,ray,gloss,2.59,12.82);
+      light=sky+low.x*cold+high.x*warm;
+      spec+=low.y*cold+high.y*warm;
+      float border=1.-smoothstep(1.,1.29,abs(p.z+16.4));
+      if(kind==11.||kind==12.){
+        occlusion*=.46+.54*border;
+        float band=1.-smoothstep(.015,.074,fwidth(p.x));
+        float tooth=.5+.5*sin(p.x*291.+p.z*217.)*sin(p.z*275.-p.x*203.);
+        shine*=mix(.95,.53+.71*tooth,band);
+        occlusion*=mix(.98,.67+.31*tooth,band);
+      }
+    }else if(road>.5){
       vec2 a=row(n,ray,gloss,${outer}),b=row(n,ray,gloss,${inner});
       light+=(warm*a.x+cold*b.x)*4.67+vec3(.084,.105,.127)*shelter;
       spec+=(warm*a.y+cold*b.y)*6.24;
       float portal=max(0.,19.97-abs(p.x));
       float spill=1./(.54+portal*portal+pow(abs(4.69-p.y),2.));
       light+=vec3(.033,.207,.223)*spill;
+      vec3 doorLight=vec3(max(0.,abs(p.x-6.5275)-.83),2.401-p.y,-14.947-p.z);
+      light+=cold*(.431*max(.0,doorLight.y)/(.14+dot(doorLight,doorLight)));
       float booth=abs(p.x+2.19);
       vec3 v=vec3(max(0.,booth-2.24),p.y-2.48,p.z+14.82);
       light+=vec3(.67,.29,.081)/(.52+dot(v,v));
@@ -131,10 +167,46 @@ void main(){
       vec2 a=flood(n,ray,gloss,vec3(${floods[0].slice(0,3)}));
       vec2 b=flood(n,ray,gloss,vec3(${floods[1].slice(0,3)}));
       vec2 c=flood(n,ray,gloss,vec3(${floods[2].slice(0,3)}));
+      if(visit>.5&&kind==${asphalt.toFixed(1)}){
+        vec3 mask=texture2D(contact,vec2(.5)+vec2(p.x,p.z-(${mid}))*vec2(48./2048.,-48./512.)).rgb;
+        a*=mask.r;b*=mask.g;c*=mask.b;
+        occlusion*=.18+.82*max(mask.r,max(mask.g,mask.b));
+      }
       light+=warm*(a.x+c.x)+cold*b.x;
       spec+=warm*(a.y+c.y)+cold*b.y;
       vec3 window=vec3(max(0.,abs(p.x)-2.12),p.y-6.86,p.z+11.98);
-      light+=vec3(1.,.5,.172)*.74/(.87+dot(window,window));
+      light+=vec3(1.,.49,.19)*.71/(.91+dot(window,window));
+      vec3 local=p-vec3(-.17,5.18,-12.989);
+      if(local.y>.17&&local.y<2.56&&abs(local.x)<2.16&&abs(local.z)<1.446){
+        // Frosted ceiling tube with a softer, floor-coloured return.
+        vec3 v=vec3(clamp(local.x,-1.35,1.35),2.282,-.181)-local;
+        float h=dot(v,v);
+        vec3 dir=v*inversesqrt(.024+h);
+        float k=max(0.,dir.y)*(.09+.91*max(0.,dot(dir,n)));
+        light*=.42;
+        spec*=.19;
+        light+=vec3(1.,.72,.47)*(3.1*k/(.26+h)+.094+.15*max(0.,-n.y));
+        spec+=vec3(1.,.768,.56)*(1.8*pow(max(0.,dot(ray,dir)),gloss)/(.361+h));
+        // A hood shades the paint. The bar below it gently lights the
+        // seams in the pressed panels and is cut by the sill above it.
+        if(local.z>1.266&&local.y<.967&&local.x<1.){
+          float drop=.96-local.y;
+          light+=vec3(1.,.62,.37)*.098/(.069+drop*drop);
+          occlusion*=smoothstep(.05,.335,local.y);
+        }
+        if(local.z<1.162&&local.z>.407){
+          float below=abs(local.y-.91);
+          float lip=smoothstep(0.,.098,below);
+          occlusion*=.53+.47*lip;
+          if(local.y<.89)occlusion*=.62;
+          vec3 meterRange=vec3(max(0.,abs(local.x+1.42)-.31),local.y-1.356,local.z-.886);
+          light+=vec3(.012,.061,.048)/(.102+dot(meterRange,meterRange));
+        }
+        if(local.y>1.01&&local.z<-.62){
+          float inset=max(abs(local.x+.316)-.55,abs(local.y-1.38)-.72);
+          occlusion*=.42+.58*smoothstep(-.07,.04,inset);
+        }
+      }
       if(kind==${asphalt.toFixed(1)}){
         // Ground the tyres and tint the apron under each pair of lights.
         for(int i=0;i<3;i++){
@@ -149,7 +221,18 @@ void main(){
           light+=vec3(1.3,1.23,1.14)/(.51+dot(nose,nose));
           light+=vec3(.76,.047,.012)/(.21+dot(tail,tail));
         }
-        shine=.06+wet*.23;
+        // Rain breaks up around the high points of the aggregate. The
+        // masts and lower strip under the studio hood have finite area.
+        float water=smoothstep(.28,.85,grainA.r*.53+grainB.r*.13+wet*.59);
+        shine=.061+wet*water*(.16+.45*edge);
+        vec3 led=vec3(0.);
+        if(ray.y>.001){
+          vec2 hit=p.xz+ray.xz*((7.59-p.y)/max(.045,ray.y));
+          vec2 v=max(abs(hit-vec2(-.17,-11.51))-vec2(1.94,.12),0.);
+          led=vec3(.83,.48,.24)*exp(-dot(v,v)*1.77);
+        }
+        spec+=led;
+        occlusion*=.72+.28*smoothstep(.26,.65,abs(p.x-3.72)+abs(p.z+12.21)*.96);
         occlusion*=.53+.47*smoothstep(.0,.74,max(abs(p.x)-2.11,abs(p.z+12.95)-1.43));
         float edgeDist=min(19.968-abs(p.x),4.17-abs(p.z-(${mid})));
         occlusion*=.51+.49*smoothstep(.0,.417,edgeDist);

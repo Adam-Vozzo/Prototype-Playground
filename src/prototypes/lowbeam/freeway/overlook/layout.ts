@@ -1,3 +1,4 @@
+import { links } from '../layout/index.ts';
 import { workshop } from '../visit.ts';
 
 // The station Kit uses X along the link and +Z towards passing traffic.
@@ -27,3 +28,24 @@ export const inbound:Stall[]=[
   {...outward[0],driver:3,yaw:outward[0].yaw-Math.PI},
   {...outward[2],driver:4,yaw:outward[2].yaw-Math.PI},
 ];
+
+export const stairs={
+  start:5.425,foot:7.63,steps:15,tread:.262,pause:1.26,
+  finish:18.75,inner:-15.29,outer:-17.51
+};
+export const halfway=stairs.foot+stairs.steps*stairs.tread;
+export const upperFlight=halfway+stairs.pause;
+export const landing=upperFlight+stairs.steps*stairs.tread;
+export const riser=top/(stairs.steps*2);
+export const aisle=(stairs.outer+stairs.inner)/2;
+export const bottomDoor=(stairs.start+stairs.foot)/2;
+export const roofDoor=(landing+stairs.finish)/2;
+
+export const regulars=[
+  {along:-16.25,x:-10.26,yaw:1.83},
+  {along:-8.3,x:-11.42,yaw:2.11},
+  {along:13.78,x:-9.06,yaw:-1.91},
+  {along:-16.19,x:-10.23,yaw:1.95},
+  {along:13.78,x:-9.74,yaw:-1.93}
+];
+export const guests=(link:number)=>link<links.length?outward:inbound;

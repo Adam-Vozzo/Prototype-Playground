@@ -1,3 +1,4 @@
+import { placeSite } from '../service-sites.ts';
 import { mouth } from '../spur.ts';
 import * as T from 'three';
 import type { Frame } from '../../route.ts';
@@ -84,6 +85,9 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
     const {link,a,b,indoor,steps,inside,fence}=tile;
     const {lamps,runs}=plan(link);
     const atStart=a===0,gate=mouth(link.id,(a+b)*.5);
+    // The Overlook slab has its own continuous rail and a pedestrian
+    // doorway. Don't run the highway fence across the lower landing.
+    const rearWall=tile.bay&&tile.station!==undefined&&placeSite(link.id)?.kind==='meet'&&Math.abs((a+b)*.5-tile.station)<17.5;
     const works=industrial(link);
     const liner=works||link.district==='Cape Zinc'?vault:box;
     const {shell,bore,ribs,portal,extract}=liner;
@@ -103,7 +107,7 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
       atlas.write(row,link,s,f);
       if (j===steps) continue;
       for (const side of sides) {
-        if (side===inside || (side===1 ? tile.opening : gate)) continue;
+        if (side===inside || (side===1 ? tile.opening : gate||rearWall)) continue;
         const low=side>0&&tile.median;
         put(low?median:barrier,row,side,row+1);
         if (inside || j%2===0) put(low?curb:middle,row,side,inside?row+1:Math.min(row+2,base+steps));

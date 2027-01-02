@@ -5,6 +5,8 @@ import {packaging} from '../../on-foot/labels.ts';
 import type {Walker} from '../../on-foot/path.ts';
 import type {Deck} from './deck.ts';
 import {steam} from '../waysides/steam.ts';
+import {plaza} from '../../parking-area/plan.ts';
+import {cigarette} from './cigarette.ts';
 
 // A small yunomi. The drinking lip is unglazed at the rim. Tea sits below
 // the lip, with a meniscus where it meets the inside of the cup.
@@ -117,7 +119,7 @@ function hand(scene:T.Scene,grain:T.Texture){
   }
   root.name='Night stop / drink';scene.add(root);
   const q=new T.Quaternion(),e=new T.Euler();
-  return {root,update(camera:T.PerspectiveCamera,walk:Walk,clock:number,motion:number){
+  return {root,update(camera:T.PerspectiveCamera,walk:Walk,clock:number,motion:number,light:number){
     const order=walk.deck!.counter!,player=walk.player;
     const tea=order.held==='tea';
     const age=clock-order.servedAt;
@@ -127,11 +129,8 @@ function hand(scene:T.Scene,grain:T.Texture){
     if(!root.visible)return;
     camera.layers.enable(4);
     parts[1].visible=!tea;parts[2].visible=curl.visible=tea;
-    const f=walk.deck!.ground(player);
-    const atBar=tea?1-smooth((f.x+18.8)/5):1-smooth((f.x+36)/9);
-    const upper=f.height>7;
     fill.setHex(tea?0x647c9c:0x7593b7);
-    key.setHex(tea?0xffb883:0xbddaff).multiplyScalar(.33+.82*atBar+(upper?.58:0));
+    key.setHex(tea?0xffb883:0xbddaff).multiplyScalar(light);
     time.value=vapour.clock.value=clock*motion;
     const distance=.412,span=Math.tan(T.MathUtils.degToRad(camera.fov)*.5)*distance;
     const step=player.stride*Math.PI;
@@ -150,12 +149,25 @@ function hand(scene:T.Scene,grain:T.Texture){
 }
 
 export function refreshments(scene:T.Scene,grain:T.Texture){
-  let tray:ReturnType<typeof hand>|undefined;
+  let tray:ReturnType<typeof hand>|undefined,left:ReturnType<typeof cigarette>|undefined;
   return {
     update(camera:T.PerspectiveCamera,walk:Walk|undefined,clock:number,motion:number){
-      if(walk?.deck?.counter?.held&&!walk.deck.viewer)(tray??=hand(scene,grain)).update(camera,walk,clock,motion);
+      const order=walk?.deck?.counter;
+      const smoking=order?.smoking(clock);
+      if(!walk||!order||walk.deck?.viewer||walk.player.aboard||(!order.held&&!smoking)){
+        if(tray)tray.root.visible=false;
+        if(left)left.root.visible=false;
+        return;
+      }
+      // One lighting estimate for both hands, mirrored on the other bank.
+      const p=walk.player,x=p.x>plaza.median?2*plaza.median-p.x:p.x;
+      const counter=1-smooth(order.house?(x+18.8)/5:(x+36)/9);
+      const light=.33+.82*counter+(walk.deck?.plaza?.upper.has(p)?.58:0);
+      if(order.held)(tray??=hand(scene,grain)).update(camera,walk,clock,motion,light);
       else if(tray)tray.root.visible=false;
+      if(smoking)(left??=cigarette(scene,grain)).update(camera,p,clock-order.litAt!,motion,order.house,light);
+      else if(left)left.root.visible=false;
     },
-    dispose(){tray?.dispose();}
+    dispose(){tray?.dispose();left?.dispose();}
   };
 }

@@ -416,15 +416,15 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
    if(playTime>=reel().seconds)seek(0);
    running(!playing);
  }
- function nextStation(){
+ function nextStation(quay=false){
    const choices=presets(profile);
    const now=drive.rally?.broadcast?4:opt.station;
    if(drive.rally)drive.rally.broadcast=false;
-   opt.station=choices[(choices.indexOf(now)+1)%choices.length];
+   opt.station=quay?0:choices[(choices.indexOf(now)+1)%choices.length];
    if(!opt.music)opt.music=defaults().music;
    audio.wake();persist();
    syncDrive(panel,drive,opt);
-   note('Q6   /   '+stations[opt.station],'radio');
+   if(!quay)note('Q6   /   '+stations[opt.station],'radio');
  }
  function pause(){
    if(page!=='drive')return;

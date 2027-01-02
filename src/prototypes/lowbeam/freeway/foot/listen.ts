@@ -41,7 +41,7 @@ export function roadsideListener(d:Drive,deck:Deck,p:Walker){
     street.shutter=j.visit.shutter;
     // Deck height includes the kerb. Only the covered gallery itself
     // shades the road, not the open stairs leading up to it.
-    street.ceiling=height>=plaza.top-.01?1:site.kind==='rest'?
+    street.ceiling=deck.meet?smooth((x+16.1)/1.38)*(1-smooth(height/3)):height>=plaza.top-.01?1:site.kind==='rest'?
       smooth((-x-32)/4)*smooth((7-Math.abs(p.z))/2):0;
     audio.x=p.x;audio.z=p.z;audio.speed=p.speed;audio.yaw=p.yaw;
     audio.height=height+p.height;audio.sealed=p.sealed;audio.step=p.step;

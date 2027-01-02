@@ -59,9 +59,10 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
   const bounce=new T.PointLight(0xff7628,0,5,2);
   scene.add(ambient,moon,...lamps,bounce);
   const surface=createSurface(scene,grain);
+  const overlook=createOverlook(scene,grain);
   const layers=[surface,createBridges(scene,grain),createCity(scene,grain),
     createSigns(scene,grain),createGates(scene,grain),createStations(scene,grain),
-    createWorkshop(scene,grain),createOverlook(scene,grain),createWaysides(scene,grain),createPlazas(scene,grain)];
+    createWorkshop(scene,grain),overlook,createWaysides(scene,grain),createPlazas(scene,grain)];
   const here=new T.Vector3(),tangent=new T.Vector3(),dummy=new T.Group();
   const weather=createWeather(scene,undefined,true);
   const cars=new WeakMap<TrafficCar,FleetCar>();
@@ -85,10 +86,11 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
 
   function lighting(d:Drive,camera:T.PerspectiveCamera){
     const road=d.road,inside=road.enclosure(d.s);
-    road.at(d.s,d.x,.8,here);
+    if(overlook.lamps)here.copy(camera.position);
+    else road.at(d.s,d.x,.8,here);
     let level=0;
     for(let i=0;i<lamps.length;i++){
-      const light=lamps[i],fixture=d.freeway!.mountain?mountain?.lights[i]:surface.lights[i];
+      const light=lamps[i],fixture=overlook.lamps?.[i]??(d.freeway!.mountain?mountain?.lights[i]:surface.lights[i]);
       if(!fixture){light.intensity=0;continue;}
       const distance=fixture.position.distanceTo(here);
       const attenuation=1-smooth((distance-10)/14);
@@ -110,9 +112,9 @@ export function createFreeway(grain:T.Texture,probes:{outside:T.Texture;inside:T
   }
 
   function update(d:Drive,camera:T.PerspectiveCamera,opt:Options,dt:number,
-    rear:boolean,chaseX:number,chaseBack:number,orbit?:PhotoCamera){
+    rear:boolean,chaseX:number,chaseBack:number,orbit?:PhotoCamera,meet?:FreewayView['meet']){
     const trip=d.freeway!;
-    const view:FreewayView={link:trip.link,s:trip.s,seconds:d.clock,drive:d,quality:opt.quality,wet:opt.wet,motion:opt.motion};
+    const view:FreewayView={link:trip.link,s:trip.s,seconds:d.clock,drive:d,quality:opt.quality,wet:opt.wet,motion:opt.motion,meet};
     for(const layer of layers)layer.update(view,camera);
     // Build the ridge only on a trip heading into its district. Even at
     // 300 km/h there are 30 seconds before the first visible foothills.

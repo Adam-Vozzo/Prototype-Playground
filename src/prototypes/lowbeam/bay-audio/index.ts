@@ -20,7 +20,7 @@ export interface BayAudioState {
   street?: RoadsideSound;
 }
 
-export type BayCue = 'tea' | 'switch' | 'fit' | 'can' | 'handle' | 'door' | 'keys' | 'jack' | 'catch' | 'brace' | 'latch';
+export type BayCue = 'lighter' | 'stub' | 'tea' | 'switch' | 'fit' | 'can' | 'handle' | 'door' | 'keys' | 'jack' | 'catch' | 'brace' | 'latch';
 
 const unit = (n: number) => Math.max(0, Math.min(1, n));
 function smooth(n: number) {
@@ -29,14 +29,14 @@ function smooth(n: number) {
 }
 
 const levels: Record<BayCue, number> = {
-  tea: .091, switch: .094, fit: .126, can: .138, handle: .146, door: .179, keys: .059, jack: .142,
+  lighter: .098, stub: .062, tea: .091, switch: .094, fit: .126, can: .138, handle: .146, door: .179, keys: .059, jack: .142,
   catch: .137, brace: .089, latch: .165,
 };
 const doors: [number, number][] = [[.907, .025], [-.907, .025]];
 // X/Z anchors from on-foot/stations.ts and calls.ts. The same 'can' gesture
 // means a machine dispense at the counter or a set-down at a delivery point.
 const sites: Record<BayCue, [number, number][]> = {
-  tea: [], switch: [],
+  lighter: [], stub: [], tea: [], switch: [],
   fit: [[1.37, -9.18], [0, -1.89], [0, 1.947]],
   can: [[.101, 8.949], [-2.78, 9.869], [2.024, 13.716], [-22.72, -29.359]],
   catch: [], brace: [], latch: [],
@@ -167,7 +167,7 @@ export function createBayAudio(ctx: AudioContext, bus: AudioNode) {
         swing = undefined;
       }
       const pitch = kind === 'door' ? [1, 1.061, 1.133][car] : kind === 'handle' ? 1 + .018 * car : 1;
-      let pan = .08, best = Infinity, setDown = false;
+      let pan = kind === 'lighter' ? -.23 : .08, best = Infinity, setDown = false;
       const anchor=street && streetAnchor(street, kind, car);
       if (anchor) pan = .56 * side(anchor[0], anchor[1]);
       if (walking && !street) for (const [i, [sx, sz]] of sites[kind].entries()) {

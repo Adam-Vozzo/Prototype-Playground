@@ -10,14 +10,19 @@ export const poster:Print=[664,552,218,272], speaker:Print=[898,552,184,134];
 export const fire:Print=[1098,552,174,58], courier:Print=[898,702,374,122];
 export const counter:Print=[8,840,464,112], staff:Print=[488,840,248,112];
 export const ticket:Print=[752,840,240,112], clock:Print=[1008,840,112,112];
+export const upstairs:Print=[1098,626,174,60];
 export const permit:Print=[1136,840,136,112];
+
+export const playlist:Print=[8,968,208,232], bulletin:Print=[232,968,348,232];
+export const panel:Print=[596,968,456,92], remote:Print=[596,1076,456,124];
+export const labelTape:Print=[1068,968,204,64], cabin:Print=[1068,1048,204,152];
 
 const sea='#095767',night='#092a39',paper='#fff2d5',mint='#9cecdf',amber='#ffb351';
 export function artwork(){
   const canvas=document.createElement('canvas');
-  canvas.width=1280;canvas.height=960;
+  canvas.width=1280;canvas.height=1208;
   const c=canvas.getContext('2d',{alpha:false})!;
-  c.fillStyle=night;c.fillRect(0,0,1280,960);
+  c.fillStyle=night;c.fillRect(0,0,1280,1208);
   c.textBaseline='middle';c.textAlign='center';
   function tile([x,y,w,h]:Print,fill:string,draw:()=>void){
     c.save();c.translate(x,y);c.beginPath();c.rect(0,0,w,h);c.clip();
@@ -136,8 +141,54 @@ export function artwork(){
     }
     line(56,56,56,18,4,night);line(56,56,79,43,6,night);dot(56,56,5,'#c34125');
   });
+  tile(upstairs,sea,()=>{
+    for(let i=0;i<4;i++)line(14+9*i,46-i*8,23+9*i,46-i*8,6,paper);
+    line(13,27,33,9,4,amber);line(20,9,34,9,4,amber);line(34,9,34,22,4,amber);
+    label('ROOF',108,32,102,34);
+  });
   tile(permit,'#e3c68b',()=>{
     label('Q1',68,40,96,60,night);label('NIGHT',68,88,114,31,night);
+  });
+  // The shift's paperwork is in the lower margin of the same print.
+  tile(playlist,paper,()=>{
+    label('QRY   88.7 MHz',102,25,169,24,'#991c18');
+    label('深夜放送   /   NIGHT LOG',100,52,170,14,night);
+    for(let i=0;i<7;i++){
+      const y=80+i*20;
+      line(13,y+8,195,y+8,1,night);
+      if(i===2){c.fillStyle='#f6bf48';c.fillRect(11,y-9,179,16);}
+      const entry=['01.50   Port report','01.56   Link check','02.00   Last Ferry','02.14   Quay traffic','02.25   Tern Point','02.45   North wind','03.00   News'][i];
+      c.fillStyle=night;c.font='bold 13px monospace';c.textAlign='left';c.fillText(entry,14,y);
+    }
+  });
+  tile(bulletin,'#1f414b',()=>{
+    for(let i=1;i<13;i++)line(i*29,2,i*29,232,1,'#36626c');
+    for(let j=1;j<8;j++)line(0,j*29,348,j*29,1,'#36626c');
+    c.lineJoin='round';c.lineCap='round';
+    for(const [ink,pts] of [[amber,[[44,187],[54,131],[95,121],[111,69],[192,89],[245,61],[295,82],[309,149],[242,168],[189,145],[158,180],[44,187]]],
+      [mint,[[95,121],[147,146],[178,118],[245,121],[245,61]]],
+      [paper,[[192,89],[178,118],[189,145]]]] as const){
+      c.strokeStyle=ink;c.beginPath();
+      for(const [x,y] of pts)c.lineTo(x,y);
+      c.lineWidth=4;c.stroke();
+      for(const [x,y] of pts){dot(x,y,6,ink);dot(x,y,3,night);}
+    }
+    label('港湾交通情報   /   HAMAKAZE',174,27,307,21);
+    label('PA 07',122,103,59,13);label('Q1',208,70,28,13);
+    label('17   CH    /    NORTH QUAY',167,211,246,14,mint);
+  });
+  tile(panel,'#282d33',()=>{
+    for(let i=0;i<29;i++)for(let j=0;j<3;j++)dot(14+i*15.3,15+8*j,1.95,'#070d15');
+    label('STUDIO    1',76,65,115,19);label('PGM    /    AUX',298,65,125,14,amber);
+  });
+  tile(remote,'#102126',()=>{
+    label('FM   88.7',149,63,225,54,mint);label('ST',316,46,44,26,amber);
+    label('受信中',358,84,121,21,mint);
+  });
+  tile(labelTape,'#151821',()=>{label('放送中',102,35,171,50,'#ff4925');});
+  tile(cabin,'#e6d2a1',()=>{
+    label('NO SMOKING',102,112,171,17,'#872f24');
+    label('禁煙',102,56,157,62,'#872f24');
   });
   const map=new T.CanvasTexture(canvas);
   map.name='Overlook 07 / parking, club notices and passes';

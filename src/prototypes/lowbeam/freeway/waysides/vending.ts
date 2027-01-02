@@ -4,6 +4,7 @@ import { sign } from './lettering.ts';
 import { flag, binMark } from './wrappers.ts';
 import { cooler } from './dispensers.ts';
 import { drink, vent, curtain } from './fitout.ts';
+import { smokingStand } from './ashtray.ts';
 
 function table(f:Yard,x:number){
   if(!f.fine){
@@ -58,6 +59,7 @@ export function vending(f:Yard,d:District){
       f.pin(-3.388+i*.512,-.425,.95,.977,.128,black,rubber);
     }
   }else{
+    f.set(-2.28,0,.93,.22,()=>smokingStand(f));
     for(let i=0;i<2;i++){
       const x=-3.388+i*.512;
       f.panel(x,.711,-.151,.381,.143,.024,binMark(i),.53);

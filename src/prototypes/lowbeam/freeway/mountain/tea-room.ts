@@ -1,5 +1,6 @@
 import { Yard,sides,timber,steel,paint,walnut,oak,iron,ash,tar,stone,lit,opal,nickel,glass,rubber,milk,bronze } from '../waysides/joinery.ts';
 import { spun,pressed } from '../waysides/fitout.ts';
+import { counterTray } from '../waysides/ashtray.ts';
 import { signs } from './panels.ts';
 
 const shale=0x383f43,cedar=0x885239,ink=0x142129,reed=0xad7e53;
@@ -117,6 +118,7 @@ function kitchen(f:Yard){
     f.pin(x,-.206,.991,1.003,.032,bronze);
   }
   if(!f.fine)return;
+  f.set(-1.78,.9915,-.069,.19,()=>counterTray(f));
   kettle(f,-.516,-.213);
   f.slab(-.044,1.008,-.147,.35,.026,.221,.018,0x431412,timber);
   tea(f,-.123,1.021,-.141,0xe8dbb9);tea(f,.03,1.021,-.135,0x427378);

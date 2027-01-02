@@ -1,4 +1,7 @@
 import {lookoutFloor,onSummit,telescope,toCrossing,type HarbourGlass} from '../mountain/lookout.ts';
+import {OverlookWalk} from '../overlook/path.ts';
+import {regulars,top} from '../overlook/layout.ts';
+import {drivers} from '../../drive.ts';
 import {Counter} from './counter.ts';
 import {counters,plaza} from '../../parking-area/plan.ts';
 import {Promenade,reflect} from '../../parking-area/walk.ts';
@@ -54,6 +57,7 @@ export class Deck {
   plaza?:Promenade;
   counter?:Counter;
   viewer?:HarbourGlass;
+  meet?:OverlookWalk;
   constructor(d:Drive,site:Roadside){
     this.site=site;
     if(site.kind==='rest'||site.id===teaHouse.id)this.counter=new Counter(site);
@@ -61,16 +65,18 @@ export class Deck {
     const lot=d.freeway!.parking;
     this.vehicles=[lot.here(d,site),...(site.kind==='garage'?lot.stored:[])];
     this.fixtures=this.vehicles.map(body);
+    if(site.kind==='meet')this.meet=new OverlookWalk(site.link,this.fixtures);
     if(site.kind==='rest')this.plaza=new Promenade(site,this.fixtures);
   }
   ground(p:Point){
     const peer=p.x>plaza.median&&this.plaza?.peer;
     const {link,s}=peer||this.site;
     const q=peer?reflect(p):p;
-    const height=this.site.id===teaHouse.id?lookoutFloor(p.x):this.plaza?.floor(p)??0;
+    const height=this.site.id===teaHouse.id?lookoutFloor(p.x):this.plaza?.floor(p)??this.meet?.floor(p)??0;
     return {link:this.links[link],at:s-q.z,x:q.x,height,turn:peer?Math.PI:0};
   }
   resolve(p:Point){
+    if(this.meet)return this.meet.resolve(p);
     if(this.plaza)return this.plaza.resolve(p,this.fixtures);
     for(let k=0;k<5;k++){
       const x=p.x,z=p.z;
@@ -128,6 +134,15 @@ export class Deck {
       if(score<=best)return;
       best=score;hit={key,title,x:q.x,z:q.z,car,distance:dist};
     };
+    if(this.meet&&this.meet.floor(p)>.001){
+      if(this.meet.floor(p)<top-.01||p.x< -14.57)return;
+      for(const {driver} of this.meet.stalls){
+        const q=regulars[driver];
+        consider('host'+driver,'Talk to '+drivers[driver].name,{x:q.x,z:-q.along},2.64);
+      }
+      consider('broadcast','Quay Radio',{x:-11.62,z:.73},2.31);
+      return hit;
+    }
     const garage=this.site.kind==='garage';
     for(const v of this.vehicles){
       const {car}=v,model=models[car],local=relative(p,v);
@@ -157,7 +172,7 @@ export class Deck {
   guide(p:Walker,id:Car){
     const v=this.vehicles.find(c=>c.car===id)??this.vehicles[0];
     const outside=this.exit(v)??place(driverDoors[v.car].handle,v);
-    const via=this.site.id===teaHouse.id?toCrossing(p,outside):this.plaza?.route(p,outside);
+    const via=this.site.id===teaHouse.id?toCrossing(p,outside):this.plaza?.route(p,outside)??this.meet?.route(p,outside);
     const goal=via??outside;
     const dx=goal.x-p.x,dz=goal.z-p.z;
     const angle=Math.atan2(dx,-dz)-p.yaw;

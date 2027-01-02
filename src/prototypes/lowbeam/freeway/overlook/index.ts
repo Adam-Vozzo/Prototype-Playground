@@ -8,10 +8,12 @@ import { allLinks,links } from '../layout/index.ts';
 import { placeSites,type Roadside } from '../service-sites.ts';
 import { Kit } from '../stations/stock.ts';
 import type { FreewayLayer } from '../view.ts';
+import { gathering } from './company.ts';
 import { deck } from './deck.ts';
 import { fragmentShader,vertexShader } from './finish.ts';
-import { back,end,front,inbound,mid,outward,top,type Stall } from './layout.ts';
+import { back,end,floods,front,inbound,mid,outward,top,type Stall } from './layout.ts';
 import { artwork } from './print.ts';
+import { stair } from './stair.ts';
 import { terrace } from './terrace.ts';
 import { fittings } from './window.ts';
 
@@ -79,7 +81,7 @@ function* cars(place:ReturnType<typeof seat>,stalls:Stall[]):Generator<void,Deck
 function* build():Generator<void,Assets>{
   const kit=new Kit();
   function structure(detail:boolean){
-    deck(kit,detail);terrace(kit,detail);fittings(kit,detail);
+    deck(kit,detail);terrace(kit,detail);fittings(kit,detail);stair(kit,detail);
   }
   structure(false);
   const far=kit.indices.length;
@@ -127,7 +129,7 @@ function take(){
   return step.value;
 }
 
-export function createOverlook(scene:T.Scene,grain:T.Texture):FreewayLayer{
+export function createOverlook(scene:T.Scene,grain:T.Texture):FreewayLayer&{readonly lamps?:import('../surface/plan.ts').Emitter[]}{
   const {sheet,stops,far,release}=take();
   const root=new T.Group();root.name='Freeway / Overlook 07';scene.add(root);
   const shared={
@@ -135,27 +137,34 @@ export function createOverlook(scene:T.Scene,grain:T.Texture):FreewayLayer{
     lampPos:{value:new T.Vector3()},lampDir:{value:new T.Vector3()},lampSide:{value:new T.Vector3()},
     wet:{value:0},limit:{value:0},high:{value:0},quality:{value:0},seconds:{value:0},motion:{value:0},
   };
+  let lamps:import('../surface/plan.ts').Emitter[]|undefined;
   const decks=stops.map(({geometry,site,base,rotation,inverse,pads,lineup})=>{
     const group=new T.Group();group.name=site.name+' / Q1 '+site.link;
     group.position.copy(base);group.quaternion.setFromRotationMatrix(rotation);
     group.updateMatrix();group.matrixAutoUpdate=false;group.visible=false;
     const material=new T.ShaderMaterial({vertexShader,fragmentShader,
-      uniforms:{...shared,cars:{value:pads}},side:T.DoubleSide,toneMapped:false});
+      uniforms:{...shared,cars:{value:pads},contact:{value:grain},visit:{value:0}},side:T.DoubleSide,toneMapped:false});
     const shell=new T.Mesh(geometry,material);
     shell.name='Overlook 07 / arcade and night window';
     group.add(shell,lineup);root.add(group);
-    return {group,material,inverse,lineup,geometry};
+    const floodsHere=floods.map(([d,y,x,tint],i)=>({
+      position:allLinks[site.link].at(site.s+d,x,y),color:new T.Color(tint),power:i===1?58:53
+    }));
+    return {site,group,material,inverse,lineup,geometry,floodsHere,crew:undefined as ReturnType<typeof gathering>|undefined};
   });
   const eye=new T.Vector3(),up=new T.Vector3();
   let disposed=false;
   return {
+    get lamps(){return lamps;},
     update(view,camera){
+      lamps=undefined;
       const {link,s,drive,quality}=view;
       const reach=quality===0?486:quality===1?634:760;
       const close=quality===0?78:quality===1?126:182;
       const parking=quality===0?159:quality===1?235:302;
       let visible=false;
-      for(const {group,geometry,inverse,lineup} of decks){
+      for(const deck of decks){
+        const {site,group,geometry,inverse,lineup,material}=deck;
         const d=camera.position.distanceToSquared(group.position);
         group.visible=d<reach*reach;
         if(!group.visible)continue;
@@ -165,7 +174,21 @@ export function createOverlook(scene:T.Scene,grain:T.Texture):FreewayLayer{
         // pass through the slab. Keep a margin at the curved outer edges.
         eye.copy(camera.position).applyMatrix4(inverse);
         const under=eye.y<top-.32&&Math.abs(eye.x)<end-.79&&Math.abs(eye.z)<(front-back)/2-.52;
-        lineup.visible=!under&&d<parking*parking;
+        const upper=!under&&Math.abs(eye.z)<9&&Math.abs(eye.x)<27&&eye.y>top-.64&&eye.y<top+5;
+        if(upper&&!deck.crew){
+          deck.crew=gathering(site,inverse);
+          group.add(deck.crew.group);
+          material.uniforms.contact.value=deck.crew.contact;
+        }
+        if(deck.crew){
+          deck.crew.group.visible=upper;
+          if(upper){
+            lamps=deck.floodsHere;
+            deck.crew.update(view,camera.position);
+          }
+        }
+        material.uniforms.visit.value=upper?1:0;
+        lineup.visible=!under&&!upper&&d<parking*parking;
       }
       if(!visible)return;
       const f=link.tangent(s,shared.lampDir.value);
@@ -181,7 +204,8 @@ export function createOverlook(scene:T.Scene,grain:T.Texture):FreewayLayer{
       if(disposed)return;
       disposed=true;
       root.removeFromParent();root.clear();
-      for(const {material,lineup,geometry} of decks){
+      for(const {material,lineup,geometry,crew} of decks){
+        crew?.dispose();
         material.dispose();geometry.dispose();
         for(const piece of lineup.children)if(piece instanceof T.Mesh)piece.geometry.dispose();
         lineup.clear();

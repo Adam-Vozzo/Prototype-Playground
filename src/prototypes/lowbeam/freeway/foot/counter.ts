@@ -12,6 +12,8 @@ const drinks={
   tea:{name:'Hojicha',price:240},
 };
 export type Drink=keyof typeof drinks;
+const cigarettePrice=30;
+export const burnTime=105; // Seconds on the same clock as the walking camera.
 const tips:Record<number,number>={3:5,6:10,10:teaHouse.id,14:15,20:11};
 
 export class Counter{
@@ -20,6 +22,7 @@ export class Counter{
   readonly offer?:Drink;
   held?:Drink;
   servedAt=0;
+  litAt?:number;
   constructor(site:Roadside){
     this.house=site.id===teaHouse.id;
     this.district=site.id%places.length;
@@ -41,6 +44,11 @@ export class Counter{
       items.push({key:'drink',text:this.held?name+'   /   In hand':name+'   /   ¥'+price,
         sub:this.held?'Enjoy the view':d.profile.cash<price?'Need ¥'+(price-d.profile.cash)+' more':this.house?'Roasted green tea':'Hot   /   No sugar',
         disabled:!!this.held||d.profile.cash<price});
+      const short=cigarettePrice-d.profile.cash;
+      items.push(this.smoking(d.clock)?
+        {key:'stub',text:'Put out cigarette',sub:'Use the ashtray'}:
+        {key:'smoke',text:'Light a cigarette   /   ¥'+cigarettePrice,
+          sub:short>0?'Need ¥'+short+' more':'One cigarette',disabled:short>0});
     }
     const next=this.destination(d),trip=d.freeway!;
     if(next){
@@ -60,6 +68,18 @@ export class Counter{
     d.profile.cash-=price;
     this.servedAt=d.clock;
     return this.held=this.offer;
+  }
+  smoking(clock:number){
+    return this.litAt!==undefined&&clock>=this.litAt&&clock<this.litAt+burnTime;
+  }
+  light(d:Drive){
+    if(!this.offer||this.smoking(d.clock)||d.profile.cash<cigarettePrice)return false;
+    d.profile.cash-=cigarettePrice;
+    this.litAt=d.clock;
+    return true;
+  }
+  stubOut(){
+    this.litAt=undefined;
   }
   navigate(d:Drive){
     const next=this.destination(d);

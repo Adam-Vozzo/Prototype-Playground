@@ -95,7 +95,7 @@ export function commuter(line: ReturnType<typeof marketLine>, material: T.Materi
       const train=trains[i]
       // Each consist follows the same timetable at a fixed distance. Rolling
       // over the clock only replaces cars hidden inside the two sheds.
-      const head=(seconds*speed+phase+i*spacing)%(2*spacing)
+      const head=(seconds*speed+phase+line.lead+i*spacing)%(2*spacing)
       train.visible=active&&head>=18&&head<=line.length-18+pitch*(coaches-1)
       if(!train.visible)continue
       line.sample(head-.5*pitch*(coaches-1),train.boundingSphere!.center)

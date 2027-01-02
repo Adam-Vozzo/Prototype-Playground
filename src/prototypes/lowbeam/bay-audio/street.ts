@@ -82,6 +82,13 @@ export function streetVoices(source:Source){
 export function streetAnchor(s:RoadsideSound,key:string,car:number){
   if(key==='can')return [s.counter+(s.counter>0?-1:1),0];
   if(key==='tea')return [-19.7,0];
+  if(key==='stub'){
+    // Counter-local +X follows the traffic, while walker +Z runs back
+    // along it. Both axes turn with the far bank of the footbridge.
+    if(s.summit)return [-19.69-.069,1.78];
+    const bank=s.counter>0?-1:1;
+    if(s.id===10)return [s.counter+.93*bank,2.28*bank];
+  }
   if(key==='keys')return [-6.65,2.53];
   if(key==='door'||key==='handle')return [s.carX+.91*Math.cos(s.carYaw),s.carZ-.91*Math.sin(s.carYaw)];
   if(key==='catch'||key==='brace'||key==='latch')return [s.carX+(car===1?1.7:-1.75)*Math.sin(s.carYaw),s.carZ+(car===1?1.7:-1.75)*Math.cos(s.carYaw)];
