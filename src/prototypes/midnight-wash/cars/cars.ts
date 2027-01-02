@@ -7,7 +7,7 @@ import { styleOf } from './looks';
 import { lampsOf, Traffic } from './traffic';
 
 /** How somebody's car looks. Only `id` is needed; anything unknown falls back to something sensible. */
-export interface CarLook { id: CarId; paint?: Rgb; /** Decal set, e.g. a rival's crew. */ crew?: string; /** Lower half of a two-tone. */ paint2?: Rgb; /** Graphics over the paint (cars/liveries.ts). */ livery?: string;
+export interface CarLook { id: CarId; paint?: Rgb; /** Decal set, e.g. a rival's crew. */ crew?: string; /** Lower half of a two-tone. */ paint2?: Rgb; /** Graphics over the paint (cars/liveries.ts). */ livery?: string; /** Let them follow a moment after the car, so making it holds nothing up. */ later?: boolean;
   /** Whose it is, when it's a rival's: gives it their own body, colours and trimmings (cars/looks.ts). `id` is used if they have none. */ who?: string;
   /** Things bolted on that show. */ parts?: readonly string[]; rims?: Rgb; /** Who's at the wheel (PEOPLE in cars/looks.ts), or null for nobody. Theirs, or you. */ driver?: string | null; /** Trim stripes and small painted parts. */ stripe?: Rgb }
 /** Part ids that change how a car looks; any others are ignored. wing: a tall one on posts. dice: on the mirror. pods: rally lamps on the nose. snorkel: up the pillar. cage: a hoop behind the seats. telescope: on the back seat (hachi only). gloves, scarf: on the driver. soba / fish / moon: whose van it is (hako only). */
