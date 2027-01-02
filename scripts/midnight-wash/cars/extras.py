@@ -41,10 +41,14 @@ def deck(soup, x, z):
         if u >= 0 and v >= 0 and u + v <= 1: best = max(best, P[0, 1] * (1 - u - v) + P[1, 1] * u + P[2, 1] * v)
     return best
 
+def above(cid, body, info):
+    """Where the roof is, in steps along the car, for what stands on it. With no roof, it all goes on the boot."""
+    return list(np.arange(info['tail'][2] - .62, info['tail'][2] - .12, .05)) if cid == 'mame' else [z for z in np.arange(-1.2, 1.4, .05) if deck(body, .02, z) > info['size'][1] - .10]
+
 def fitout(cid, c):
     g = c['groups']; body, glass, info = g['body'][0], g['glass'][0], c['info']; out = {}; w, h, L = info['size']; zr = info['tail'][2]; van = cid == 'hako'
     # tall wing: carbon blade on two swan-neck posts
-    if cid != 'raijin':
+    if cid not in ('raijin', 'arashi'):     # they come with one
         zw = zr - (.02 if van else .10); yw = (h + .12) if van else min(h + .02, 1.24); x = .40 if van else .48; half = w / 2 - .10
         bl = Outline(lambda z: half, lambda x: zw - 9, lambda x: zw + .02 * (x / .7) ** 2, .02, .02); foil = [(-.20, .0), (-.12, .034), (.0, .046), (.065, .040), (.065, .024), (-.02, .006), (-.20, -.006)]
         y0 = deck(body, x, zw - .10) if not van else h - .04
@@ -57,12 +61,13 @@ def fitout(cid, c):
         for k, t in CREWS.items():
             s = glyphs(' '.join(t) if len(t) < 3 else t, size, bold=.006); at_ = p + n * .016 - up * .012; out['crew_' + k] = (swap(flat(affinity.scale(fit(s, half_ * 1.5), 1, tall_, origin=(0, 0)), at_, 'decal', n, up), flat(affinity.scale(MARKS[k], size * 2, size * 2 * min(tall_, 1.4), origin=(0, 0)), at_, 'decal', n, up), 14 if van else 11), False)
     info['cat'] = perch(cid, body, glass, info)
+    if cid == 'tento': z = -1.05; y = [deck(body, .07, z + d) for d in (-.12, .12)]; info['cat'][0] = [-.05, round((y[0] + y[1]) / 2, 3), z, round(math.atan2(y[0] - y[1], .24), 3)]     # hardly any bonnet: nearer the nose
     front = [y for y in np.arange(.7, 2, .01) if hit(glass, .02, y, -1)]
     if front:
         p, _ = hit(glass, .02, front[-1], -1); y, z = p[1] - .10, p[2] + .13; parts = []
         info['charm'] = [0, round(y + .05, 3), round(z, 3)]     # where things hang from the mirror
     # a hoop behind the seats, a diagonal, and two stays going back
-    if not van and cid != 'shiro':
+    if not van and cid not in ('shiro', 'mame'):     # mame.py has its own
         zh = info['seat'][2] + .34; sx = lambda y: (hit_side(glass, y, zh + .05) or hit_side(body, y, zh + .05) or w / 2 - .15) - .075; yt = max(y for y in np.arange(.9, 1.5, .01) if deck(body, .1, zh) - .07 > y); xt, xb = min(sx(yt - .10), .56), min(w / 2 - .17, .66); T_ = lambda q, r=.021: tube(q, r, 7, 'cage', False)
         out['cage'] = (total(T_([(-xb, .34, zh), (-xb + .01, .80, zh), (-xt, yt - .09, zh), (-xt + .10, yt, zh), (xt - .10, yt, zh), (xt, yt - .09, zh), (xb - .01, .80, zh), (xb, .34, zh)]), T_([(-xt + .05, yt - .03, zh + .01), (xb, .45, zh + .01)], .018), T_([(-xb, .62, zh), (xb, .62, zh)], .018), *[T_([(d * (xt - .06), yt - .04, zh), (d * (xt - .02), .70, min(zr - .5, zh + .85))], .017) for d in (-1, 1)]), False)
     if cid == 'hachi':
@@ -73,11 +78,11 @@ def fitout(cid, c):
     for x in (.17, .43): lamps += [lathe([(-.05, .05), (.0, .086), (.02, .088), (.024, .080)], 18, 'trim', 'z').flip().scale((1, 1, -1)).move((x, ly, zf)), lathe([(.03, 0), (.026, .05), (.018, .080)], 16, 'fog', 'z').flip().scale((1, 1, -1)).move((x, ly, zf))]
     out['pods'] = (total(*lamps, tube([(0, ly - .085, zf + .03), (w / 2 - .22, ly - .085, zf + .05)], .012, 5, 'chrome')), True)
     # snorkel up the left pillar
-    gp, gn = glass.P.reshape(-1, 3), glass.N.reshape(-1, 3); sd = gp[gn[:, 0] > .5]; lo = sd[sd[:, 2].argmin()]; hi = sd[sd[:, 1] > sd[:, 1].max() - .02]; hi = hi[hi[:, 2].argmin()]
+    gp, gn = glass.P.reshape(-1, 3), glass.N.reshape(-1, 3); sd = gp[gn[:, 0] > .5]; sd = sd if len(sd) else gp[gp[:, 0] > gp[:, 0].max() - .10]; lo = sd[sd[:, 2].argmin()]; hi = sd[sd[:, 1] > sd[:, 1].max() - .02]; hi = hi[hi[:, 2].argmin()]
     zb_ = lo[2] - .22; xb = lo[0] - .02; yb_ = deck(body, xb, zb_); path = [(-xb, yb_ - .04, zb_), (-xb, yb_ + .05, zb_ + .01), (-(lo[0] + .02), lo[1] + .05, lo[2] - .06), (-(hi[0] + .035), hi[1] + .02, hi[2] - .07), (-(hi[0] + .02), h + .10, hi[2] - .06)]
     out['snorkel'] = (total(tube(path, .034, 7, 'trim'), rbox((path[-1][0], h + .12, path[-1][2] - .015), (.10, .10, .10), .02, 'trim')), False)
     # ── things won off other people's cars (ids from run/parts.ts)
-    roofz = [z for z in np.arange(-1.2, 1.4, .05) if deck(body, .02, z) > h - .10]; rm = (roofz[0] + roofz[-1]) / 2; ry = deck(body, .02, rm)
+    roofz = above(cid, body, info); rm = (roofz[0] + roofz[-1]) / 2; ry = deck(body, .02, rm)
     yb = ry + (.10 if van else 0); zb = rm if not van else -.35
     out['icebox'] = (total(rbox((0, yb + .125, zb), (.62, .20, .40), .025, 'decal'), rbox((0, yb + .245, zb), (.65, .05, .43), .02, 'pic1'), *[rbox((x, yb + .135, zb), (.04, .275, .45), .004, 'soot') for x in (-.18, .18)], *[tube([(x, yb + .02, zb + .22), (x * 2.6, yb - .04, zb + .24)], .006, 3, 'soot', False) for x in (-.18, .18)]), False)
     zl = roofz[0] + .12; yl = deck(body, .02, zl)
@@ -118,7 +123,7 @@ def signs(cid, body, info):
     """One lamp each rival carries and nobody else does, so you know who it is long before you see the car. info['sign'][who] is where cars/signature.ts paints its light from."""
     w, h, L = info['size']; zr = info['tail'][2]; out = {}; at = info.setdefault('sign', {})
     def add(who, pts, *soups): out['sign_' + who] = (total(*soups), False); at[who] = [[round(float(v), 3) for v in p] for p in pts]
-    roof = [z for z in np.arange(-1.2, 1.4, .05) if deck(body, .02, z) > h - .10]; zm, ze = (roof[0] + roof[-1]) / 2, roof[-1]
+    roof = above(cid, body, info); zm, ze = (roof[0] + roof[-1]) / 2, roof[-1]
     back = lambda x, y: max([hit(body, x_, y, 1)[0][2] for x_ in (x, x + .03) if hit(body, x_, y, 1)], default=zr)
     def dome(x, y, z, tag, r=.062, k=.11): return total(lathe([(0, r * 1.25), (.03, r * 1.2), (.03, r)], 12, 'trim', 'y'), lathe([(.03, r), (k * .75, r * .92), (k, r * .5), (k * 1.06, 0)], 12, tag, 'y')).move((x, y - .008, z))
     if cid == 'kitsune':      # the twins: one work lamp each, facing back. Hers hangs on the left, hers on the right

@@ -66,7 +66,7 @@ def build():
     ns = (0, 0, -1); parts += [flat(disc(0, 0, cr, 24), (cx, cy, zc + .02), 'gap', ns), lathe([(-.02, cr * .98), (-.035, cr * .95), (-.03, cr * .84)], 22, 'chrome', 'z', smooth_=False).move((cx, cy, zc + .03)), lathe([(-.035, 0), (-.03, .035), (-.012, .078)], 18, 'head', 'z').move((cx, cy, zc + .025))]
     bon = rpoly([(-1, -1.84), (.38, -1.80), (.45, -1.72), (.665, -1.60), (.70, -1.2), (.70, -.31), (.60, -.29), (-1, -.42)], .02)
     top = cut(top, TOP, [(rpoly([(.30, -.72), (.40, -.72), (.40, -.52), (.30, -.52)], .01), 'gap'), (bon, 'paint@3')], where=UP); top = cut(top, TOP, [(rpoly([(-1, 1.80), (.60, 1.72), (.68, 1.8), (.70, 2.2), (-1, 2.2)], .02), 'paint@5')], where=UP)
-    parts.append(top)
+    top = shut(top, (door, 'paint@1')); parts.append(top)
     # ── cabin
     roof = Outline(curve((.2, .49), (.5, .515), (.95, .50)), lambda x: .235 + .09 * (x / .5) ** 2, lambda x: .84 - .03 * (x / .5) ** 2, .06, .08)
     Rf = lambda x, z: curve((.2, 1.222), (.35, 1.246), (.55, 1.255), (.8, 1.236), (.95, 1.205))(z) - .036 * (abs(x) / .5) ** 2.2
