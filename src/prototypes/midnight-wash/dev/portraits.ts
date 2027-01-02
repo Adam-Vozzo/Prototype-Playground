@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadCars, makeCar, type CarLook } from '../cars/cars';
+import { fetchCar, loadCars, makeCar, type CarLook } from '../cars/cars';
 import { liveriesReady } from '../cars/liveries';
 import { styleOf } from '../cars/looks';
 import type { CarState } from '../core/types';
@@ -41,7 +41,7 @@ function cutOut(src: string): string {
 }
 
 export async function studio(v: View): Promise<(look: CarLook, shadow?: boolean) => Uint8ClampedArray> {
-  await Promise.all([loadCars(), liveriesReady()]);
+  await Promise.all([loadCars(), liveriesReady()]); await Promise.all(everyone().map((l) => fetchCar(l.look)));
   const painter = new Painter(document.createElement('canvas')), P = painter as unknown as { picture: THREE.ShaderMaterial; scene: THREE.WebGLRenderTarget; go(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null): void };
   painter.scale = v.scale; painter.smooth = false; painter.resize(v.width, v.height);
   const W = Math.round(v.width * v.scale), H = Math.round(v.height * v.scale), out = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType, depthBuffer: false });
