@@ -9,13 +9,13 @@ AF, AR, R = -1.10, 1.10, .278
 
 def build():
     W = curve((-1.90, .58), (-1.6, .695), (-1.10, .752), (-.45, .728), (.15, .724), (1.10, .766), (1.5, .735), (1.90, .640))
-    plan = Outline(W, lambda x: -1.91 + .20 * (x / .65) ** 2, lambda x: 1.88 - .11 * (x / .65) ** 2, .22, .20, .6)
-    mid = curve((-1.94, .485), (-1.72, .560), (-1.10, .690), (-.62, .755), (-.30, .775), (.15, .768), (.60, .782), (1.10, .800), (1.5, .792), (1.90, .740))
+    plan = Outline(W, lambda x: -1.89 + .17 * (x / .65) ** 2, lambda x: 1.88 - .11 * (x / .65) ** 2, .22, .20, .6)
+    mid = curve((-1.94, .530), (-1.72, .604), (-1.10, .704), (-.62, .758), (-.30, .775), (.15, .768), (.60, .782), (1.10, .800), (1.5, .792), (1.90, .740))
     def H(x, z):
         x = abs(x); return mid(z) - .052 * (x / .74) ** 4 + .036 * bump(z, -1.14, .72) * bump(x, .58, .34) + .040 * bump(z, AR, .80) * smooth(.34, .68, x) + .016 * smooth(.30, .20, x) * smooth(-1.72, -1.35, z) * (1 - smooth(-.80, -.55, z))
     side = curve((.14, .085), (.26, .036), (.40, .006), (.52, .0), (.64, .012), (.80, .066))
     fl = lambda z, y: .020 * max(bump(z, AF, .50), bump(z, AR, .54)) * smooth(.16, .36, y) * (1 - smooth(.52, .68, y)) - .022 * bump(z, -.02, .62) * bump(y, .44, .24)
-    nose = curve((.14, .11), (.23, .025), (.33, .0), (.42, .012), (.50, .060), (.58, .12)); tail = curve((.15, .17), (.30, .055), (.44, .006), (.55, .0), (.68, .014), (.78, .055))
+    nose = curve((.14, .11), (.23, .025), (.33, .0), (.42, .004), (.50, .026), (.60, .085)); tail = curve((.15, .17), (.30, .055), (.44, .006), (.55, .0), (.68, .014), (.78, .055))
     sh = Shell(plan, H, lambda y, z: side(y), lambda y, x: nose(y), lambda y, x: tail(y), lambda t: curve((2.7, .140), (3.4, .22))(t), lambda t: curve((0, .07), (1, .08), (2, .095), (2.5, .085), (3, .085), (3.6, .05), (5, .045))(t), fl)
     zs = [-1.58, -1.47, -1.38, -1.29, -1.20, -1.10, -1.00, -.92, -.83, -.74, -.64, -.45, -.2, .1, .4, .58, .68, .78, .87, .96, 1.03, 1.10, 1.18, 1.27, 1.36, 1.45, 1.56, 1.66]
     s = sh.sides(plan.ts(5, 7, zs, 7, 5), [-1, -.1, 0, .12, .25, .38, .5, .62, .75, .88, 1, 1.25, 1.5, 1.75, 2]); extra = []
@@ -36,9 +36,8 @@ def build():
     hole = rpoly([(-1, -.345), (.34, -.335), (.520, -.280), (.560, -.16), (.560, .48), (.50, .58), (-1, .60)], .03)
     top = sh.top([0, .12, .20, .30, .40, .48, .56, .63, .70, .76], [-1.94, -1.8, -1.66, -1.5, -1.38, -1.24, -1.10, -.96, -.82, -.68, -.52, -.38, -.2, .1, .4, .6, .75, .9, 1.02, 1.1, 1.2, 1.35, 1.5, 1.62, 1.75, 1.9], hole=hole)
     lid = rpoly([(.375, -1.655), (.600, -1.625), (.600, -1.385), (.375, -1.385)], .022); bon = rpoly([(-1, -1.70), (.345, -1.67), (.365, -1.355), (.625, -1.32), (.575, -.50), (.40, -.55), (-1, -.60)], .025); boot = rpoly([(-1, .955), (.44, .925), (.53, 1.02), (.50, 1.45), (.47, 2.4), (-1, 2.4)], .03)
-    top = cut(top, TOP, [(lid, 'hole'), (bon, 'paint@3'), (boot, 'paint@5')], where=UP); top = push(top, 'hole', (0, -.08, 0), 'gap').retag({'hole': 'gap'}); parts.append(top)
-    edge = [k for k in border(top) if hole.exterior.distance(Point(k[0][0], k[0][2])) < 4e-3 and hole.exterior.distance(Point(k[1][0], k[1][2])) < 4e-3]
-    parts += [walls(edge, lambda p, n: np.array([0, .19 - p[1], 0]), 'cabin'), flat(affinity.scale(hole.intersection(sbox(0, -9, 9, 9)), 1, -1, origin=(0, 0)), (0, .195, 0), 'cabin', (0, 1, 0), (0, 0, -1))]
+    top = cut(top, TOP, [(lid, 'hole'), (bon, 'paint@3'), (boot, 'paint@5')], where=UP); top = push(top, 'hole', (0, -.08, 0), 'gap').retag({'hole': 'gap'}); parts.append(shut(top, (door, 'paint@1')))
+    parts += [liner(hole, H), flat(affinity.scale(hole.intersection(sbox(0, -9, 9, 9)), 1, -1, origin=(0, 0)), (0, .195, 0), 'cabin', (0, 1, 0), (0, 0, -1))]
     rail = [np.array([p[0], H(p[0], p[1]) + .006, p[1]]) for p in hole.exterior.coords if p[0] > -.001 and p[1] > -.30]; rail = sorted(rail, key=lambda p: -math.atan2(p[2] - .1, p[0])); parts.append(tube(rail, .014, 5, 'trim', False))
     # ── windscreen: one curved pane in a frame, standing on its own
     zb, zt, yt, wb, wt = (lambda x: -.545 + .20 * (x / .58) ** 2), (lambda x: -.165 + .12 * (x / .5) ** 2), (lambda x: 1.118 - .020 * (x / .5) ** 2), .598, .500
@@ -47,8 +46,7 @@ def build():
     frame = [F(u, 1) for u in (0, .3, .6, .82, .93)] + [F(.985, .975)] + [F(1, v) for v in (.90, .6, .3, 0)]; parts.append(tube(frame, [.019] * 6 + [.021, .022, .023, .024], 6, 'paint@6', False)); parts.append(tube([F(u, .02) for u in np.linspace(0, 1, 6)], .015, 5, 'trim', False))
     parts.append(rbox((0, 1.060, -.185), (.19, .050, .022), .014, 'trim'))
     # ── a hoop with a small screen in it to keep the wind off your neck
-    zh, xh, yh = .595, .495, 1.085; hoop = [(xh, .55, zh + .02), (xh, .88, zh), (xh - .010, 1.000, zh), (xh - .045, 1.058, zh), (xh - .11, yh, zh), (0, yh + .006, zh)]; parts.append(tube(hoop, .024, 9, 'chrome', False))
-    parts.append(tube([(xh - .02, .80, zh + .03), (xh - .035, .775, zh + .30)], .016, 6, 'chrome', False))
+    zh, xh, yh = .595, .495, 1.085; hoop = [(xh, .55, zh + .02), (xh, .90, zh), (xh - .006, .965, zh), (xh - .024, 1.020, zh), (xh - .056, 1.060, zh), (xh - .100, 1.081, zh), (xh - .150, yh + .002, zh), (0, yh + .006, zh)]; parts.append(tube(hoop, .024, 9, 'chrome', False))
     shade = rpoly([(-1, .812), (xh - .026, .812), (xh - .030, .985), (xh - .062, 1.030), (xh - .115, yh - .022), (-1, yh - .018)], .004); pane = Soup([[np.array([max(0, q[0]), q[1], zh]) for q in t] for t in _tris(shade.intersection(sbox(0, 0, 9, 9)))], None, 'window'); pane.N = np.tile([0, 0, 1.0], (len(pane), 3, 1)); g = g + pane
     parts.append(rbox((0, .800, zh), (2 * xh - .04, .018, .020), .004, 'trim'))
     # ── what's behind the seats: a shelf, and the hood folded away under its cover

@@ -23,3 +23,13 @@ def scoop(H, x, z0, z1, h, tag='paint@6', n=5, mouth=.72):
         k = lambda p: np.array([p[0] * .95, max(y0 - .01, lerp(H(p[0], z0), p[1], mouth) if p[1] - H(p[0], z0) > .01 else p[1]), z0 + .012]); out.append(poly3([a, b, k(b), k(a)], tag, (0, .2, -1)))
         out.append(poly3([k(a), k(b), np.array([k(b)[0], H(b[0], z0) - .01, z0 + .014]), np.array([k(a)[0], H(a[0], z0) - .01, z0 + .014])], 'gap', (0, 0, -1)))
     return total(*out)
+
+def liner(poly, H, y0=.19, tag='cabin'):
+    """The inside of a cockpit: a dark wall round its edge from the sill down, so you don't see the back of the paint. Right half, facing in."""
+    c = np.array([0, poly.centroid.y]); T, N = [], []
+    P = [np.array(p) for p in poly.intersection(sbox(0, -9, 9, 9)).exterior.coords]
+    for a, b in zip(P[:-1], P[1:]):
+        if max(a[0], b[0]) < 1e-6 or np.hypot(*(b - a)) < 1e-6: continue
+        n = np.array([b[1] - a[1], 0, a[0] - b[0]]); m = (a + b) / 2 - c; n = n / np.linalg.norm(n) * (-1 if n[0] * m[0] + n[2] * m[1] > 0 else 1)
+        q = [np.array([a[0], y0, a[1]]), np.array([b[0], y0, b[1]]), np.array([b[0], H(*b) - .004, b[1]]), np.array([a[0], H(*a) - .004, a[1]])]; T += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]; N += [[n] * 3] * 2
+    return Soup(T, N, tag)
