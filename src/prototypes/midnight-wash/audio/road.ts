@@ -167,6 +167,7 @@ export class Road {
   /** Your engine after a wreck: 1 … 0 stalled. */
   private alive = 1;
   /** Pieces still falling, which slow down with everything else. */
+  private row = 0; private knocked = -9;
   private pieces: { src: AudioBufferSourceNode; rate: number }[] = [];
   private time(sim: Sim, dt: number): void {
     if (sim !== this.lastSim) { this.lastSim = sim; this.over = false; this.alive = this.slow = 1; this.pieces.length = 0; this.simTime = sim.time; return; }
@@ -245,6 +246,11 @@ export class Road {
         M.shot('wall', { gain: 0.22 + 0.6 * p, pan, rate: 1.12 - 0.22 * p }); if (e.t === 'bump' || p > 0.3) M.shot('hit', { gain: (e.t === 'bump' ? 0.25 : 0) + 0.6 * p, pan, rate: 1.15 - 0.25 * p }); if (p > 0.45) M.shot('boom', { gain: 0.6 * p, rate: 1.15 });
         if (p > 0.18) M.duck(0.35 + 0.45 * p, 0.35 + 0.9 * p); break;
       }
+      case 'knock': { // hollow plastic, a little higher with each one in a row; the board has a lamp in it
+        if (!e.you) break; this.row = t - this.knocked < 0.5 ? Math.min(9, this.row + 1) : 0; this.knocked = t; const pan = e.side * 0.3, k = this.over ? 0.5 : 1;
+        M.shot('thud', { gain: 0.3 * k, pan, rate: 1.9 + 0.07 * this.row }); M.shot('joint', { gain: 0.2 * k, pan, rate: 2.1 + 0.09 * this.row });
+        if (e.board) { M.shot('hit', { gain: 0.3 * k, pan, rate: 1.35 }); M.shot('glass', { gain: 0.16 * k, pan, at: t + 0.05 }); } break;
+      }
       case 'near': {
         const n = Math.min(e.chain, SCALE.length) - 1; M.shot('swish', { gain: 0.24 + 0.2 * e.power, pan: e.side * 0.6, rate: 0.92 + 0.055 * n });
         if (e.oncoming || e.squeeze) M.shot('blow', { gain: 0.16 + 0.12 * e.power, pan: e.oncoming ? e.side * 0.7 : 0, rate: 0.72 });
@@ -258,8 +264,8 @@ export class Road {
       case 'tunnel': if (e.in) M.shot('boom', { gain: 0.42, rate: 1.1 }); else M.shot('blow', { gain: 0.2, rate: 0.7 }); break;
       case 'duel': this.sting(e.phase, home); break;
       case 'pass': M.shot('swish', { gain: 0.4, rate: e.you ? 0.95 : 0.75, pan: 0 }); M.shot('bell', { note: home + 12 + (e.you ? 7 : 4), gain: 0.09, at: t + 0.02 }); M.shot('bell', { note: home + 12 + (e.you ? 12 : 2), gain: 0.09, at: t + 0.13 }); break;
-      case 'police': if (e.phase === 'caught') M.duck(0.7, 2.5); else M.shot('pager', { take: e.phase === 'spotted' ? 12 : 2, gain: 0.05, at: t + 0.05 }); break;
-      case 'fork': for (const o of e.options) this.coming(o); for (const [k, n] of [5, 9].entries()) M.shot('pager', { take: n, gain: 0.05, at: t + k * 0.11, pan: 0.3 }); break;
+      case 'police': if (e.phase === 'caught') M.duck(0.7, 2.5); else if (e.phase === 'lost') M.shot('chime', { note: home + 12, gain: 0.07, at: t + 0.05 }); break; // Being spotted is the siren's to say.
+      case 'fork': for (const o of e.options) this.coming(o); M.shot('bell', { note: home + 19, gain: 0.06, at: t, pan: -0.4 }); M.shot('bell', { note: home + 24, gain: 0.06, at: t + 0.14, pan: 0.4 }); break; // one each way
       case 'joint': { const g = 0.05 + 0.15 * e.power; M.shot('joint', { gain: g * on, out: M.road, rate: 1.04 }); M.shot('joint', { gain: g * 0.8 * on, out: M.road, rate: 0.93, at: t + 2.5 / Math.max(8, sim.car.speed) }); break; }
       case 'slide': if (e.on) M.shot('joint', { gain: 0.16, rate: 0.8 }); break; // The way out of a good one is a 'kick'; the rest is tyres.
       case 'kick': M.shot('blow', { gain: 0.1 + 0.22 * e.power, rate: 1.15 }); break;

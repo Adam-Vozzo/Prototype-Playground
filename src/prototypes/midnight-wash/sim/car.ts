@@ -56,7 +56,7 @@ export class Rig {
   /** Which way it pointed after its last step under its own power. A knock changes that at once; the body takes a moment, and `swing` is what it still has to come round, for the picture only. */
   went = NaN; swing = 0; swingV = 0;
   /** A wreck: which way it's pointing as it stops, and how fast that's still turning. */
-  rest = NaN; roll = 0;
+  rest = NaN; roll = 0; /** Where it will have turned to. */ goal = 0;
   constructor() { fractions(this, WHOLE); }
 }
 
@@ -237,9 +237,15 @@ function move(c: CarState, R: Rig): void {
   course = clamp(course, -0.95, 0.95);
   c.vs = V * Math.cos(course); c.vd = V * Math.sin(course); c.speed = V;
   let yaw = course + R.angle * slow;
-  // A wreck comes to rest however it slewed: nobody is left to straighten it.
-  if (c.body <= 0 && V < 12) { if (R.rest !== R.rest) { R.rest = c.yaw + R.swing - jolt; R.roll = c.yawRate + R.swingV; } R.roll = damp(R.roll, 0, R.roll * R.rest < 0 ? 0.05 : 0.18, DT); R.rest += (R.roll - bend * ds) * DT; yaw = R.rest; R.swing = R.swingV = 0; } else if (R.rest === R.rest) R.rest = NaN;
-  c.yawRate = damp(c.yawRate, (yaw - c.yaw + jolt) / DT + bend * ds, 0.03, DT); c.yaw = R.went = yaw;
+  // A wreck slews round once, one way, and stays as it stopped. Steered by its path it would fight the barrier it leans on, nose in, nose out.
+  if (c.body <= 0) {
+    if (R.rest !== R.rest) {
+      R.rest = c.yaw + R.swing - jolt; R.roll = clamp(c.yawRate + R.swingV, -3, 3);
+      const way = Math.sign(Math.abs(R.roll) > 0.6 ? R.roll : Math.abs(R.rest) > 0.05 ? R.rest : c.vd || 1); R.goal = way * Math.min(1.5, Math.max(0, R.rest * way) + 0.15 + 1.1 * clamp(V / 30, 0, 1));
+    }
+    R.roll += ((R.goal - R.rest) * 11 * clamp(V / 6, 0, 1) - 6.8 * R.roll) * DT; R.rest += (R.roll - bend * ds) * DT; yaw = R.rest; R.swing = R.swingV = 0;
+  } else if (R.rest === R.rest) R.rest = NaN;
+  c.yawRate = R.rest === R.rest ? R.roll : damp(c.yawRate, (yaw - c.yaw + jolt) / DT + bend * ds, 0.03, DT); c.yaw = R.went = yaw;
   c.ax = damp(c.ax, (V - before) / DT, 0.07, DT); c.ay = damp(c.ay, R.lat, 0.05, DT);
   c.flash = Math.max(0, c.flash - DT);
 }

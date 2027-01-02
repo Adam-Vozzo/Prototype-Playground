@@ -1,5 +1,5 @@
 // Does the world glide on every screen? Plays the real sim, frame clock and chase camera at 60 to 240 Hz with the jitter browsers put on their clocks,
-// and fails if anything drawn moves more than 2% further or less in a frame than its speed says, or if drawing changes the sim.
+// and fails if anything drawn moves more than 2% (and a centimetre) further or less in a frame than its speed says, or if drawing changes the sim.
 //   node scripts/midnight-wash/test-motion.mjs [seconds = 14] [--old]   (--old: steps drawn as they are and times taken as given, to see what it catches)
 import { rolldown } from 'rolldown';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -34,8 +34,8 @@ for (const hz of [60, 75, 90, 120, 144, 165, 240]) for (const [name, stamp] of O
       const beat = (r.next() < 1 / 150 ? 2 : 1) / hz, now = stamp(real += beat, r), raw = now - was; was = now;
       const dt = old ? raw : clock.step(raw);
       input = D.step(sim.car, sim.seen(sim.car), dt, sim.rig); sim.advance(dt, input);
-      // Being shoved about is a real jump: leaning on a wall, or door to door with somebody (only the start of that is an event).
-      calm = sim.events.some((e) => e.t === 'wall' || e.t === 'bump' || e.t === 'kick') || sim.rig.touched < 0.6 || sim.rig.bumped < 0.6 || sim.rig.grace < 0.3 ? 0 : calm + beat;
+      // Being shoved about is a real jump: leaning on a wall, sending a post flying, or door to door with somebody (only the start of that is an event).
+      calm = sim.events.some((e) => e.t === 'wall' || e.t === 'bump' || e.t === 'kick' || (e.t === 'knock' && e.you)) || sim.rig.touched < 0.6 || sim.rig.bumped < 0.6 || sim.rig.grace < 0.3 ? 0 : calm + beat;
       if (!old) sim.show();
       cam.events(sim.events); cam.update(sim, dt, false);
       const warm = ++n > 60, seen = new Set();
@@ -43,7 +43,7 @@ for (const hz of [60, 75, 90, 120, 144, 165, 240]) for (const [name, stamp] of O
         const p = b.leg.place(b.s, b.d, 0), v = Math.hypot(b.vs, b.vd), q = last.get(key); seen.add(key);
         if (q && warm && ok && v > 8 && Math.abs(q.v - v) < 25 * beat + 0.4) {
           // If the speed changed during the frame, anything between the two is right.
-          const gone = Math.hypot(p[0] - q.p[0], p[2] - q.p[2]), low = Math.min(v, q.v) * beat, high = Math.max(v, q.v) * beat, want = Math.min(high, Math.max(low, gone)), e = gone / want - 1; into.push(Math.abs(e));
+          const gone = Math.hypot(p[0] - q.p[0], p[2] - q.p[2]), low = Math.min(v, q.v) * beat, high = Math.max(v, q.v) * beat, want = Math.min(high, Math.max(low, gone)), e = gone / want - 1; into.push(Math.abs(gone - want) < 0.01 ? Math.min(0.02, Math.abs(e)) : Math.abs(e)); // under a centimetre nobody sees: braking hard at walking pace
           if (process.env.WHY && Math.abs(e) > 0.02) console.log(hz, name, place, key, b.leg.spec.id, 's', b.s.toFixed(1), 'd', b.d.toFixed(2), 'v', v.toFixed(1), 'vd', b.vd.toFixed(2), 'off', (e * 100).toFixed(1) + '%', 'was', q.v.toFixed(1), 'siren', !!b.siren, 'hurt', !!b.hurt);
           if (key === 0) { frames++; if (gone < want * 0.1) still++; }
         }

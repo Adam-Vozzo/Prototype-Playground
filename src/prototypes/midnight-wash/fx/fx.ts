@@ -119,6 +119,11 @@ export class Fx {
       case 'guard': this.light.add(this.q.at(L, c.s + 0.4, c.d, 0.7).go(c.vs, c.vd, 0).look(S.STAR, 1.5 * size, 0.7, 0.18).tint(0.35, 0.9, 1.5)); break;
       case 'round': this.gold = 1; this.blot.t = 0.25; this.blot.win = true; this.blot.seed = R(); break;
       case 'cooled': for (let i = 0; i < 4; i++) this.vapour(c, 0.95, 0.95, 0.9 * size, 0.5, i * 0.04); break;
+      case 'knock': { // a light crack: a white star where it was hit, and flecks of its own orange
+        if (!e.you) break; const n = Math.round((e.board ? 14 : 5) * (this.calm ? 0.5 : 1)), h = e.board ? 0.9 : 0.5; this.light.add(this.q.at(L, e.s, e.d, h).go(c.vs * 0.95, 0, 0).look(S.STAR, (e.board ? 1.3 : 0.55) * size, 0.45, 0.1).tint(1.7, 1, 0.5));
+        for (let i = 0; i < n; i++) { const o = i % 3; this.solid.add(this.q.at(L, e.s + spread(0.2), e.d + spread(e.board ? 0.5 : 0.1), h + spread(0.3)).go(c.vs * (0.75 + R() * 0.4), e.side * R() * 4 + spread(1.5), 1.5 + R() * 3.5).look(S.CHIP, 0.03 + R() * 0.05, 1, 0.5 + R() * 0.5).tint(0.95, o ? 0.3 : 0.9, o ? 0.06 : 0.86).feel(0.9, 14, 0.35)); }
+        break;
+      }
       case 'wrecked': this.wreck(c, size); break;
     }
   }

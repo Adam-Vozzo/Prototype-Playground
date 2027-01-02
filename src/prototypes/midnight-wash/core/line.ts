@@ -56,8 +56,11 @@ export interface Line {
   chapters: { from: number; to: number; side: -1 | 1; name: string }[];
 }
 
-/** From `from` to `to`, starting out already turned by `turned` radians. `last` is the way the road bent before; `sea` the side the water is on, for a coast. */
-export function compose(rng: Rng, place: PlaceId, twist: number, from: number, to: number, turned: number, last: number, sea: -1 | 1 = 1): Line {
+/** How far along a branch has to keep to its own side of the fork, and by how much (radians) at least. */
+const APART = { until: 1250, by: 0.1, most: 1.9 };
+/** From `from` to `to`, starting out already turned by `turned` radians. `last` is the way the road bent before; `sea` the side the water is on, for a coast.
+ * A branch never turns back towards its twin while that can still be seen: they'd cross, one in the other's air. */
+export function compose(rng: Rng, place: PlaceId, twist: number, from: number, to: number, turned: number, last: number, sea: -1 | 1 = 1, /** For a branch at a fork: which way the other one isn't. */ away = 0): Line {
   const P = SHAPE[place], out: Line = { bends: [], swells: [], chapters: [] }, order = rng.shuffle([...PHRASES[place]]);
   // Never two long straights in a row, and a leg doesn't open on one: there's already one at the join.
   if (order[0]!.name === 'duel') order.push(order.shift()!);
@@ -67,14 +70,20 @@ export function compose(rng: Rng, place: PlaceId, twist: number, from: number, t
     // Don't let the road curl back over itself.
     const swing = (w: number): number => phrase.beats.reduce((a, [, len, t, way]) => a + (w * way * (len - Math.min(len * 0.36, P.ease)) * t) / P.radius, turned);
     if (Math.abs(swing(side)) > 1.2 && Math.abs(swing(-side)) < Math.abs(swing(side))) side = -side as -1 | 1;
+    if (away && begin < APART.until) {
+      const least = (w: number): number => { let a = turned, m = 9; for (const [, len, t, way] of phrase.beats) m = Math.min(m, (a += (w * way * (len - Math.min(len * 0.36, P.ease)) * t) / P.radius) * away); return m; };
+      if (least(side) < APART.by && least(-side) > least(side)) side = -side as -1 | 1;
+    }
     if (!n || begin - out.chapters.at(-1)!.from > share * 0.85 && to - begin > share * 0.5) { if (n) out.chapters.at(-1)!.to = begin; out.chapters.push({ from: n ? begin : 0, to: Infinity, side, name: phrase.name }); longest = 0; }
     phrase.beats.forEach(([run, bend, tight, way], i) => {
       if (s >= to - 60) return;
       const straight = Math.min(P.patience, run * lerp(1.25, 0.75, twist) * rng.range(0.85, 1.15)) * (n || i ? 1 : 0.4); s += straight;
       const len = Math.min(bend * rng.range(0.88, 1.12), to - s); if (len < 45) { s = to; return; }
-      const k = (side * way * clamp(tight * lerp(0.86, 1.12, twist) * rng.range(0.9, 1.1), 0.2, 1)) / P.radius, room = Math.min(len, 1.9 / Math.abs(k));
+      let k = (side * way * clamp(tight * lerp(0.86, 1.12, twist) * rng.range(0.9, 1.1), 0.2, 1)) / P.radius, room = Math.min(len, 1.9 / Math.abs(k));
       if (!i && phrase.swell) { const [h, reach] = P.swell; out.swells.push({ s: phrase.swell === 'crest' ? s - reach * 0.25 : s - reach * 0.1, h: h * rng.range(0.8, 1.15) * (phrase.swell === 'crest' ? 1 : -0.8), reach }); }
-      const ease = Math.min(0.36, P.ease / room); out.bends.push({ s, len: room, k, ease }); turned += k * room * (1 - ease); last = side * way; s += room;
+      const ease = Math.min(0.36, P.ease / room), by = k * room * (1 - ease);
+      if (away && s < APART.until && (turned + by) * away < APART.by) k *= (turned - by) * away < APART.most ? -1 : Math.min(1, Math.max(0.05, (turned * away - APART.by) / Math.abs(by)));
+      out.bends.push({ s, len: room, k, ease }); turned += k * room * (1 - ease); last = Math.sign(k); s += room;
       const now = out.chapters.at(-1); if (now && room > longest) { longest = room; now.side = last as -1 | 1; }
     });
     n++;

@@ -1,7 +1,8 @@
 import { type IconNode, icon } from '../../../lib/icon';
 import { h } from '../../../lib/dom';
 import type { InputMode } from '../core/input';
-import { type Part, SLOTS } from '../run/parts';
+import { legNo, LEGS } from '../run/night';
+import type { Rival } from '../run/rivals';
 import { seal } from './paper';
 
 type Kid = Node | string | null | undefined | false;
@@ -20,17 +21,20 @@ export function stamp(chars: string, size: number, round = false, color?: string
   const key = `${chars}${round}${color ?? ''}`; let u = seals.get(key); if (!u) { u = seal(chars, 144, chars.charCodeAt(0) % 97, color, round).toDataURL(); seals.set(key, u); }
   const s = h('i', { class: 'mw-seal', 'aria-hidden': 'true' }); s.style.cssText = `width:${size}px;height:${size}px;background-image:url(${u})`; return s;
 }
-/** I, II or III, as strokes of a brush. */
-export const tier = (n: number): HTMLElement => { const s = h('span', { class: 'mw-tier', role: 'img', 'aria-label': `Grade ${n} of 3` }); for (let i = 0; i < n; i++) s.append(h('i')); return s; };
-/** A part as it's written on its tag. */
-export const partText = (p: Part, extra?: Kid): Kid[] => [el('mw-part-top', text('span', 'mw-part-slot', SLOTS[p.slot].name), tier(p.tier)), text('b', 'mw-part-name', p.name), text('span', 'mw-part-does', p.does), text('span', 'mw-part-tale', p.tale), extra];
+/** Whoever it is, as their seal: two characters of their name. */
+export const rivalSeal = (r: Rival, size: number): HTMLElement => stamp([...r.jp.replace(/\s/g, '')].slice(0, 2).join(''), size);
+/** How much of the night is left: a dot for every road, the sun at the end. */
+export function nightDots(legId: string): HTMLElement {
+  const at = legNo(legId) - 1, box = el('mw-night', ...Array.from({ length: LEGS }, (_, i) => h('i', { class: `${i % 4 === 3 ? 'boss' : ''} ${i < at ? 'done' : i === at ? 'now' : ''}` })), h('i', { class: 'sun' }));
+  box.setAttribute('role', 'img'); box.setAttribute('aria-label', `Road ${at + 1} of ${LEGS}`); return box;
+}
 
 /** What to press, in the words of whatever's in your hands. */
 export type Act = 'go' | 'steer' | 'boost' | 'flash' | 'slide' | 'brake' | 'look';
 const KEYS: Record<InputMode, Record<Act, string>> = {
-  keys: { go: 'W', steer: 'A and D', boost: 'Shift', flash: 'F', slide: 'Space', brake: 'S', look: 'C' },
-  pad: { go: 'the right trigger', steer: 'the left stick', boost: 'RB', flash: 'Y', slide: 'A', brake: 'the left trigger', look: 'the right stick' },
-  touch: { go: '', steer: 'your left thumb', boost: 'Boost', flash: 'Flash', slide: 'Brake', brake: 'Brake', look: 'Look back' },
+  keys: { go: 'W', steer: 'A D', boost: 'Shift', flash: 'F', slide: 'Space', brake: 'S', look: 'C' },
+  pad: { go: 'RT', steer: 'Left stick', boost: 'RB', flash: 'Y', slide: 'A', brake: 'LT', look: 'Right stick' },
+  touch: { go: 'Gas pedal', steer: 'Left thumb', boost: 'Gas, past the top', flash: 'Headlamp', slide: 'Brake in a bend', brake: 'Brake pedal', look: 'Mirror' },
 };
 export const press = (m: InputMode, a: Act): HTMLElement => h('kbd', { class: 'mw-key' }, KEYS[m][a]);
 

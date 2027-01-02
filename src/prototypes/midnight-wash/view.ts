@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makeCar, makeTraffic, type CarLook, type CarModel } from './cars/cars';
 import { roadFrame } from './core/fractions';
-import type { CarState, PlaceId } from './core/types';
+import type { CarState, PlaceId, TrafficCar } from './core/types';
 import { weatherNow } from './core/weather';
 import { ChaseCamera } from './fx/camera';
 import { Fx } from './fx/fx';
@@ -24,7 +24,9 @@ export class View {
   you: CarModel; rival: CarModel | null = null;
   private night = new Night();
   private rivalId = ''; private mine = 'hachi';
-  private traffic = grounded(makeTraffic());
+  /** The cat from the last rest area is behind your back window. It gets down at the next one. */
+  private rider = false;
+  private traffic = grounded(makeTraffic()); private seen: TrafficCar[] = [];
   private p = [0, 0, 0]; private f = roadFrame();
   /** The rest area for this kind of road, made as you pull in. Shown instead of the road while `parked`. */
   private rest: Parking | null = null; private paints = restPaints(); private next: { key: string; steps: Generator<void, Parking> } | null = null; private parked = false; private parkTime = 0;
@@ -39,7 +41,7 @@ export class View {
   /** Swap the player's car. */
   drive(look: CarLook): void { this.mine = look.id; this.scene.remove(this.you.root); this.you.dispose(); this.you = grounded(makeCar(look), true); this.scene.add(this.you.root); }
   /** The sim was replaced. */
-  reset(): void { this.next = null; this.night.snap(); this.world.clear(); this.fx.clear(); }
+  reset(): void { this.next = null; this.rider = false; this.night.snap(); this.world.clear(); this.fx.clear(); }
   /** Build everything in sight at once (loading, or a test stage). */
   fill(): void { const s = this.game.sim; this.world.update(s.leg, s.car.s, s.previous, Infinity); }
 
@@ -60,6 +62,7 @@ export class View {
     const place = this.game.phase === 'garage' ? 'inner' : this.game.sim.leg.spec.place; if (on) this.ready(place, Infinity);
     if (this.rest) this.rest.root.visible = on;
     this.world.park(on); this.traffic.root.visible = this.fx.root.visible = !on; if (this.rival) this.rival.root.visible = !on;
+    if (on) this.rider = this.game.phase === 'parking'; // it was asleep on your bonnet. You could hardly leave it there
     if (!on) { shared.uLampOn.value = 1; this.you.root.rotation.set(0, 0, 0); this.chase.camera.clearViewOffset(); }
   }
   /** Builds the rest area you're coming to, `ms` at a time, so pulling in never waits for it. */
@@ -73,7 +76,8 @@ export class View {
     const R = this.rest!, W = weatherNow(this.game.sim), spec = this.game.sim.leg.spec, c = this.game.sim.car, cam = this.chase.camera;
     applyMood(this.night.mood(this.game.clock, spec.place, W, dt), spec.place);
     shared.uTime.value += dt; shared.uWet.value = Math.max(0.5, W.wet); shared.uRain.value = 0; shared.uTunnel.value = 0; shared.uBeam.value = 0;
-    this.you.root.position.copy(R.playerSpot.position); this.you.root.rotation.set(0, -R.playerSpot.heading, 0, 'YXZ');
+    this.you.root.position.copy(R.playerSpot.position); this.you.root.rotation.set(0, Math.PI - R.playerSpot.heading, 0, 'YXZ'); // backed in, as people do here, with the bonnet where you can see who's on it
+    this.you.cat = this.game.phase === 'garage' ? null : 'bonnet';
     this.you.update({ ...c, s: R.playerSpot.s, d: R.playerSpot.d, speed: 0, vs: 0, vd: 0, steer: 0.3, throttle: 0, braking: false, boosting: false, slide: 0, ax: 0, ay: 0, rev: 0.12, heave: 0, scrape: 0, bite: 0, flash: 0 }, dt);
     const v = R.camera(this.parkTime += dt, cam.aspect); cam.position.copy(v.position); cam.up.set(0, 1, 0); cam.lookAt(v.look); cam.fov = v.fov;
     // On a phone the page covers the bottom: look at the same thing, higher up.
@@ -96,10 +100,13 @@ export class View {
     shared.uWet.value = W.wet; shared.uRain.value = W.rain; applyMood(this.night.mood(clock, spec.place, W, dt), spec.place); // the fog reads the rain
     shared.uTime.value += dt;
     shared.uTunnel.value += ((c.leg.inTunnel(c.s + 8) ? 1 : 0) - shared.uTunnel.value) * Math.min(1, dt * 6);
-    this.stand(this.you, c, dt);
+    this.you.cat = this.rider ? 'shelf' : null; this.stand(this.you, c, dt);
     if (sim.rival && sim.rival.id !== this.rivalId) { if (this.rival) { this.scene.remove(this.rival.root); this.rival.dispose(); } this.rival = grounded(makeCar(rivalLook(sim.rival.id)), true); this.rivalId = sim.rival.id; this.scene.add(this.rival.root); }
     if (this.rival) { this.rival.root.visible = !!sim.rival; if (sim.rival) this.stand(this.rival, sim.rival, dt); }
-    this.traffic.update(sim.traffic, dt, this.you.root.position);
+    // Cars on a road that isn't drawn (the branch you didn't take, gone into the haze) would be driving through the air.
+    this.seen.length = 0; for (const t of sim.traffic) if (t.leg === c.leg || this.world.there(t.leg, t.s)) this.seen.push(t);
+    this.traffic.update(this.seen, dt, this.you.root.position);
+    for (const e of sim.events) if (e.t === 'knock') this.world.knock(e); this.world.toss(dt * this.game.rate);
     this.chase.events(sim.events); this.chase.update(sim, dt, lookBack);
     this.override?.(this.chase.camera);
     const f = c.leg.at(c.s, this.f), a = f.heading + c.yaw;

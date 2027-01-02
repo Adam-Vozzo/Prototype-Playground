@@ -76,7 +76,7 @@ function tooth(x: Ctx, w: number, h: number, seed: number, tint = PAPER, stain =
   x.restore();
 }
 
-/** A sheet torn out by hand, `m` px of ragged margin all round. Used as a nine-slice, so edges can be long. */
+/** A sheet torn out by hand, `m` px of ragged margin all round. `paper()` lays it behind things. */
 export function torn(size: number, m: number, seed: number, tint = PAPER): HTMLCanvasElement {
   const [c, x] = sheet(size, size), r = new Rng(seed);
   const path = (inset: number, amp: number, fine: number, s: number): void => {
@@ -95,6 +95,25 @@ export function torn(size: number, m: number, seed: number, tint = PAPER): HTMLC
   x.save(); path(m * 0.66, m * 0.26, m * 0.12, s + 3); x.clip(); x.drawImage(f, 0, 0); x.restore();
   x.save(); path(m * 0.66, m * 0.26, m * 0.12, s + 3); x.strokeStyle = 'rgba(110,85,50,.22)'; x.lineWidth = 1.2; x.stroke(); x.restore();
   return c;
+}
+
+const STOCK: Record<string, { c: HTMLCanvasElement; m: number }> = {};
+const laid = new ResizeObserver((all) => { for (const { target } of all) lay(target as HTMLElement); });
+/** Lays torn paper behind `host`, `edge` px past it all round. One painted picture the size of the thing, never slices put together by CSS: at 3x those show as hairlines across the sheet. Keep the canvas as the first child. */
+export function paper(host: HTMLElement, kind: 'sheet' | 'slip' = 'sheet', edge = 20): HTMLElement {
+  const c = document.createElement('canvas'); c.className = 'mw-paper'; c.setAttribute('aria-hidden', 'true'); c.dataset.kind = kind; c.dataset.edge = String(edge); host.classList.add('mw-on-paper'); host.prepend(c); laid.observe(host); return host;
+}
+/** The paper behind something, to keep it when its contents are replaced. */
+export const under = (host: HTMLElement): HTMLCanvasElement => host.querySelector<HTMLCanvasElement>(':scope > .mw-paper')!;
+function lay(host: HTMLElement): void {
+  const c = host.querySelector<HTMLCanvasElement>(':scope > .mw-paper'), from = c && STOCK[c.dataset.kind!]; if (!host.isConnected || !c || !from) { laid.unobserve(host); return; }
+  const k = Math.min(3, Math.max(1, devicePixelRatio || 1)), edge = Number(c.dataset.edge), far = 14, out = edge + far, W = Math.round((host.offsetWidth + out * 2) * k), H = Math.round((host.offsetHeight + out * 2) * k); if (c.width === W && c.height === H && c.dataset.done) return;
+  const [s, y] = sheet(W, H), o = Math.round(far * k), w = W - o * 2, h = H - o * 2, e = Math.round(Math.min(edge * 1.35 * k, w / 2, h / 2)), F = from.c.width, m = from.m;
+  const X = [0, m, F - m, F], Y = [0, m, F - m, F], U = [o, o + e, o + w - e, o + w], V = [o, o + e, o + h - e, o + h]; // whole pixels, each piece a pixel over the last
+  y.imageSmoothingQuality = 'high';
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const a = i ? 1 : 0, b = j ? 1 : 0; y.drawImage(from.c, X[i]!, Y[j]!, X[i + 1]! - X[i]!, Y[j + 1]! - Y[j]!, U[i]! - a, V[j]! - b, U[i + 1]! - U[i]! + a, V[j + 1]! - V[j]! + b); }
+  c.width = W; c.height = H; c.dataset.done = '1'; c.style.cssText = `left:${-out}px;top:${-out}px;width:${W / k}px;height:${H / k}px`;
+  const x = c.getContext('2d')!; x.shadowColor = 'rgba(14,12,22,.5)'; x.shadowBlur = 11 * k; x.shadowOffsetY = 4 * k; x.drawImage(s, 0, 0);
 }
 
 /** Round and round something with a soft pencil: what has the focus. A nine-slice. */
@@ -148,11 +167,11 @@ const url = (c: HTMLCanvasElement): Promise<string> => new Promise((ok) => c.toB
 
 /** Paints the whole set and hands it to CSS as --mw-… variables. */
 export async function stationery(root: HTMLElement, signal: AbortSignal): Promise<void> {
+  STOCK.sheet = { c: torn(560, 34, 11), m: 34 }; STOCK.slip = { c: torn(260, 18, 41, '#f7f0df'), m: 18 };
   const set: Record<string, HTMLCanvasElement> = {
-    sheet: torn(420, 34, 11), note: torn(260, 26, 23, '#f5edda'), kraft: torn(300, 28, 37, '#d8bd8c'), slip: torn(220, 18, 41, '#f7f0df'),
     go: stroke({ w: 520, h: 130, color: '#b02f1f', seed: 6, dry: 0.3, taper: 0.22 }), ink: stroke({ w: 520, h: 120, color: INK, seed: 9, dry: 0.4, taper: 0.2 }),
     line: stroke({ w: 460, h: 22, color: RED, seed: 15, dry: 0.75, taper: 0.7, bend: 0.4 }), mark: stroke({ w: 420, h: 70, color: '#f3c34f', seed: 19, dry: 0.5, taper: 0.1, alpha: 0.75 }),
-    nerve: stroke({ w: 520, h: 56, color: '#59c4cf', seed: 27, dry: 0.42, taper: 0.45 }), you: stroke({ w: 640, h: 60, color: '#63c6cf', seed: 31, dry: 0.36, taper: 0.4 }), them: stroke({ w: 640, h: 60, color: '#ef6a4d', seed: 34, dry: 0.36, taper: 0.4 }),
+    nerve: stroke({ w: 520, h: 56, color: '#59c4cf', seed: 27, dry: 0.42, taper: 0.45 }), you: stroke({ w: 640, h: 36, color: '#f8ecd0', seed: 31, dry: 0.3, taper: 0.35 }), them: stroke({ w: 640, h: 36, color: '#ee5a3e', seed: 34, dry: 0.3, taper: 0.35 }),
     track: stroke({ w: 640, h: 60, color: '#0b0a14', seed: 31, dry: 0.1, taper: 0.3, alpha: 0.75 }), stain: stroke({ w: 560, h: 200, color: '#13111d', seed: 73, dry: 0.34, taper: 0.08, alpha: 0.8 }), strip: stroke({ w: 1200, h: 84, color: '#13111d', seed: 41, dry: 0.14, taper: 0.05, alpha: 0.84 }), veil: stroke({ w: 640, h: 130, color: '#13111d', seed: 88, dry: 0.3, taper: 0.1, alpha: 0.8 }),
     puddle: blot(260, 260, '#13111d', 3, 0.66, 0.05), ring: loop('#ffd98a', 5), 'ring-ink': loop('#a8431f', 9),
     tape: tape(170, 44, 4), 'tape-b': tape(150, 40, 9, '#b9cfc4'), 'wipe': stroke({ w: 900, h: 700, color: '#131a42', seed: 51, dry: 0.36, taper: 0 }),

@@ -251,8 +251,6 @@ const clunk = (rng: Rng, f: number): Wave => mix([ring(0.16, 1, [[f, 1, 0.02], [
 /** Cassette in, door shut, heads down. */
 const cassette: Make = (_t, rng) => one(mix([clunk(rng, 240), 0.55], [clunk(rng, 330), 0.4, 0.09], [clunk(rng, 165), 1, 0.23], [ring(0.3, 1, [[98, 0.6, 0.06]], 0.002), 0.7, 0.23]), 0.75);
 const deny: Make = (_t, rng) => one(mix([thumps(rng, 0.14, 130, [[262, 1, 0.03]], 0.3, 900), 1], [thumps(rng, 0.16, 110, [[220, 1, 0.035]], 0.3, 800), 0.9, 0.11]), 0.6);
-/** Pager: the two notes of a telephone key, one key per take. */
-const pager: Make = (take) => { const r = [697, 770, 852, 941][take >> 2 & 3]!, c = [1209, 1336, 1477, 1633][take & 3]!; return one(filter(fill(0.075, (t) => (Math.sin(TAU * r * t) + 0.7 * Math.sin(TAU * c * t)) * Math.min(1, t / 0.004) * Math.min(1, Math.max(0, (0.072 - t) / 0.006))), 2600), 0.4); };
 
 // Loops that lie under everything.
 const wash = (secs: number, side: (rng: Rng) => Wave, to: number): Make => (_t, rng) => round(level([side(rng), side(rng)], to), 1, secs, 0.9);
@@ -291,7 +289,7 @@ const LIST = {
   hat: shot(hat(62, 0.09)), open: shot(hat(11, 0.36)), ride: shot(ride), crash: shot(crash), shaker: shot(shaker), tamb: shot(tamb), brush: shot(brush), tom: shot(tom), riser: shot(riser),
   smash: shot(smash), glass: shot(glass), tink: shot(tink), passby: shot(passby), thud: shot(thud), hit: shot(hit), wall: shot(wall), scrape: shot(scrape), swish: shot(swish), joint: shot(joint), boom: shot(boom), blow: shot(blow), steam: shot(steam), chime: note(chime, 5, 0, 0.3), alarm: note(alarm, 5, 0, 0.02),
   horn: shot(horn(415, 523, 2400)), hornkei: shot(horn(494, 587, 2800, 0.6)), horntruck: shot(horn(277, 349, 1700, 1.3)),
-  pen: shot(pen), stamp: shot(stamp), slide: shot(slidePaper), page: shot(page), cassette: shot(cassette), deny: shot(deny), pager: shot(pager),
+  pen: shot(pen), stamp: shot(stamp), slide: shot(slidePaper), page: shot(page), cassette: shot(cassette), deny: shot(deny),
   roar: shot(roar), hiss: shot(hissy), rain: shot(rain), waves: shot(waves), night: shot(night), birds: shot(birds), hum: shot(hum), tape: shot(tape), train: shot(train), squeal: shot(squeal), siren: shot(siren),
 } satisfies Record<string, Instrument>;
 export type InstrumentId = keyof typeof LIST;

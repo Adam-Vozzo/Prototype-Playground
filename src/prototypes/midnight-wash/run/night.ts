@@ -28,9 +28,9 @@ export const legNo = (id: string): number => id.split('.').length;
 
 export interface Cargo { name: string; pay: number }
 export const CARGO: Cargo[] = [
-  { name: 'a wedding cake, three tiers', pay: 16000 }, { name: 'twelve goldfish in a bag', pay: 14000 }, { name: 'soup for a lighthouse keeper', pay: 12000 },
-  { name: 'a koto older than the road', pay: 18000 }, { name: 'one enormous light bulb', pay: 15000 }, { name: 'a sleeping cat. “Don’t wake him.”', pay: 13000 },
-  { name: 'forty eggs, loose', pay: 15000 }, { name: 'somebody’s first painting, still wet', pay: 17000 },
+  { name: 'a wedding cake', pay: 16000 }, { name: 'a bag of goldfish', pay: 14000 }, { name: 'a pot of soup', pay: 12000 },
+  { name: 'an old harp', pay: 18000 }, { name: 'a huge light bulb', pay: 15000 }, { name: 'a sleeping cat', pay: 13000 },
+  { name: 'forty eggs', pay: 15000 }, { name: 'a wet painting', pay: 17000 },
 ];
 
 /** The weather tonight: one band of rain that rolls in, sits, and clears before morning. Some nights are dry. */

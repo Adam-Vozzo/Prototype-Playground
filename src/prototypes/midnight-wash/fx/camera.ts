@@ -41,6 +41,7 @@ export class ChaseCamera {
       if (e.t === 'wall') { this.hit(e.power, -e.side * (0.1 + 0.34 * e.power), -0.2 * e.power); }
       else if (e.t === 'bump') { this.hit(e.power, -e.side * 0.16 * e.power, 0.1 + 0.5 * e.power); }
       else if (e.t === 'kick') { this.punch = Math.max(this.punch, 0.35 + 0.65 * e.power); }
+      else if (e.t === 'knock' && e.you) this.hit(e.board ? 0.16 : 0.035, -e.side * (e.board ? 0.05 : 0.012), e.board ? 0.12 : 0.02);
       else if (e.t === 'joint') this.bob -= 0.16 * e.power;
     }
   }

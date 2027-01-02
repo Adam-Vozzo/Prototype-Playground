@@ -15,7 +15,7 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 const src = fileURLToPath(new URL('../../src/prototypes/midnight-wash/', import.meta.url));
 async function bundle() {
   const dir = mkdtempSync(join(tmpdir(), 'mw-run-')), entry = join(dir, 'entry.ts'), file = join(dir, 'run.mjs');
-  writeFileSync(entry, ['game', 'sim/sim', 'sim/driver', 'sim/road', 'core/leg', 'core/rng', 'run/parts', 'run/rivals', 'run/night', 'run/run', 'run/save'].map((f) => `export * from ${JSON.stringify(join(src, f))};`).join('\n'));
+  writeFileSync(entry, ['game', 'sim/sim', 'sim/mods', 'sim/driver', 'sim/road', 'core/leg', 'core/rng', 'run/parts', 'run/change', 'run/rivals', 'run/night', 'run/run', 'run/save'].map((f) => `export * from ${JSON.stringify(join(src, f))};`).join('\n'));
   const b = await rolldown({ input: entry, logLevel: 'silent', external: (id) => { if (/^three|lib\/dom/.test(id)) throw new Error(`the run must not import ${id}`); return false; } });
   await b.write({ file, format: 'esm' }); return file;
 }
@@ -32,22 +32,65 @@ function wander(K, nights) {
   for (let i = 0; i < nights; i++) {
     const seed = (i * 2654435761 + 12345) >>> 0, first = i % 3 === 0; let id = '0';
     try {
-      const run = new K.Run(seed, { car: 'hachi', first, seenSunrise: i % 2 === 0 }), N = run.night;
+      const run = new K.Run(seed, { car: 'hachi', first }), N = run.night;
       for (;;) {
         const two = N.after(id); if (!two.length) break; forks++;
         if (two.length === 2 && K.legNo(id) % 4 !== 3 && two[0].place === two[1].place) say('a fork with the same place twice', id, seed);
-        for (const l of two) { if (['duel', 'boss'].includes(l.kind) !== !!l.rival) say(`a ${l.kind} with ${l.rival ? 'somebody' : 'nobody'} in it`, l.id, seed); if (!(l.length > 500) || !run.worth(l).tag) say('a road that makes no sense', l.id, seed); }
+        for (const l of two) { if (['duel', 'boss'].includes(l.kind) !== !!l.rival) say(`a ${l.kind} with ${l.rival ? 'somebody' : 'nobody'} in it`, l.id, seed); if (!(l.length > 500) || !run.worth(l).what) say('a road that makes no sense', l.id, seed); }
         const l = two[rng.int(0, two.length - 1)]; id = l.id;
         if (i % 4 === 0) {
           const p = rng.pick(K.PARTS); if (!run.parts.includes(p.id)) { const off = run.comesOff(p); if (off) run.parts.splice(run.parts.indexOf(off.id), 1); run.parts.push(p.id); }
           if (l.rival) { const three = run.offer(K.rivalById(l.rival), K.actOf(Math.min(K.LEGS, K.legNo(id)))); if (three.length !== 3 || three.some((x) => !x) || new Set(three).size < 3) say('a reward without three different parts', id, seed); }
-          if (l.kind === 'parking') { const shop = run.open(l); if (!shop.parts.length || shop.parts.some((x) => !x.part)) say('an empty shop', id, seed); if (!shop.chat) say('nobody to talk to', id, seed); if (!run.stock(seed, K.actOf(K.legNo(id)), shop.parts.map((x) => x.part.id)).length) say('nothing behind the spare wheel', id, seed); }
+          if (l.kind === 'parking') { const shop = run.open(l); if (!shop.parts.length || shop.parts.some((x) => !x.part)) say('an empty shop', id, seed); if (!run.stock(seed, K.actOf(K.legNo(id)), shop.parts.map((x) => x.part.id)).length) say('nothing behind the spare wheel', id, seed); }
         }
       }
       if (K.legNo(id) !== K.LEGS + 1) say('a night that ends early', id, seed);
     } catch (e) { say(`threw: ${e.message}`, id, seed); }
   }
   return { forks, bad: [...bad.values()] };
+}
+
+/** What a swap card says against what the swap does. Every pair of parts for the same place (so every grade against every grade), in every car, next to several sets of other parts, every part lost to a rival, and what the shop asks against what it takes. */
+const SPARED = new Set(['fragile', 'slideScrub', 'draftHeat', 'boostHeat', 'wallDamage', 'hitDamage', 'wallScrub', 'notice', 'jolt', 'price']), LASTS = new Set(['boostCost', 'cookedTime']);
+const SCALE = { nearReach: 100, mend: 60, rainGrip: 20 }, PLAIN = new Set(['heatLimit', 'guard', 'kmCash', 'hitCash', 'nerveDrip', 'nearCool', 'nearHeal', 'nearSpirit', 'nearFree', 'slideFree', 'slideCool', 'slideHeal', 'passFree', 'passSpirit', 'flashSpirit', 'wallNerve', 'rainNerve', 'tunnelNerve', 'oncomingNerve', 'behindNerve', 'aheadNerve', 'hotNerve', 'hitNerve']);
+function swaps(K) {
+  const bad = new Map(), rng = new K.Rng(5), CARS = ['hachi', 'hako', 'kitsune', 'raijin', 'suisei']; let n = 0, rows = 0, long = 0, sales = 0; const names = new Map(), plain = new K.Run(1, { car: 'hachi' }).stats(), say = (w, x) => bad.set(w, bad.get(w) ?? `${w}: ${x}`);
+  for (const k of K.wordless([...K.PARTS, ...Object.values(K.HABITS)])) say('a number there are no words for', k);
+  const car = (run) => { const S = run.stats(), out = { ...run.mods(), ...run.perks() }; for (const k in S) out[k] = S[k] / plain[k]; return out; };
+  const Run_ = (c, parts, o = {}) => { const r = new K.Run(1, { car: c, ...o }); r.parts = [...parts]; return r; };
+  const check = (run, on, off) => {
+    const c = K.change(run, on, off), was = car(run), parts = [...run.parts], x = `${off?.name ?? 'nothing'} → ${on?.name ?? 'nothing'} in ${run.car} with ${parts.join(', ')}`; n++;
+    if (on) run.fit(on, off); else run.parts = run.parts.filter((p) => p !== off.id);
+    const is = car(run), seen = new Map();
+    for (const l of c.rows) {
+      const { key: k } = l; rows++; if (seen.has(k)) say(`two rows for ${k}`, x); seen.set(k, l); if ((names.get(l.name) ?? k) !== k) say(`“${l.name}” is two different things`, x); names.set(l.name, k);
+      // What the driver gets, worked out here from the two cars and nothing else.
+      const real = SPARED.has(k) ? was[k] - is[k] : LASTS.has(k) ? was[k] / is[k] - 1 : is[k] - was[k], mul = SCALE[k] ?? (PLAIN.has(k) ? 1 : 100), num = Number(l.value.replace(/[,¥]/g, '').replace('–', '-').match(/^[+-][\d.]+/)?.[0] ?? NaN);
+      if (!(Math.abs(num - real * mul) <= (mul === 1 || mul === 60 ? 0.051 : 0.51))) say(`“${l.name} ${l.value}” is really ${(real * mul).toFixed(2)}`, x);
+      if (Math.sign(num) !== Math.sign(real) || l.tone !== Math.sign(real)) say(`“${l.name} ${l.value}” has the wrong sign or colour`, x);
+      if (l.name.split(' ').length > 6) say(`“${l.name}” is a sentence`, x);
+    }
+    for (const k in is) if (Math.abs(is[k] - was[k]) > 1e-9 && !seen.has(k)) say(`${k} changes and the card keeps quiet`, x);
+    if (c.rows.some((l, i) => i && l.tone > c.rows[i - 1].tone)) say('a gain after a loss', x);
+    const top = K.shortlist(c.rows, 5); if (c.rows.length > 6) { long++; if (top.length !== 5 || [1, -1].some((t) => c.rows.some((l) => l.tone === t) && !top.some((l) => l.tone === t))) say('the short list hides all the good or all the bad', x); }
+    const had = Run_(run.car, parts).habits(), has = run.habits(); if (had.filter((t) => !has.includes(t)).join() !== c.broke.join() || has.filter((t) => !had.includes(t)).sort().join() !== [...c.made].sort().join()) say('a set comes or goes unsaid', x);
+    for (const t of [...c.broke, ...c.made]) for (const k of Object.keys({ ...K.HABITS[t].stats, ...K.HABITS[t].mods, ...K.HABITS[t].perks })) if (seen.has(k) && !seen.get(k).tag) say(`no dot on ${k}, from the ${t} set`, x);
+  };
+  const sim = { fit() {}, grant() {} };
+  /** The tag at the shop, and the till. */
+  const sell = (c, parts, on, price) => {
+    const open = (cash) => { const r = Run_(c, parts); r.cash = cash; r.shop = { parts: [{ part: on, price, sold: false }], items: [], seed: 1 }; return r; }, pay = open(0).toPay({ part: on, price }), x = `${on.name} at ${price} onto ${parts.join(', ')}`, had = Math.max(pay, 0) + 1234; sales++;
+    const rich = open(had); if (!rich.buy(on.id, sim) || had - rich.cash !== pay) say('the tag isn’t what the till takes', `${x}: ${pay}, ${had - rich.cash}`);
+    const just = open(Math.max(pay, 0)); if (!just.buy(on.id, sim) || just.cash < 0) say('enough for the tag and still refused', x);
+    if (pay > 0) { const r = open(pay - 1); if (r.buy(on.id, sim) || r.cash !== pay - 1) say('sold for less than the tag', x); }
+  };
+  for (const off of K.PARTS) for (const on of K.PARTS.filter((p) => p.slot === off.slot && p !== off)) for (let i = 0; i < 12; i++) {
+    // Others that share a tag with one of the two, so sets come and go; the first time round, nothing else on the car.
+    const tag = rng.pick([...off.tags, ...on.tags]), pool = K.PARTS.filter((p) => p !== on && p !== off && (rng.chance(0.3) || p.tags.includes(tag))), rest = []; for (const p of rng.shuffle ? rng.shuffle([...pool]) : pool.sort(() => rng.next() - 0.5)) if (i && rest.length < 7 && rest.filter((q) => q.slot === p.slot).length < K.SLOTS[p.slot].room - (p.slot === off.slot ? 1 : 0)) rest.push(p);
+    const all = [...rest.map((p) => p.id), off.id]; check(Run_(CARS[i % 5], all), on, off); check(Run_(CARS[i % 5], all), null, off); if (i < 5) check(Run_(CARS[i], rest.map((p) => p.id)), on, null);
+    if (i < 4) sell(CARS[i], i === 3 ? rest.map((p) => p.id) : all, on, Math.round(K.PRICE[on.tier] * [1, 0.9, 1.2, 1][i]));
+  }
+  console.log(`${n} swaps shown and then made, ${rows} rows checked, ${names.size} names, ${long} longer than six rows; ${sales} sales`); return [...bad.values()];
 }
 
 let K_ = null;
@@ -77,10 +120,10 @@ function drive(K, game, who, rng, only) {
     const { sim } = game, c = sim.car;
     if (game.phase === 'reward') { const three = run.reward.theirs; if (three.length !== 3) o.stuck = 'a reward without three parts'; const p = only ? null : [...three].sort((a, b) => value(b) - value(a))[0]; if (p) o.picks.push(p.id); game.choose(p); o.menus += 9; continue; }
     if (game.phase === 'parking') {
-      const had = run.cash, shop = run.shop; if (!shop.parts.length) o.stuck = 'an empty shop'; if (!shop.parts.some((x) => x.price <= had) && !shop.items.some((x) => x.price <= had)) o.broke++;
+      const had = run.cash, shop = run.shop; if (!shop.parts.length) o.stuck = 'an empty shop'; if (!shop.parts.some((x) => run.toPay(x) <= had) && !shop.items.some((x) => x.price <= had)) o.broke++;
       if (c.body < c.stats.bodyMax * 0.55) run.buy('full', sim) || run.buy('patch', sim); else if (c.body < c.stats.bodyMax * 0.8) run.buy('patch', sim);
-      if (!only) for (const x of [...shop.parts].sort((a, b) => value(b.part) - value(a.part))) if (x.price <= run.cash) { const off = run.comesOff(x.part); if (!off || off.tier < x.part.tier) run.buy(x.part.id, sim); }
-      if (!only && run.cash > 16000 && run.buy('more', sim)) for (const x of [...shop.parts].sort((a, b) => value(b.part) - value(a.part))) if (x.price <= run.cash) { const off = run.comesOff(x.part); if (!off || off.tier < x.part.tier) run.buy(x.part.id, sim); }
+      if (!only) for (const x of [...shop.parts].sort((a, b) => value(b.part) - value(a.part))) if (run.toPay(x) <= run.cash) { const off = run.comesOff(x.part); if (!off || off.tier < x.part.tier) run.buy(x.part.id, sim); }
+      if (!only && run.cash > 16000 && run.buy('more', sim)) for (const x of [...shop.parts].sort((a, b) => value(b.part) - value(a.part))) if (run.toPay(x) <= run.cash) { const off = run.comesOff(x.part); if (!off || off.tier < x.part.tier) run.buy(x.part.id, sim); }
       for (const x of shop.items) if (!['patch', 'full', 'more'].includes(x.id) && x.price <= run.cash - 6000) run.buy(x.id, sim);
       o.spent += had - run.cash; game.leave(); o.menus += 25; continue;
     }
@@ -116,6 +159,7 @@ if (!isMainThread) {
   });
 } else {
   const args = process.argv.slice(2), parts = args.includes('--parts'), num = args.filter((a) => /^\d+$/.test(a)).map(Number), file = await bundle(), K = await import(pathToFileURL(file).href);
+  const S = swaps(K); if (S.length) { console.error('BROKEN\n  ' + S.slice(0, 20).join('\n  ')); process.exit(1); }
   const t1 = Date.now(), W = wander(K, args.includes('--roads') ? num[0] ?? 60000 : 20000); console.log(`${W.forks} random forks in ${((Date.now() - t1) / 1000).toFixed(0)} s: ${W.bad.length ? 'BROKEN' : 'all fine'}`);
   if (W.bad.length) { console.error('  ' + W.bad.join('\n  ')); process.exit(1); } if (args.includes('--roads')) process.exit(0);
   const jobs = [], results = [], only = args.filter((a) => /^[a-z]+$/.test(a));

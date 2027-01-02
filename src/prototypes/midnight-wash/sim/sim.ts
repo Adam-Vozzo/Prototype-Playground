@@ -24,7 +24,8 @@
  * misses, chase, and fill sim.law.caught; event police/caught at 100 (what it costs is the run's business; they then leave you alone).
  * Skipping a duel is allowed: drive past or take the fork, and no duel event ever comes.
  */
-import { closes, FORK_RUN, follow, forkHalf, Leg, ONE_WAY } from '../core/leg';
+import { type Loose, looseOf } from '../core/loose';
+import { closes, FORK_RUN, follow, forkHalf, Leg, ONE_WAY, wet } from '../core/leg';
 import { fractions, roadFrame } from '../core/fractions';
 import { weatherNow } from '../core/weather';
 import { Rng, clamp, smooth } from '../core/rng';
@@ -118,7 +119,7 @@ export class Sim {
     fractions(this, new Set(['guards'])); fractions(this.duel); fractions(this.chain); fractions(this.cargo); fractions(this.law); fractions(this.later);
     this.rng = new Rng(seed); this.cars = new Traffic(this.rng.fork('traffic')); this.police = new Law(this.rng.fork('law'));
     const next = plan.after(plan.first.id);
-    this.leg = new Leg(plan.first, { x: 0, y: 0, z: 0, heading: 0 }, { endHalf: next.length > 1 ? forkHalf(next[0]!, next[1]!) : undefined });
+    this.leg = new Leg(plan.first, { x: 0, y: 0, z: 0, heading: 0 }, { endHalf: next.length > 1 ? forkHalf(next[0]!, next[1]!) : undefined, shore: [false, next.some(wet)] });
     this.grow(this.leg);
     this.car = Object.assign(newCar(this.leg, stats), { s: 30, d: this.leg.lane(this.leg.spec.twoWay ? 0 : Math.min(1, this.leg.spec.lanes - 1)), vs: 25, speed: 25, gear: 3 });
     this.car.body = had.body ?? stats.bodyMax; this.car.nerve = had.nerve ?? 30; this.car.heat = had.heat ?? 15;
@@ -163,7 +164,7 @@ export class Sim {
 
   private grow(leg: Leg): void {
     const specs = this.plan.after(leg.spec.id);
-    if (specs.length) follow(leg, specs, (spec) => { const n = this.plan.after(spec.id); return n.length > 1 ? forkHalf(n[0]!, n[1]!) : undefined; });
+    if (specs.length) follow(leg, specs, (spec) => { const n = this.plan.after(spec.id); return n.length > 1 ? forkHalf(n[0]!, n[1]!) : undefined; }, (spec) => this.plan.after(spec.id).some(wet));
   }
 
   private enter(leg: Leg): void {
@@ -240,6 +241,7 @@ export class Sim {
     if (this.foe) { this.foe.step(this, DT); this.keep(this.foe.car, this.foe.rig, false); }
     this.police.step(this, DT);
     this.contacts();
+    this.loose();
     this.earn();
     this.fight(input);
     this.cross();
@@ -331,6 +333,23 @@ export class Sim {
     const g = this.cargo, was = g.health; if (!was) return;
     g.health = Math.max(0, was - n * this.mods.jolt); this.jolts += was - g.health;
     if (this.jolts > 4 || !g.health) { this.events.push({ t: 'cargo', power: clamp(this.jolts / 20, 0.1, 1), health: g.health }); this.jolts = 0; }
+  }
+
+  // ───────── light things standing on the road ─────────
+
+  /** What's been knocked down on the road you're on. Nothing in here slows anybody: it's rubber and plastic. */
+  private down = new Uint8Array(0); private downOn: Leg | null = null;
+  private loose(): void {
+    const c = this.car, L = c.leg, list = looseOf(L); if (!list.length || c.s > list[list.length - 1]!.s + 60) return;
+    if (this.downOn !== L) { this.downOn = L; this.down = new Uint8Array(list.length); }
+    for (const q of this.racers) if (q.leg === L) this.bowl(list, q, 0.5 * CAR_LENGTH, reach(q), 1, q === c);
+    for (const t of this.cars.list) if (t.leg === L) this.bowl(list, t, t.length / 2, t.width / 2, t.dir, false);
+  }
+  private bowl(list: readonly Loose[], b: Body, long: number, wide: number, dir: number, you: boolean): void {
+    for (let i = 0; i < list.length; i++) {
+      const q = list[i]!, dd = q.d - b.d; if (this.down[i] || Math.abs(q.s - b.s) > long || Math.abs(dd) > wide + q.half) continue;
+      this.down[i] = 1; this.events.push({ t: 'knock', you, leg: b.leg, i, board: q.kind === 'board', side: dd < 0 ? -1 : 1, s: q.s, d: q.d, vs: b.vs * dir, vd: b.vd });
+    }
   }
 
   // ───────── everyone near you ─────────

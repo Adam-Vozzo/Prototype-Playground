@@ -14,11 +14,17 @@ export interface CarInfo {
   /** Where the driver sits, then the height and z of the steering wheel from there. */
   seat?: [number, number, number, number, number];
   /** Where things hang from the mirror. */
-  charm?: [number, number, number];
+  charm?: [number, number, number]; /** Where the dice do: the back window. */ dice?: [number, number, number];
+  /** Where the scarf leaves the driver's window, x, y, z, and the z where it's all flutter. */
+  scarf?: number[];
   /** What the shop's lantern hangs from. */
   lantern?: [number, number, number];
   /** Where each rival's own lamp shines from (cars/signature.ts). */
   sign?: Record<string, [number, number, number][]>;
+  /** Where the cat sits (scripts/midnight-wash/cars/extras.py, perch): [x, y, z, tilt] on the bonnet, [x, y, z, size] behind the back window. */
+  cat?: [number[], number[]];
+  /** Where the rear bumper still holds when the other end lets go: x, y (scripts/midnight-wash/cars/damage.py). */
+  hang?: [number, number];
   /** How much bigger the back tyres are drawn. */
   grow?: number;
   groups: Record<string, Group>;
@@ -41,8 +47,8 @@ export const info = (id: string): CarInfo | undefined => pack?.cars[id];
 /** Colours for named slots (see scripts/midnight-wash/cars/slots.py), e.g. { paint2: [0.02, 0.02, 0.03] }. A fourth number changes the part id too. */
 export type Colours = Record<string, readonly [r: number, g: number, b: number, part?: number] | undefined>;
 
-/** Some groups of one car or person, and which bone they hang on. `blend`: a second bone takes over between two values of z. */
-export interface Piece { id: string; names: string[]; at?: readonly number[]; bone?: number; blend?: [bone: number, from: number, to: number] }
+/** Some groups of one car or person, and which bone they hang on. `blend`: a second bone takes over between two values of z, or of y if `axis` is 1. */
+export interface Piece { id: string; names: string[]; at?: readonly number[]; bone?: number; blend?: [bone: number, from: number, to: number, axis?: 1 | 2] }
 
 /** Groups of one car as a geometry ready for celMaterial(). */
 export const geometry = (id: string, names: string[], colours: Colours = {}): THREE.BufferGeometry => assemble([{ id, names }], colours, false);
@@ -64,7 +70,7 @@ export function assemble(pieces: Piece[], colours: Colours, bones = true): THREE
         const v = v0 + k, l = look[s[k * 2]!]!;
         pos[v * 3] = (p[k * 3]! / 4000) * side; pos[v * 3 + 1] = p[k * 3 + 1]! / 4000; pos[v * 3 + 2] = p[k * 3 + 2]! / 4000;
         if (bones) {
-          let w = 0; if (mix) { w = Math.max(0, Math.min(1, (pos[v * 3 + 2]! - mix[1]) / (mix[2] - mix[1]))); w = w * w * (3 - 2 * w); }
+          let w = 0; if (mix) { w = Math.max(0, Math.min(1, (pos[v * 3 + (mix[3] ?? 2)]! - mix[1]) / (mix[2] - mix[1]))); w = w * w * (3 - 2 * w); }
           bone[v * 4] = own; bone[v * 4 + 1] = mix?.[0] ?? own; bone[v * 4 + 2] = w * 255;
         }
         pos[v * 3]! += off[0]!; pos[v * 3 + 1]! += off[1]!; pos[v * 3 + 2]! += off[2]!;

@@ -1,5 +1,5 @@
 // Cuts the four typefaces down to the glyphs the game uses. Run again after adding Japanese text.
-//   npm i --prefix <scratch> @fontsource/reggae-one @fontsource/klee-one @fontsource/yuji-boku @fontsource/dotgothic16 && pip install fonttools brotli
+//   npm i --prefix <scratch> @fontsource/reggae-one @fontsource/klee-one @fontsource/yuji-boku && pip install fonttools brotli
 //   node scripts/midnight-wash/fonts.mjs <scratch>/node_modules/@fontsource
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -21,5 +21,5 @@ const make = (pkg, weight, name, { kanji = jp } = {}) => {
   execFileSync('pyftsubset', [join(tmp, 'm.ttf'), `--output-file=${end}`, '--flavor=woff2', '--layout-features=*', '--no-hinting', '--glyphs=*']);
   console.log(name, statSync(end).size);
 };
-make('reggae-one', 400, 'reggae'); make('klee-one', 600, 'klee'); make('yuji-boku', 400, 'boku'); make('dotgothic16', 400, 'dot', { kanji: '年月日時分通着信件あ' });
+make('reggae-one', 400, 'reggae'); make('klee-one', 600, 'klee'); make('yuji-boku', 400, 'boku');
 console.log(jp.length, 'Japanese glyphs');

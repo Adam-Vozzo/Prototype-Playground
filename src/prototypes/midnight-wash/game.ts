@@ -18,7 +18,7 @@ export class Game {
   paused = false;
   readonly save: Save;
   /** What the finished night changed: new keys, and whether it was the best yet. For the last page. */
-  news: { cars: GarageCar[]; best: boolean; first: boolean; /** A new weld, for a wreck. */ weld?: boolean; /** The glovebox takes better parts than it did. */ glove?: boolean } = { cars: [], best: false, first: false };
+  news: { cars: GarageCar[]; best: boolean; first: boolean; /** A new weld, for a wreck. Not said after the first night, which was easier than any weld makes the next. */ weld?: boolean; /** The glovebox takes better parts than it did. */ glove?: boolean } = { cars: [], best: false, first: false };
   /** How fast time runs: eases to a stop when a page opens and back up when it closes, so you're never thrown into a corner. */
   pace = 1;
   /** How fast the road's clock runs against yours: 1, or less while it eases back in and when the night ends in a wreck. */
@@ -49,16 +49,14 @@ export class Game {
     const run = new Run(41, { car: this.save.car, calm: true }); this.use(run); run.said.length = 0;
     this.sim.car.s = 420; this.sim.car.vs = this.sim.car.speed = 34; this.go('title');
   }
-  /** A night somebody sent you a link to: the first one you drive. */
-  invited = 0;
-  begin(seed = this.invited || 1 + ((Math.random() * 999999) | 0)): void {
-    const s = this.save, first = s.nights === 0 && !this.invited; this.invited = 0; this.tonight(null);
-    this.use(new Run(first ? 1996 : seed, { car: s.car, welds: s.welds, glove: s.glove || undefined, seenSunrise: s.dawns > 0, first, known: Object.fromEntries(Object.entries(s.met).map(([id, m]) => [id, m.beaten + m.lost])), bested: Object.fromEntries(Object.entries(s.met).map(([id, m]) => [id, m.beaten])) })); if (first) this.welcome(); this.greet = first ? 3.6 : 0; this.go('drive');
+  begin(seed = 1 + ((Math.random() * 999999) | 0)): void {
+    const s = this.save, first = s.nights === 0; this.tonight(null);
+    this.use(new Run(first ? 1996 : seed, { car: s.car, welds: s.welds, glove: s.glove || undefined, first, known: Object.fromEntries(Object.entries(s.met).map(([id, m]) => [id, m.beaten + m.lost])), bested: Object.fromEntries(Object.entries(s.met).map(([id, m]) => [id, m.beaten])) })); if (first) this.welcome(); this.greet = first ? 3.6 : 0; this.go('drive');
   }
-  /** Seconds the very first road still waits for you to find the wheel: the steering hint is up, and nobody slow gets near you in your lane. Steering ends it at once. */
+  /** The very first road waits for you to find the wheel or the gas: the car rolls by itself and nobody slow gets near you in your lane. What's left of it, in seconds, runs out once you're on the gas, and at once when you steer. */
   private greet = 0;
-  private hold(dt: number, steer: number): void {
-    const c = this.sim.car; this.greet -= Math.abs(steer) > 0.25 ? 10 * dt : dt;
+  private hold(dt: number, i: DriveInput): void {
+    const c = this.sim.car; this.greet -= Math.abs(i.steer) > 0.25 ? 10 * dt : i.throttle > 0 ? dt : 0;
     for (const t of this.sim.traffic) { const g = t.s - c.s; if (t.leg === c.leg && t.dir > 0 && g > 0 && g < 150 && Math.abs(t.d - c.d) < (t.width + 1.8) / 2 + 0.5) t.vs = t.speed = Math.max(t.vs, c.vs); }
   }
   /** The first ten seconds anyone drives: an empty lane with company either side, then something to steer round, then something the other side, then room to breathe. */
@@ -102,7 +100,7 @@ export class Game {
     if (old && now && old.skill.id !== now && (old.mood === 'gone' || old.mood === 'done') && c.s > 60) { const gap = Sim.along(old.car) - Sim.along(c); if (gap > 130 || gap < -45) sim.foe = null; else if (old.mood === 'gone') old.car.s += 14 * dt; }
     if (this.dead || (run.ended?.how === 'wrecked' && sim.over)) { this.tumble(dt); this.after(dt); return; }
     if (run.ended && !sim.over) input = run.ended.how === 'dawn' ? input : { ...COAST, steer: input.steer, throttle: 0.3 };
-    sim.advance(t, input); this.rate = dt > 0 ? t / dt : 1; if (this.greet > 0) this.hold(t, input.steer);
+    const wait = this.greet > 0 && !input.throttle && !input.brake; sim.advance(t, wait ? { ...input, throttle: sim.car.speed < 27 ? 0.3 : 0.12 } : input); this.rate = dt > 0 ? t / dt : 1; if (this.greet > 0) this.hold(t, input);
     for (let i = 0; i < sim.events.length; i++) run.handle(sim, sim.events[i]!);
     run.update(sim, t);
     run.clock = this.clock;
@@ -113,12 +111,12 @@ export class Game {
   }
   /** The last knock stops the car, not the world: it slews to a halt, slowly at first, while everyone else goes on home. */
   private tumble(dt: number): void {
-    const { sim } = this, c = sim.car, was = this.dead; this.dead += dt;
+    const { sim } = this, was = this.dead; this.dead += dt;
     if (!was) { sim.duel.on = false; sim.quiet = true; }
-    const t = this.dead, slow = t < 0.09 ? 0.03 : t < 1 ? 0.24 : Math.min(1, 0.24 + (t - 1) * 0.7), way = Math.sign(c.yaw || c.vd || 1);
-    sim.over = false; this.rate = slow; sim.advance(dt * slow, { ...COAST, steer: way * 0.9, slide: true, brake: 0.35 });
+    const t = this.dead, slow = t < 0.09 ? 0.03 : t < 1 ? 0.24 : Math.min(1, 0.24 + (t - 1) * 0.7);
+    sim.over = false; this.rate = slow; sim.advance(dt * slow, { ...COAST, slide: true, brake: 0.5 });
     // It's over: no more prizes, police or races, only the noise of it.
-    sim.events = sim.events.filter((e) => e.t === 'wall' || e.t === 'bump' || e.t === 'slide');
+    sim.events = sim.events.filter((e) => e.t === 'wall' || e.t === 'bump' || e.t === 'slide' || e.t === 'knock');
   }
   /** Minutes after 21:00, now. */
   get clock(): number {
@@ -139,7 +137,7 @@ export class Game {
   }
   private finish(): void {
     this.logged = true; this.tonight(null); const s = this.save, best = Math.max(0, ...s.best.map((b) => b.km)), dawns = s.dawns, had = s.welds, grade = gloveGrade(s);
-    this.run.log(s); this.news = { cars: unlock(s), best: s.nights > 1 && this.run.km > best, first: dawns === 0 && s.dawns > 0, weld: s.welds > had, glove: gloveGrade(s) > grade }; store(s);
+    this.run.log(s); this.news = { cars: unlock(s), best: s.nights > 1 && this.run.km > best, first: dawns === 0 && s.dawns > 0, weld: s.welds > had && s.nights > 1, glove: gloveGrade(s) > grade }; store(s);
   }
 
   choose(part: Part | null): void { this.run.choose(part, this.sim); this.go('drive'); }
