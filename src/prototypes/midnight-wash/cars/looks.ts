@@ -33,7 +33,7 @@ export const STYLES: Record<string, Style> = {
   hoshi: { body: 'kitsune', look: {} }, // STAND-IN
   bakuon: { body: 'bakuon', look: { paint: [0.133, 0.013, 0.218] } },
   kuma: { body: 'hako', look: {} }, // STAND-IN
-  daikoku: { body: 'hako', look: {} }, // STAND-IN
+  daikoku: { body: 'daikoku', look: { paint: [0.873, 0.873, 0.812] } },
   nezumi: { body: 'nezumi', look: { paint: [0.893, 0.612, 0.052] } },
   momo: { body: 'suisei', look: {} }, // STAND-IN
 

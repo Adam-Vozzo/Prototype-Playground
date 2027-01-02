@@ -53,14 +53,14 @@ def build():
     cab = Cabin(base, roof, lambda x, z: H(x, z) - .012, Rf, lambda t: .012, lambda t: .026)
     w1 = rpoly([(-.44, .902), (-.125, 1.160), (-.06, 1.190), (.245, 1.198), (.250, .906)], .010); w2 = rpoly([(.305, .906), (.300, 1.198), (.80, 1.194), (.905, .910)], .010); w3 = rpoly([(.945, .912), (.850, 1.188), (.94, 1.172), (1.115, .920)], .010)
     screen = rpoly([(-1, .896), (.585, .894), (.475, 1.192), (-1, 1.206)], .016); rear = rpoly([(-1, .945), (.555, .940), (.465, 1.184), (-1, 1.198)], .020)
-    p, g = greenhouse(cab, [-.12, .02, .25, .30, .55, .82, .95], [w1, w2, w3], screen, rear, extra=[(SIDE, [(sbox(.27, .87, .2875, 1.206), 'gap')], FLA)], seals='chrome', seal=.009); parts += p
+    p, g = greenhouse(cab, [-.12, .02, .25, .30, .55, .82, .93, 1.03], [w1, w2, w3], screen, rear, extra=[(SIDE, [(sbox(.27, .87, .2875, 1.206), 'gap')], FLA)], seals='chrome', seal=.009); parts += p
     # ── the wing: a plank over the roof line, on two stilts
     yw, zw, half = 1.330, 2.14, .80; bl = Outline(lambda z: half, lambda x: zw - 9, lambda x: zw + .03 * (x / .7) ** 2, .02, .02); foil = [(-.27, -.010), (-.16, .030), (.0, .052), (.030, .046), (.030, .030), (-.02, .006), (-.27, -.018)]
     parts += [sweep(bl, [4.02, 4.35, 4.7, 5], foil, 'paint@6', y=yw), rbox((half + .008, yw + .015, zw - .11), (.022, .17, .37), .006, 'paint@6', rot=[('x', .14)]), rbox((.44, (yw + .90) / 2, zw - .11), (.024, yw - .88, .13), .006, 'paint@6'), rbox((.44, .915, zw - .11), (.10, .03, .18), .008, 'trim')]
     m = total(rbox((0, .080, 0), (.120, .080, .070), .026, 'chrome', taper=(.92, .9)), flat(rrect(-.050, -.032, .050, .032, .014), (0, .081, .0365), 'glass', (0, 0, 1)), tube([(0, 0, -.02), (0, .050, 0)], .011, 5, 'chrome')).move((.690, .815, -1.22))
     parts += [m, handle(.12, .700, X(.12, .700), 'chrome', .13), handle(.74, .700, X(.74, .700), 'chrome', .13), seat(.34, .10, y=.20, bucket=True, h=.62), rbox((0, .46, .86), (1.2, .12, .44), .04, 'seat'), rbox((0, .64, 1.10), (1.2, .42, .12), .05, 'seat', rot=[('x', -.24)]), rbox((0, .755, -.34), (1.28, .18, .34), .05, 'cabin'), rbox((0, .835, 1.28), (1.1, .02, .26), .008, 'cabin'), rbox((0, 1.165, -.07), (.19, .05, .02), .015, 'cabin')]
     sym = total(*parts)
-    one = total(plate((0, .405, 2.212), '湾岸 57', '49-89', kana='ば'), plate((0, .365, -1.975), '湾岸 57', '49-89', n=(0, -.1, -1), kana='ば', w=.28, h=.13), driver(.34, .10, y=.185, wheel_y=.44), wiper((-.32, .882, -.62), (.16, .930, -.545)), wiper((.20, .880, -.61), (.56, .930, -.50)))
+    one = total(plate((0, .368, 2.212), '湾岸 57', '49-89', kana='ば'), plate((0, .365, -1.975), '湾岸 57', '49-89', n=(0, -.1, -1), kana='ば', w=.28, h=.13), driver(.34, .10, y=.185, wheel_y=.44), wiper((-.32, .882, -.62), (.16, .930, -.545)), wiper((.20, .880, -.61), (.56, .930, -.50)))
     slow, fast = wheel(R, .186, .225, 'mesh', lip=.070, spokes='rim', face='rim')
     info = dict(axles=[AF, AR], track=[.742, .748], tyre=R, wide=[1, 1.10], size=[1.74, 1.265, 4.44], tail=[.46, .700, 2.21], head=[.600, .625, -2.02], exhaust=[[.30, .225, 2.24]])
     return dict(info=info, groups=dict(body=(sym, True), one=(one, False), glass=(g, True), wheel=(slow, False), fast=(fast, False)))
