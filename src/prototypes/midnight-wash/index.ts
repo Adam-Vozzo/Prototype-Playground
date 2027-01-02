@@ -10,6 +10,8 @@ import { Game } from './game';
 import { disposeMaterials } from './paint/materials';
 import { asLight, carById } from './run/save';
 import css from './style.css?inline';
+import kit from './ui/kit.css?inline';
+import pages from './ui/pages/css';
 import pedals from './ui/pedals.css?inline';
 import { button, el, library, text } from './ui/bits';
 import { loadFonts } from './ui/fonts';
@@ -22,7 +24,7 @@ import { View } from './view';
 const sorry = (title: string, why: string): HTMLElement => el('mw-page mw-over mw-sorry', el('mw-sheet', el('mw-head', text('h2', '', title)), text('p', '', why), el('mw-foot', button('Try again', () => location.reload(), { kind: 'go', icon: RotateCcw }), library())));
 
 export const mount: MountFn = async (root, { signal }) => {
-  useStyles(css + pedals, signal);
+  useStyles(css + pedals + kit + pages, signal);
   const canvas = h('canvas', { class: 'mw-canvas', 'aria-label': 'The road' }), box = h('div', { class: 'mw', 'data-bare': '' }, canvas);
   const wait = el('mw-loading', el('mw-loading-dabs', h('i'), h('i'), h('i')), h('p', { role: 'status' }, 'Loading…')); box.append(wait); root.append(box);
   const query = new URLSearchParams(location.hash.split('?')[1] ?? ''), qa = query.has('qa');

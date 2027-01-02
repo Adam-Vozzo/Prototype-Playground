@@ -1,0 +1,52 @@
+/* What every menu is made of (ui/kit.ts, docs/midnight-wash/MENUS.md). Ink is where you are, paper is what you can have, red is what to press next. */
+.mw { --deep: #0e1235; --card: #f8eed8; --card-line: rgb(27 33 69 / .16); --gold: #f3c65c; --soft: rgb(251 242 220 / .74); --r: 11px; --lift: 0 2px 0 rgb(60 40 20 / .28), 0 8px 22px rgb(8 8 24 / .42); }
+
+/* ───── the page ───── */
+.mw-inked { --panel: 312px; --in: calc(var(--l) + 22px); display: grid; grid-template: minmax(0, 1fr) / calc(var(--in) + var(--panel)) minmax(0, 1fr); background: linear-gradient(90deg, rgb(10 10 30 / .5), rgb(10 10 30 / .22)); animation: mw-fade var(--dur-2) var(--ease-out) both; } @keyframes mw-fade { from { opacity: 0; } }
+.mw-panel { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: calc(var(--t) + 16px) 0 calc(var(--b) + 12px) var(--in); animation: mw-slide-in var(--dur-3) var(--ease-out) both; } @keyframes mw-slide-in { from { transform: translateX(-28px); } }
+.mw-panel::before { content: ''; position: absolute; z-index: -1; inset: -2px -118px -2px -30px; background: var(--mw-side) 0 50% / 100% 100% no-repeat; }
+.mw-rest { position: relative; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: calc(var(--t) + 14px) calc(var(--m) + 12px) calc(var(--b) + 14px) 70px; }
+
+.mw-heading { display: grid; justify-items: start; } .mw-heading h2 { position: relative; font: 400 34px/1.05 var(--brush); color: var(--cream); padding-bottom: 12px; text-shadow: 0 2px 0 rgb(6 6 20 / .5); }
+.mw-heading h2::after { content: ''; position: absolute; left: -4px; bottom: 0; width: min(100% + 26px, 210px); height: 10px; background: var(--mw-line) 0 50% / 100% 100% no-repeat; }
+
+/* ───── menus ───── */
+.mw-menu { display: grid; justify-items: start; gap: 2px; margin: 0 0 0 -16px; }
+.mw-item { position: relative; isolation: isolate; display: flex; align-items: center; gap: 13px; min-height: 50px; min-width: 210px; padding: 6px 46px 8px 20px; border: 0; background: none; color: var(--cream); font: 400 var(--f4)/1.1 var(--brush); text-align: left; cursor: pointer; transition: transform var(--dur-2) var(--ease-out), color var(--dur-1) var(--ease-out); } .mw-item svg { flex: none; opacity: .9; }
+.mw-item::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--mw-go) center / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path var(--dur-2) var(--ease-out); }
+.mw-menu:not(:has(.mw-item:is(:focus-visible, :active))) .mw-item[data-first]::before, .mw-item:is(:focus-visible, :active)::before { clip-path: inset(0); }
+.mw-item:is(:focus-visible, :active) { transform: translateX(6px); } .mw-item:active::before { filter: brightness(.85); } .mw .mw-item:focus-visible::after { content: none; }
+@media (hover: hover) { .mw-menu:has(.mw-item:hover) .mw-item[data-first]:not(:hover)::before { clip-path: inset(0 100% 0 0); } .mw-menu .mw-item:hover::before { clip-path: inset(0); } .mw-item:hover { transform: translateX(6px); } }
+.mw-item > small { margin-left: auto; font: 600 var(--f1)/1.3 var(--hand); }
+
+/* Everything else you can press on the ink: a plate with a hairline round it. */
+.mw-inked .mw-b:is(.mw-b-slip, .mw-b-bare) { min-height: 42px; padding: 6px 16px; border: 1.5px solid rgb(251 242 220 / .42); border-radius: var(--r); background: rgb(251 242 220 / .08); color: var(--cream); text-shadow: none; } .mw-inked .mw-b-bare span { background: none; padding: 0; opacity: 1; }
+@media (hover: hover) { .mw-inked .mw-b:is(.mw-b-slip, .mw-b-bare):hover { transform: translateY(-1px); background: rgb(251 242 220 / .2); border-color: var(--cream); } }
+.mw-inked .mw-b:is(.mw-b-slip, .mw-b-bare):active { transform: scale(.97); background: rgb(251 242 220 / .28); }
+
+/* ───── cards ───── */
+.mw-card { position: relative; display: flex; flex-direction: column; min-height: 0; border-radius: var(--r); background: var(--card); color: var(--ink); box-shadow: var(--lift); animation: mw-deal var(--dur-3) var(--ease-out) both; } @keyframes mw-deal { from { opacity: 0; transform: translateY(14px) rotate(.6deg); } }
+.mw-card-art { position: relative; flex: none; display: grid; place-items: end center; overflow: hidden; border-radius: var(--r) var(--r) 0 0; background: var(--mw-evening) center / cover; } .mw-card-art::after { content: ''; position: absolute; inset: auto 0 0; height: 14px; background: linear-gradient(transparent, rgb(27 33 69 / .16)); }
+.mw-stat { display: grid; gap: 1px; } .mw-stat > span { font: 600 var(--f1)/1.3 var(--hand); color: var(--pencil); } .mw-stat > b { font: 400 var(--f4)/1.15 var(--brush); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mw-panel .mw-stat > span { color: var(--soft); }
+
+/* Something you can take: the whole card is the button. */
+.mw-offer { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; border-radius: var(--r); background: var(--card); color: var(--ink); box-shadow: var(--lift); font: 600 var(--f1)/1.3 var(--hand); text-align: left; cursor: pointer; transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), filter var(--dur-1) var(--ease-out); }
+.mw-offer-art { flex: none; display: grid; place-items: center; height: 84px; border-radius: var(--r) var(--r) 0 0; background: var(--mw-wet) center / cover, var(--tint); } .mw-offer-art .mw-thing { filter: drop-shadow(0 0 2px #fff8e6) drop-shadow(0 3px 3px rgb(20 16 50 / .3)); transition: transform var(--dur-2) var(--ease-out); }
+.mw-offer-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 9px 12px 3px; } .mw-offer-head > b { font: 400 var(--f3)/1.15 var(--brush); } .mw-offer-does { flex: 1; padding: 0 12px 10px; } .mw-offer-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 4px 8px 6px 12px; border-top: 1.5px solid var(--card-line); }
+.mw-offer::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0 var(--gold); pointer-events: none; transition: box-shadow var(--dur-1) var(--ease-out); } .mw-offer:is([aria-pressed=true], :focus-visible)::before { box-shadow: inset 0 0 0 3px var(--gold), 0 0 0 2px var(--gold); } .mw .mw-offer:focus-visible::after { content: none; }
+.mw-offer[aria-disabled=true] { background: #d9d0c3; } .mw-offer[aria-disabled=true] .mw-offer-art { filter: saturate(.35) brightness(.9); } .mw-offer:active { transform: scale(.97); }
+@media (hover: hover) { .mw-offer:not([aria-disabled=true]):hover { transform: translateY(-4px); box-shadow: 0 2px 0 rgb(60 40 20 / .28), 0 14px 28px rgb(8 8 24 / .5); } .mw-offer:not([aria-disabled=true]):hover .mw-thing { transform: scale(1.07) rotate(-3deg); } .mw-offer:active { transform: scale(.97); } }
+.mw-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px 5px; background: var(--mw-mark) center / 100% 100% no-repeat; color: var(--ink); } .mw-tag b { font: 400 var(--f3)/1.1 var(--brush); font-variant-numeric: tabular-nums; white-space: nowrap; } .mw-tag.is-off { background: none; color: var(--pencil); }
+
+/* ───── tabs ───── */
+.mw-tabs { display: flex; gap: 2px; margin: 0 0 0 -12px; } .mw-tab { position: relative; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 14px 10px 12px; border: 0; background: none; color: var(--cream); font: 400 var(--f3)/1 var(--brush); cursor: pointer; opacity: .66; transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); } .mw-tab svg { flex: none; }
+.mw-tab::before { content: ''; position: absolute; left: 6px; right: 4px; bottom: 2px; height: 9px; background: var(--mw-line) center / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path var(--dur-2) var(--ease-out); } .mw-tab[aria-selected=true] { opacity: 1; } .mw-tab[aria-selected=true]::before { clip-path: inset(0); } .mw-tab:active { transform: scale(.96); } @media (hover: hover) { .mw-tab:hover { opacity: 1; } }
+
+/* ───── held upright ───── */
+@media (orientation: portrait) {
+  .mw-inked { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: linear-gradient(rgb(10 10 30 / .22), rgb(10 10 30 / .5)); }
+  .mw-panel { order: 1; padding: 8px calc(var(--m) + 10px) calc(var(--b) + 12px) var(--in); } .mw-panel::before { inset: -84px -2px -30px; background-image: var(--mw-side-up); } @keyframes mw-slide-in { from { transform: translateY(24px); } }
+  .mw-rest { padding: calc(var(--t) + 14px) calc(var(--m) + 4px) 78px; }
+}
+@media (max-height: 480px) { .mw-inked { --panel: 268px; } .mw-panel { gap: 8px; padding-block: calc(var(--t) + 6px) calc(var(--b) + 4px); } .mw-heading h2 { font-size: 27px; } .mw-item { min-height: 46px; font-size: 18px; } .mw-rest { padding-block: calc(var(--t) + 4px) calc(var(--b) + 4px); } }

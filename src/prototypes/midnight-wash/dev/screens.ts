@@ -87,7 +87,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
       const r = road(7, 'inner', 'parking', undefined, { length: 1100 }), set = name === 'parking-set'; if (set) r.parts = ['whistle', 'dice', 'soft', 'stroke']; go(r, 380, 0.05); r.cash = 33400; if (game.phase !== 'parking') game.go('parking');
       (set ? ['monsoon', 'lacquer', 'icebox'] : ['lacquer', 'screamer', 'ribbed']).forEach((x, i) => { const p = partById(x)!; r.shop!.parts[i] = { part: p, price: PRICE[p.tier], sold: false }; }); game.go('parking'); p.tick(1 / 60); break;
     }
-    case 'pause': case 'pause-full': case 'settings-pause': { const r = road(5, 'bayshore', 'cruise'); if (name === 'pause-full') r.parts = [...FULL]; go(r, 700, 0.6); game.kept = game.run.pack(game.sim); ui.peek('pause'); if (name === 'settings-pause') ui.root.querySelectorAll<HTMLElement>('.mw-pausing .mw-foot button')[1]!.click(); break; }
+    case 'pause': case 'pause-full': case 'settings-pause': { const r = road(5, 'bayshore', 'cruise'); if (name === 'pause-full') r.parts = [...FULL]; go(r, 700, 0.6); game.kept = game.run.pack(game.sim); ui.peek('pause'); if (name === 'settings-pause') ui.root.querySelectorAll<HTMLElement>('.mw-pausing .mw-item')[1]!.click(); break; }
     case 'settings': game.attract(); view.fill(); ui.peek('settings'); break;
     case 'wrecked': { const r = night(6, [null, 'win', 'rest', 'win', 'cargo', null]); r.ended = { how: 'wrecked', at: '', blow: { what: 'Head-on with a taxi', speed: 41 } }; game.save.points = 96; over(r, 238, 'over'); break; }
     case 'beaten': { const r = night(8, [null, 'win', 'rest', 'win', 'cargo', 'win', 'win', 'lose']); r.ended = { how: 'boss', by: rivalById('yagi'), at: '' }; over(r, 344, 'over'); break; }

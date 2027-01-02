@@ -116,6 +116,37 @@ function lay(host: HTMLElement): void {
   const x = c.getContext('2d')!; x.shadowColor = 'rgba(14,12,22,.5)'; x.shadowBlur = 11 * k; x.shadowOffsetY = 4 * k; x.drawImage(s, 0, 0);
 }
 
+/** A whole side of the picture laid in with night-blue ink: wet and mottled by the edge of the glass, dry bristles where it stops. What menus are written on. Laid from the left. */
+export function inkSide(w: number, h: number, seed: number): HTMLCanvasElement {
+  const [c, x] = sheet(w, h), r = new Rng(seed), im = x.createImageData(c.width, c.height), D = im.data, big = clouds(r, h * 0.55), mid = clouds(r, 46), edge = wobble(r, 54), lean = wobble(r, 130), tuft = wobble(r, 15), hair = wobble(r, 3.2);
+  for (let y = 0; y < c.height; y++) {
+    const run = 0.5 + tuft(y) * 0.3 + hair(y) * 0.2, stop = 0.87 + edge(y) * 0.022 + lean(y + 300) * 0.05 + tuft(y + 900) * 0.022 + hair(y + 500) * 0.014;
+    for (let i = 0; i < c.width; i++) {
+      const u = i / c.width, dry = smooth(0.66, 1, u), o = (y * c.width + i) * 4, m = big(i, y) - 0.5, n = mid(i, y) - 0.5;
+      const k = (1 - smooth(stop - 0.012, stop + 0.02, u)) * (1 - dry * smooth(0.56, 0.78, run + n * 0.7) * 0.7); if (k <= 0) continue;
+      const v = m * 40 + n * 12; D[o] = 20 + v * 0.7 + dry * 8; D[o + 1] = 25 + v * 0.8 + dry * 8; D[o + 2] = 66 + v * 1.3 + dry * 14; D[o + 3] = 255 * k * (0.965 - dry * 0.07 + n * 0.04);
+    }
+  }
+  x.putImageData(im, 0, 0); return c;
+}
+/** The same, turned so it comes up from the bottom: for glass held upright. */
+export function upright(c: HTMLCanvasElement): HTMLCanvasElement { const [t, x] = sheet(c.height, c.width); x.translate(0, c.width); x.rotate(-Math.PI / 2); x.drawImage(c, 0, 0); return t; }
+/** Water marks and granulation only, no colour of its own: laid over a flat tint it turns it into a wash. */
+export function wetness(w: number, h: number, seed: number): HTMLCanvasElement {
+  const [c, x] = sheet(w, h), r = new Rng(seed), im = x.createImageData(c.width, c.height), D = im.data, big = clouds(r, h * 0.7), mid = clouds(r, 16);
+  for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) { const n = big(i, y), m = mid(i, y) - 0.5, tide = smooth(0.035, 0, Math.abs(n - 0.56)) * 0.12, v = (n - 0.5) * 0.9 + m * 0.22 + (1 - y / c.height) * 0.1 - tide - 0.05, o = (y * c.width + i) * 4, lit = v > 0 ? 255 : 0; D[o] = lit; D[o + 1] = lit; D[o + 2] = lit ? 245 : 40; D[o + 3] = 255 * clamp(Math.abs(v) * (lit ? 0.95 : 0.5), 0, 0.6); }
+  x.putImageData(im, 0, 0); return c;
+}
+/** An evening sky in a few wet passes, for behind a car on a card. */
+export function eveningWash(w: number, h: number, seed: number): HTMLCanvasElement {
+  const [c, x] = sheet(w, h), r = new Rng(seed), im = x.createImageData(c.width, c.height), D = im.data, big = clouds(r, h * 0.6), mid = clouds(r, 20), stops = [[74, 92, 178], [150, 124, 190], [238, 160, 140], [250, 206, 150]] as const;
+  for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) {
+    const n = big(i, y) - 0.5, t = clamp(y / c.height * 1.15 + n * 0.34, 0, 0.999) * 3, j = Math.floor(t), f = smooth(0.15, 0.85, t - j), a = stops[j]!, b = stops[j + 1]!, o = (y * c.width + i) * 4, cloud = smooth(0.6, 0.64, big(i * 0.7 + 90, y * 2.1 + 40)) * (1 - y / c.height) * 0.75, g = (mid(i, y) - 0.5) * 12;
+    for (let q = 0; q < 3; q++) { const v = a[q]! + (b[q]! - a[q]!) * f; D[o + q] = v + ([255, 214, 200][q]! - v) * cloud + g; } D[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0); return c;
+}
+
 /** Round and round something with a soft pencil: what has the focus. A nine-slice. */
 export function loop(color: string, seed: number): HTMLCanvasElement {
   const [c, x] = sheet(240, 120), r = new Rng(seed); x.lineCap = 'round'; x.lineJoin = 'round';
@@ -168,7 +199,9 @@ const url = (c: HTMLCanvasElement): Promise<string> => new Promise((ok) => c.toB
 /** Paints the whole set and hands it to CSS as --mw-… variables. */
 export async function stationery(root: HTMLElement, signal: AbortSignal): Promise<void> {
   STOCK.sheet = { c: torn(560, 34, 11), m: 34 }; STOCK.slip = { c: torn(260, 18, 41, '#f7f0df'), m: 18 };
+  const side = inkSide(820, 460, 77);
   const set: Record<string, HTMLCanvasElement> = {
+    side, 'side-up': upright(side), evening: eveningWash(560, 220, 21), wet: wetness(320, 160, 33),
     go: stroke({ w: 520, h: 130, color: '#b02f1f', seed: 6, dry: 0.3, taper: 0.22 }), ink: stroke({ w: 520, h: 120, color: INK, seed: 9, dry: 0.4, taper: 0.2 }),
     line: stroke({ w: 460, h: 22, color: RED, seed: 15, dry: 0.75, taper: 0.7, bend: 0.4 }), mark: stroke({ w: 420, h: 70, color: '#f3c34f', seed: 19, dry: 0.5, taper: 0.1, alpha: 0.75 }),
     nerve: stroke({ w: 520, h: 56, color: '#59c4cf', seed: 27, dry: 0.42, taper: 0.45 }), you: stroke({ w: 640, h: 36, color: '#f8ecd0', seed: 31, dry: 0.3, taper: 0.35 }), them: stroke({ w: 640, h: 36, color: '#ee5a3e', seed: 34, dry: 0.3, taper: 0.35 }),

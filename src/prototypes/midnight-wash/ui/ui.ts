@@ -6,7 +6,13 @@ import { Hud } from './hud';
 import { h } from '../../../lib/dom';
 import { title } from './lettering';
 import { Row } from './row';
-import { type Desk, dawnPage, endPage, garagePage, parkingPage, pausePage, rewardPage, settingsPage, titlePage } from './screens';
+import type { Desk } from './pages/common';
+import { dawnPage, endPage } from './pages/end';
+import { garagePage } from './pages/garage';
+import { pausePage, settingsPage } from './pages/pause';
+import { rewardPage } from './pages/reward';
+import { parkingPage } from './pages/shop';
+import { titlePage } from './pages/title';
 
 export interface Hands { input?: Input; sound?: Sound; signal?: AbortSignal; /** Settings changed. */ apply?: () => void; /** The car or its colour changed. */ look?: () => void }
 
@@ -70,7 +76,7 @@ export class Ui {
   /** With keys or a pad the main button has the focus; otherwise the page does, and nothing's ringed until you press something. */
   private focus(p: HTMLElement): void { p.tabIndex = -1; (this.byKeys ? p.querySelector<HTMLElement>('[data-first]') ?? p.querySelector<HTMLElement>('button') ?? p : p).focus({ preventScroll: true }); }
   /** A page on top of whatever's there. */
-  private cover(p: HTMLElement): void { const under = this.over; this.overs.push({ page: p, back: document.activeElement }); if (under) { under.inert = true; under.classList.add('is-under'); } else if (this.page) this.page.inert = true; this.root.insertBefore(p, this.wipe); this.focus(p); }
+  private cover(p: HTMLElement): void { const under = this.over; this.overs.push({ page: p, back: document.activeElement }); const below = under ?? this.page; if (below) { below.inert = true; below.classList.add('is-under'); } this.root.insertBefore(p, this.wipe); this.focus(p); }
   /** Takes the top one off and goes back to where you were on the one below. */
   private uncover(focus = true): void { const o = this.overs.pop(); if (!o) return; o.page.remove(); const under = this.over ?? this.page; if (under) { under.inert = false; under.classList.remove('is-under'); } if (focus) (o.back as HTMLElement | null)?.focus?.({ preventScroll: true }); }
   private clear(): void { while (this.overs.length) this.uncover(false); }
