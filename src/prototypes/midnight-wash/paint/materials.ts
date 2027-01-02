@@ -373,10 +373,11 @@ ${NOISE}${LIGHT}${OUT}
 uniform sampler2D uArt; uniform vec4 uArtAt[5]; uniform vec2 uArtMore; in vec3 vArt, vArtN;
 /** What's painted here: its light and how thickly. */
 vec4 livery(inout int part) {
-  vec3 p = vArt, n = normalize(vArtN + vec3(0.0, 1e-5, 0.0)), m = abs(n); vec2 gx, gy, q; vec3 dx = dFdx(p), dy = dFdy(p);
+  float seen = dot(vNL, vVL) < 0.0 ? -1.0 : 1.0; vec3 p = vArt, n = normalize(vArtN + vec3(0.0, 1e-5, 0.0)) * seen, m = abs(n); vec2 gx, gy, q; vec3 dx = dFdx(p), dy = dFdy(p);
   int r = n.y > max(m.x, m.z) * 0.9 ? 2 : m.x > m.z ? (p.x < 0.0 ? 0 : 1) : n.z > 0.0 ? 3 : 4;
   // The black plastic at the back, its lip and bumper, is painted too where a design reaches it: it's what you see from behind. Not holes, not seals.
   bool back = part == 3 && p.z > uArtMore.x && vTint.r > 0.02 && p.y > 0.28 && (r == 2 || r == 3); if (part != 0 && !back) return vec4(0.0);
+  if (seen < 0.0 && (r < 2 || (r > 2 && (r == 3) != (p.z > 0.0)))) return vec4(0.0); // the inside of the far door, through a window
   if (r == 2) { q = p.zx; gx = dx.zx; gy = dy.zx; } else if (r < 2) { float s = r == 0 ? 1.0 : -1.0; q = vec2(p.z * s, -p.y); gx = vec2(dx.z * s, -dx.y); gy = vec2(dy.z * s, -dy.y); } else { float s = r == 3 ? 1.0 : -1.0; q = vec2(p.x * s, -p.y); gx = vec2(dx.x * s, -dx.y); gy = vec2(dy.x * s, -dy.y); }
   vec4 at = uArtAt[r], c = textureGrad(uArt, q * at.xy + at.zw, gx * at.xy, gy * at.xy); if (c.a < 0.004) return vec4(0.0);
   c.rgb /= c.a; if (back && c.a > 0.5) part = 0; return vec4(pw(c.r, 2.2), pw(c.g, 2.2), pw(c.b, 2.2), c.a);
