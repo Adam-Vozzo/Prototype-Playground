@@ -5,7 +5,7 @@ from parts import *
 from box import *
 
 AF, AR, R = -1.21, 1.13, .312
-STANCE, TAIL = (.80, .46), (.470, 1.42)
+STANCE, TAIL = (.80, .46), (.448, 1.42)
 
 def build():
     W = curve((-2.08, .600), (-1.75, .715), (-1.21, .775), (-.55, .758), (.3, .765), (1.13, .792), (1.6, .752), (2.08, .630))
@@ -34,8 +34,8 @@ def build():
     ns = (0, 0, 1); zl = lambda x, y: 2.06 - .17 * (x / .72) ** 2.2 - tail(y)
     s = s.retag({'cup': 'gap'}); parts = [s, *extra, floor(plan, .19, (AF, AR), .35)]
     for x, y in L_:
-        yaw = lambda q: q.turn('y', .22)
-        parts += [yaw(total(lathe([(-.05, .070), (.022, .070), (.032, .064), (.026, .056), (.010, .054)], 24, 'chrome', 'z'), lathe([(.010, .054), (.020, .044), (.026, .030)], 20, 'red', 'z'), lathe([(.026, .030), (.027, .022)], 18, 'reddark', 'z'), lathe([(.027, .022), (.030, .0)], 14, 'red', 'z'))).move((x, y, zl(x, y)))]
+        yaw = lambda q, a=.44 if x > .45 else .20: q.turn('y', a)     # each looks the way the tail curves there
+        parts += [yaw(total(lathe([(-.05, .070), (.022, .070), (.032, .064), (.026, .056), (.010, .054)], 24, 'chrome', 'z'), lathe([(.010, .054), (.020, .044), (.026, .030)], 20, 'red', 'z'), lathe([(.026, .030), (.027, .022)], 18, 'reddark', 'z'), lathe([(.027, .022), (.030, .0)], 14, 'red', 'z'))).move((x, y, zl(x, y) - (.016 if x > .45 else .006)))]
     # ── bumpers: two small chrome moustaches in front, two behind, and nothing in the middle
     bar = [(-.03, .0), (.022, .002), (.034, .016), (.034, .040), (.022, .054), (-.03, .056)]
     parts += [sweep(plan, [.62, .8, 1, 1.25, 1.5, 1.75, 2, plan.tz(-1.72)], bar, 'chrome', y=.300), sweep(plan, [plan.tz(1.66), 3, 3.25, 3.5, 3.75, 4, 4.2, 4.40], bar, 'chrome', y=.395)]

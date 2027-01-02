@@ -63,5 +63,5 @@ def build():
     one = total(plate((0, .455, 2.244), '湾岸 33', '19-91', kana='よ'), plate((0, .330, -2.262), '湾岸 33', '19-91', n=(0, .12, -1), kana='よ', w=.29, h=.145), driver(.235, .10, y=.075, wheel_z=-.50, wheel_y=.36), pipe(-.50, .290, 2.24, .060, .30), pipe(-.64, .290, 2.24, .060, .30),
                 wiper((.02, .672, -.86), (.10, .880, -.56)))
     slow, fast = wheel(R, .232, .280, 'five', lip=.020, spokes='rim2', face='rim2')
-    info = dict(axles=[AF, AR], track=[.795, .800], tyre=R, wide=[1, 1.06], size=[1.90, 1.10, 4.50], tail=[.812, .680, 2.22], head=[.700, .484, -2.02], exhaust=[[-.50, .290, 2.26], [-.64, .290, 2.26]])
+    info = dict(axles=[AF, AR], track=[.782, .758], tyre=R, wide=[1, 1.06], size=[1.90, 1.10, 4.50], tail=[.812, .680, 2.22], head=[.700, .484, -2.02], exhaust=[[-.50, .290, 2.26], [-.64, .290, 2.26]])
     return dict(info=info, groups=dict(body=(sym, True), one=(one, False), glass=(g, True), wheel=(slow, False), fast=(fast, False)))

@@ -2,7 +2,9 @@
 // a second, measures how far (in pixels of an 820 by 577 window) the live end of each trail is from the middle of the lamp it belongs to, as drawn in the same frame.
 //   node scripts/midnight-wash/test-lamps.mjs [car or rival…] [--all]      about a minute. Fails over LIMIT px. --all: the worst of each pose too
 // The middle of a lamp is measured here from the mesh, without asking the game: the outermost run of faces marked as tail lamp; of a bar right across the tail, its last 12 cm.
+import { readdirSync } from 'node:fs';
 import { withPage } from './browser.mjs';
+const BOX = readdirSync(new URL('../../src/prototypes/midnight-wash/cars/box/', import.meta.url)).filter((f) => f.endsWith('.bin')).map((f) => f.slice(0, -4)); // the mystery cars
 const LIMIT = 2, args = process.argv.slice(2), all = args.includes('--all'), only = args.filter((a) => a !== '--all');
 const YOURS = ['hachi', 'kitsune', 'suisei', 'raijin', 'hako', 'shiro', 'oukan', 'kaku', ...BOX], THEIRS = ['morita', 'rin', 'amamiya', 'tetsu', 'aoi', 'kuroda', 'ogawa', 'shirakawa'];
 /** Seconds of driving each, body left, and what the hands do. */
