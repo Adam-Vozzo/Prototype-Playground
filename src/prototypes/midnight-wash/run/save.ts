@@ -1,4 +1,6 @@
 import type { Rgb } from '../core/types';
+import { type Part, PARTS } from './parts';
+import { levels, type Ups } from './upgrades';
 
 const KEY = 'midnight-wash', VERSION = 1;
 
@@ -7,14 +9,14 @@ export interface MetRival { met: number; beaten: number; lost: number }
 /** A finished night, for the book. */
 export interface NightLog { seed: number; km: number; legs: number; minutes: number; dawn: boolean; car: string; beaten: string[]; near: number; how: 'dawn' | 'wrecked' | 'boss'; by?: string }
 export interface Save {
-  v: number; nights: number; /** Put on by the tow truck driver, one a wreck. */ welds: number; dawns: number; delivered: number; km: number; nearBest: number;
+  v: number; nights: number; /** Earned every night, spent in the garage, and what on (run/upgrades.ts). */ points: number; ups: Ups; dawns: number; delivered: number; km: number; nearBest: number;
   car: string; paint: Record<string, number>; glove: string;
   cars: string[]; found: string[]; met: Record<string, MetRival>; best: NightLog[]; taught: string[];
   set: Settings;
 }
 
 const fresh = (): Save => ({
-  v: VERSION, nights: 0, welds: 0, dawns: 0, delivered: 0, km: 0, nearBest: 0, car: 'hachi', paint: {}, glove: '', cars: ['hachi'], found: [], met: {}, best: [], taught: [],
+  v: VERSION, nights: 0, points: 0, ups: {}, dawns: 0, delivered: 0, km: 0, nearBest: 0, car: 'hachi', paint: {}, glove: '', cars: ['hachi'], found: [], met: {}, best: [], taught: [],
   set: { music: 0.7, sound: 0.8, shake: true, units: 'kmh', steer: 1, auto: false },
 });
 
@@ -25,7 +27,7 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 /** Whatever is in storage, made safe: missing, old, half-written or edited by hand. */
 export function tidy(raw: unknown): Save {
   const a = fresh(), r = obj(raw), set = obj(r.set);
-  a.nights = num(r.nights, 0); a.welds = Math.floor(num(r.welds, 0, 0, 4)); a.dawns = num(r.dawns, 0); a.delivered = num(r.delivered, 0); a.km = num(r.km, 0); a.nearBest = num(r.nearBest, 0);
+  a.nights = num(r.nights, 0); a.dawns = num(r.dawns, 0); a.delivered = num(r.delivered, 0); a.km = num(r.km, 0); a.nearBest = num(r.nearBest, 0);
   a.cars = [...new Set(['hachi', ...strings(r.cars)])].filter((c) => CARS.some((x) => x.id === c));
   a.car = typeof r.car === 'string' && a.cars.includes(r.car) ? r.car : 'hachi';
   a.glove = typeof r.glove === 'string' ? r.glove : '';
@@ -36,6 +38,9 @@ export function tidy(raw: unknown): Save {
     seed: num(b.seed, 1), km: num(b.km, 0), legs: num(b.legs, 1, 0, 13), minutes: num(b.minutes, 0), dawn: b.dawn === true, car: typeof b.car === 'string' ? b.car : 'hachi',
     beaten: strings(b.beaten), near: num(b.near, 0), how: b.how === 'dawn' || b.how === 'boss' ? b.how : 'wrecked', ...(typeof b.by === 'string' && { by: b.by }),
   }));
+  // From before there were points: what you'd been given stays, and the nights you drove are paid for.
+  if (r.ups !== undefined) { a.points = Math.floor(num(r.points, 0)); a.ups = levels(r.ups); }
+  else if (a.nights) { const lost = (id: string): boolean => (a.met[id]?.lost ?? 0) > 0; a.points = Math.min(400, a.nights * 20 + a.dawns * 60); a.ups = levels({ body: r.welds, part: a.found.length ? 1 + Number(lost('yagi')) + Number(lost('shirakawa')) : 0 }); }
   a.set = { music: num(set.music, 0.7, 0, 1), sound: num(set.sound, 0.8, 0, 1), shake: set.shake !== false, units: set.units === 'mph' ? 'mph' : 'kmh', steer: num(set.steer, 1, 0.6, 1.6), auto: set.auto === true };
   return a;
 }
@@ -74,8 +79,12 @@ export const CARS: GarageCar[] = [
 ];
 /** Paints are written as you'd mix them on screen; the painter wants light. */
 export const asLight = (c: Rgb): Rgb => c.map((v) => Math.pow(v, 2.2)) as Rgb;
-/** The best grade of part you can start a night with. Being sent home by Yagi, or by Shirakawa, makes room for a better one. */
-export const gloveGrade = (s: Save): number => 1 + ['yagi', 'shirakawa'].filter((id) => (s.met[id]?.lost ?? 0) > 0).length;
+/** One of each grade that's always in the box, so a level in the garage is never a level for nothing. */
+const BOX = ['dice', 'whistle', 'soft'];
+/** The parts you can start a night with: the ones you've had before, up to the grade you've bought. Best first. */
+export const starters = (s: Save): Part[] => PARTS.filter((p) => p.tier <= gloveGrade(s) && (s.found.includes(p.id) || BOX.includes(p.id))).sort((a, b) => b.tier - a.tier);
+/** The best grade of part you can start a night with: none, until you've bought it. */
+export const gloveGrade = (s: Save): number => s.ups.part ?? 0;
 export const carById = (id: string): GarageCar => CARS.find((c) => c.id === id) ?? CARS[0]!;
 /** How each car differs, on the same scale as a part. */
 export const CAR_STATS: Record<string, { stats?: Record<string, number>; mods?: Record<string, number> }> = {

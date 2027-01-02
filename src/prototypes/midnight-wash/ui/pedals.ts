@@ -140,6 +140,12 @@ function print(w: number, hgt: number): HTMLCanvasElement {
   for (let k = 1; k < 7; k++) { const a = k * (w / 2 - 4) / 6.3, b = a * 1.34, gap = r.range(-60, 200); s.line(Array.from({ length: 38 }, (_, i) => { const t = ((gap + 24 + i * 8.4) * Math.PI) / 180; return [c + Math.cos(t) * a, m + Math.sin(t) * b + (Math.sin(t) < 0 ? 0 : a * 0.12)]; }), 1.9, [255, 249, 230], 0.95, 0.9); }
   return s.node;
 }
+/** The handbrake: a rubber grip on a steel stalk, with the button on the end. */
+function lever(w: number, hgt: number): HTMLCanvasElement {
+  const c = w / 2;
+  return new Sheet(w, hgt, 131).wash(box(c, hgt * 0.7, 5, hgt * 0.34, 3), STEEL, { rag: 0.7, rim: 0.5 }).wash(box(c, hgt * 0.45, 10, hgt * 0.33, 8), (x, y) => mix([70, 62, 104], [34, 30, 58], smooth(c - 8, c + 9, x + y * 0.05)), { rag: 0.9, rim: 0.45, mottle: 0.25, bloom: 0.6 }).wash(box(c, 8, 6.5, 6, 4), HOT, { rag: 0.5, mottle: 0.2 })
+    .line(corners(c - 10, hgt * 0.12, c + 10, hgt * 0.78, 8), 1.7).line(corners(c - 6.5, 2.5, c + 6.5, hgt * 0.14, 4), 1.4).line([[c - 7, hgt * 0.4], [c + 7, hgt * 0.38]], 1.1, INKY, 0.6).line([[c - 7, hgt * 0.53], [c + 7, hgt * 0.51]], 1.1, INKY, 0.6).line([[c - 5, hgt * 0.2], [c - 5.5, hgt * 0.34]], 2, CREAM, 0.6).node;
+}
 function puff(d: number, seed: number): HTMLCanvasElement { return new Sheet(d, d, seed).wash(disc(d / 2, d / 2, d / 2 - 7), [246, 240, 232], { alpha: (_x, _y, q) => 0.55 * smooth(0, d * 0.34, q), rag: 7, rim: 0, mottle: 0.08, grain: 0.3 }).node; }
 
 /** How high the paint stands: at nothing its edge has gone too. */
@@ -165,7 +171,7 @@ export class Pedals {
     this.painted = true;
     const well = el('mw-ped-well', this.stain = el('mw-ped-level mw-ped-stain', el('mw-ped-paint', paint(66, 144, BLUE, 33, false))), this.fill = el('mw-ped-level', el('mw-ped-paint', paint(66, 144, BLUE, 27, true)), this.dried = el('mw-ped-paint mw-ped-dry', paint(66, 144, BLUE, 29, false)), this.violet = el('mw-ped-paint mw-ped-red', paint(66, 144, WARMING, 27, true)), this.red = el('mw-ped-paint mw-ped-red', paint(66, 144, HOT, 27, true))));
     this.gas = control('mw-ped-gas', 'Gas. Slide up past the top to boost', el('mw-ped-shade', shade(118, 190, 3)), el('mw-ped-glow'), this.gasPlate = el('mw-ped-plate', el('mw-ped-lick', lick(84, 46, BLUE, 15)), el('mw-ped-steel', plate(90, 164, 41)), well, ribs(90, 164, 9, 43)), el('mw-ped-steam', puff(44, 5), puff(52, 8), puff(40, 12)), this.thumb = el('mw-ped-print', print(50, 64)));
-    this.brake = control('mw-ped-brake', 'Brake. Steer hard as well to slide', el('mw-ped-shade', shade(140, 118, 4)), el('mw-ped-glow'), this.brakePlate = el('mw-ped-plate', el('mw-ped-steel', plate(112, 92, 51)), ribs(112, 92, 4, 53)), this.foot = el('mw-ped-print', print(50, 64)));
+    this.brake = control('mw-ped-brake', 'Brake. Slide up past the top for the handbrake, to slide', el('mw-ped-shade', shade(140, 118, 4)), el('mw-ped-lever', el('mw-ped-pull'), lever(44, 84)), el('mw-ped-glow'), this.brakePlate = el('mw-ped-plate', el('mw-ped-steel', plate(112, 92, 51)), ribs(112, 92, 4, 53)), this.foot = el('mw-ped-print', print(50, 64)));
     this.flash = control('mw-ped-flash', 'Flash your lights to race them', el('mw-ped-glow'), lamp(64));
     const [back, front] = mirror(100, 46); this.look = control('mw-ped-look', 'Look back', back, el('mw-ped-glass', this.theirs = el('mw-ped-lamps', h('i'), h('i'))), front);
     this.wheel = h('div', { class: 'mw-ped mw-ped-wheel', role: 'img', 'aria-label': 'Slide your left thumb to steer' }, wheel(160)); this.hand = el('mw-ped mw-ped-print mw-ped-hand', print(50, 64));
@@ -198,7 +204,7 @@ export class Pedals {
     this.write(this.fill, this.level, (v) => { this.fill.style.transform = stand(v); }); this.write(this.stain, this.mark, (v) => { this.stain.style.transform = stand(v); }); this.write(this.dried, this.dry, (v) => { this.dried.style.opacity = v.toFixed(2); });
     // Blue to red by way of violet: straight across it goes through grey.
     this.write(this.red, this.heat, (v) => { this.violet.style.opacity = smooth(0.22, 0.55, v).toFixed(2); this.red.style.opacity = smooth(0.55, 0.9, v).toFixed(2); });
-    flag(this.gas, 'ready', !c.boosting && !c.cooked && c.nerve > 14); flag(this.gas, 'floored', c.boosting); flag(this.gas, 'hot', c.cooked || c.heat > limit * 0.78); flag(this.gas, 'cooked', c.cooked); flag(this.gas, 'dry', T.floor && !c.boosting); flag(this.brake, 'on', T.brake.down);
+    flag(this.gas, 'ready', !c.boosting && !c.cooked && c.nerve > 14); flag(this.gas, 'floored', c.boosting); flag(this.gas, 'hot', c.cooked || c.heat > limit * 0.78); flag(this.gas, 'cooked', c.cooked); flag(this.gas, 'dry', T.floor && !c.boosting); flag(this.brake, 'on', T.brake.down); flag(this.brake, 'pulled', T.hand); flag(this.gas, 'free', sim.rig.free > 0 && !c.cooked);
 
     // The wheel: your thumb has it by the top of the rim, so it goes round under it.
     const st = T.steer, W = this.root.clientWidth, H = this.root.clientHeight, R = this.R, full = clamp((st.x - st.x0) / st.reach, -1, 1); this.turn += ((st.on ? full : 0) - this.turn) * (1 - Math.exp(-dt / (st.on ? 0.018 : 0.09)));
@@ -221,9 +227,9 @@ export class Pedals {
     if (T.gas.down) this.pressed += dt; if (this.pressed > 0.5) learnt('gas'); if (T.steer.on && Math.abs(T.steer.value) > 0.15) this.steered += dt; if (this.steered > 0.5) learnt('wheel');
     if (c.boosting) this.tried += dt; if (this.tried > 0.25) learnt('floor');
     const gas = new_('gas') && !this.input!.autoThrottle, boost = !gas && new_('floor') && c.nerve > 40 && !c.cooked && !T.brake.down && !sim.duel.on, wheel = new_('wheel');
-    // The first tight bend: the brake, with the wheel over.
+    // The first tight bend: the brake, and up past its top.
     if (c.slide > 0.5) this.slid += dt; if (this.slid > 0.6) learnt('slide'); const slide = !gas && !wheel && new_('slide') && sim.leg.spec.place === 'touge' && !sim.duel.on && c.speed > 14 && Math.abs(c.leg.at(c.s + c.speed * 1.2).curv) > 0.013; this.hold = slide ? 2.5 : this.hold - dt;
-    flag(this.foot, 'press', this.hold > 0 && !T.brake.down);
+    flag(this.foot, 'slide', this.hold > 0 && !T.hand);
     flag(this.thumb, 'press', gas && !T.gas.down); flag(this.thumb, 'slide', boost); flag(this.hand, 'off', !wheel || T.steer.on);
     if (wheel && !T.steer.on) this.write(this.hand, this.R + this.root.clientHeight, () => { const R = this.R; this.hand.style.left = `${Math.max(R + 18, this.root.clientWidth * 0.02 + R) - 25}px`; this.hand.style.top = `${this.root.clientHeight - R * 1.42 - 24}px`; });
   }

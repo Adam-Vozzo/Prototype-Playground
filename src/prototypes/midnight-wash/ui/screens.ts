@@ -1,13 +1,14 @@
-import { ArrowLeft, CarFront, Check, ChevronDown, Lock, Moon, Play, Sunrise, Wrench } from 'lucide';
+import { ArrowLeft, CarFront, Check, ChevronDown, ChevronRight, Lock, Moon, Play, Sunrise, Trophy, Undo2, Wrench } from 'lucide';
 import { h } from '../../../lib/dom';
 import { icon } from '../../../lib/icon';
 import type { Game } from '../game';
-import { HABITS, type Part, partById, PARTS, type Tag } from '../run/parts';
+import { HABITS, type Part, partById, type Tag } from '../run/parts';
 import { change, effects } from '../run/change';
-import { clockText, Run, WELD, WELDS, yen } from '../run/run';
+import { clockText, Run, yen } from '../run/run';
 import { rivalById, RIVALS } from '../run/rivals';
-import { carById, CARS, gloveGrade, type Settings as Set_ } from '../run/save';
-import { button, el, library, nightDots, press, rivalSeal, text } from './bits';
+import { carById, CARS, gloveGrade, type Settings as Set_, starters } from '../run/save';
+import { affordable, buy, cost, refund, spentOn, type Upgrade, UPGRADES } from '../run/upgrades';
+import { button, el, flag, library, nightDots, press, rivalSeal, text } from './bits';
 import { nightMap } from './map';
 import { paper, under } from './paper';
 import { carSketch, carSticker, dab } from './sketch';
@@ -31,13 +32,18 @@ function marks(d: Desk, box: HTMLElement): void {
   const look = (e: Event): void => { const at = (s: string): HTMLElement | null => box.querySelector<HTMLElement>(`[data-id]:is(${s})`), key = e.type.startsWith('focus'), on = (key ? at(':focus') : null) ?? at(':active') ?? at(':hover') ?? at(':focus'); d.mark(on?.dataset.off ?? '', on?.dataset.broke ?? ''); };
   for (const t of ['pointerover', 'pointerout', 'pointerdown', 'pointerup', 'pointerleave', 'focusin', 'focusout']) box.addEventListener(t, look);
 }
-/** What losing to somebody was worth. */
-const down = (d: Desk, id: string): number => { const m = d.game.save.met[id]; return m ? Run.down(id, m.beaten + m.lost, m.beaten) : 0; };
+/** How much stronger somebody has got since you first met. */
+const up = (d: Desk, id: string): number => Run.up(id, d.game.save.met[id]?.beaten ?? 0, d.game.save.dawns);
+/** Points, wherever they're written. */
+const points = (n: number | string, word = 'points'): HTMLElement => el('mw-points', icon(Trophy, 18), text('b', '', String(n)), word && text('span', '', word));
+/** An arrow over the foot of a list for as long as there's more of it below. */
+function cue(sheet: HTMLElement): HTMLElement {
+  const list = sheet.querySelector<HTMLElement>('.mw-scroll')!, arrow = el('mw-more', icon(ChevronDown, 20)), look = (): void => flag(arrow, 'off', list.scrollHeight - list.clientHeight - list.scrollTop < 12);
+  arrow.setAttribute('aria-hidden', 'true'); list.after(arrow); list.addEventListener('scroll', look, { passive: true }); requestAnimationFrame(look); return sheet;
+}
 /** So many out of so many, as dabs of ink. `fresh` of them are new. */
 const pips = (n: number, of: number, fresh = 0): HTMLElement => el('mw-pips', ...Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : i < n + fresh ? 'on new' : '' })));
 const named = (e: HTMLElement, name: string): HTMLElement => { e.setAttribute('role', 'img'); e.setAttribute('aria-label', name); return e; };
-/** What the tow truck driver has welded on so far. */
-const welds = (n: number): HTMLElement => el('mw-line', icon(Wrench, 18), pips(n, WELDS), text('span', '', `${Math.round(n * WELD * 100)}% less damage, from past wrecks`));
 /** The car as it is right now, dents and all. */
 const asItIs = (d: Desk, width: number, body?: number): HTMLElement => {
   const { run, sim, save } = d.game, c = h('canvas'), max = sim.car.stats.bodyMax, b = body ?? sim.car.body;
@@ -48,9 +54,11 @@ const asItIs = (d: Desk, width: number, body?: number): HTMLElement => {
 
 export function titlePage(d: Desk, art: HTMLCanvasElement): HTMLElement {
   const at = d.game.kept && Run.unpack(d.game.kept)?.leg, s = d.game.save, word = h('h1', { 'aria-label': 'Midnight Wash' }); art.className = 'mw-lettering'; word.append(art);
+  const ready = affordable(s), garage = button('Garage', () => { d.click('page'); tab = ready || tab === 'ups' ? 'ups' : tab; d.garage(); }, { kind: 'slip', icon: CarFront, class: `mw-to-garage${ready ? ' is-ready' : ''}` });
+  if (s.points > 0) garage.append(el('mw-badge', text('b', '', String(s.points)), text('span', '', ready ? 'points to spend' : 'points')));
   return el('mw-page mw-title', word, h('span', { class: 'mw-tategaki', lang: 'ja', 'aria-hidden': 'true' }, '夜を洗う'),
-    el('mw-title-do', at && nightDots(at.id), at ? button('Carry on', () => { d.click('pick'); d.carryOn(); }, { kind: 'go', auto: true, class: 'mw-start' }) : button('Start the night', () => { d.click('pick'); d.begin(); }, { kind: 'go', auto: true, class: 'mw-start' }),
-      el('mw-row', at && start(d, 'New night', { kind: 'bare' }), s.nights > 0 && button('Garage', () => { d.click('page'); d.garage(); }, { kind: 'bare' }), settings(d), library())));
+    el('mw-title-do', at && nightDots(at.id), at ? button('Carry on', () => { d.click('pick'); d.carryOn(); }, { kind: 'go', auto: true, class: 'mw-start' }) : button('Start the night', () => { d.click('pick'); d.begin(); }, { kind: 'go', auto: true, class: 'mw-start' }), garage,
+      el('mw-row', at && start(d, 'New night', { kind: 'bare' }), settings(d), library())));
 }
 
 // ───────── settings and pause ─────────
@@ -93,7 +101,7 @@ function habitLine(t: Tag, n: number): HTMLElement {
   const H = HABITS[t], all = Math.min(3, n), line = el(`mw-habitline${all === 3 ? ' is-on' : ''}`, pips(all, 3), text('span', '', all === 3 ? effects(H) : `One more part: ${effects(H)}`)); line.setAttribute('aria-label', `${H.word} set, ${all} of 3: ${effects(H)}`); return line;
 }
 export function pausePage(d: Desk, resume: () => void): HTMLElement {
-  const quit = button('Give up', () => { if (!sure(quit, 'End this night?')) { d.click('deny'); return; } d.click('back'); d.game.tonight(null); d.home(); }, { kind: 'bare' });
+  const won = d.game.run.points().reduce((t, x) => t + x.n, 0), quit = button('Give up', () => { if (!sure(quit, won ? `End it with ${won} points?` : 'End this night?')) { d.click('deny'); return; } d.click('back'); d.game.quit(); d.home(); }, { kind: 'bare' });
   const stop = d.game.kept && button('Save and quit', () => { d.click('back'); d.home(); }, { kind: 'bare' });
   const sheet = el('mw-sheet mw-wide', el('mw-head-row', text('h2', '', 'Paused'), asItIs(d, 92), text('b', 'mw-purse', `¥${yen(d.game.run.cash)}`)), build(d), el('mw-foot', button('Drive on', resume, { kind: 'go', icon: Play, auto: true }), settings(d), stop, quit));
   paper(sheet); return el('mw-page mw-over mw-pausing', sheet);
@@ -150,35 +158,50 @@ export function parkingPage(d: Desk): HTMLElement {
 
 // ───────── garage ─────────
 
-type Tab = 'car' | 'people' | 'nights';
-let tab: Tab = 'car';
-export function garagePage(d: Desk): HTMLElement {
-  const { game } = d, s = game.save, sheet = el('mw-sheet mw-dock mw-garage-sheet'), aside = el('mw-aside'), names: Record<Tab, string> = { car: 'Car', people: 'Rivals', nights: 'Nights' }; paper(sheet);
-  let who = RIVALS.find((r) => (s.met[r.id]?.beaten ?? 0) > 0)?.id || '', peek = s.car;
+type Tab = 'ups' | 'car' | 'people' | 'nights';
+let tab: Tab = 'ups';
+export function garagePage(d: Desk, at?: Tab): HTMLElement {
+  if (at) tab = at;
+  const { game } = d, s = game.save, sheet = el('mw-sheet mw-dock mw-garage-sheet'), aside = el('mw-aside'), names: Record<Tab, string> = { ups: 'Upgrades', car: 'Car', people: 'Rivals', nights: 'Nights' }; paper(sheet);
+  let who = RIVALS.find((r) => (s.met[r.id]?.beaten ?? 0) > 0)?.id || '', peek = s.car, told = '';
   const draw = (focus = ''): void => {
     const tabs = el('mw-tabs', ...(Object.keys(names) as Tab[]).map((t) => h('button', { type: 'button', role: 'tab', id: `mw-tab-${t}`, 'aria-selected': String(t === tab), class: 'mw-tab', onclick: () => { tab = t; d.click('page'); draw(`#mw-tab-${t}`); } }, names[t]))); tabs.setAttribute('role', 'tablist');
-    sheet.replaceChildren(under(sheet), tabs, el('mw-scroll', tab === 'car' ? carTab() : tab === 'people' ? peopleTab() : nightsTab()), el('mw-foot', start(d, 'Start the night', { kind: 'go', auto: !focus }), button('Back', () => { d.click('back'); d.home(); }, { kind: 'bare', icon: ArrowLeft })));
+    const top = focus.startsWith('[data-u') ? sheet.querySelector('.mw-scroll')?.scrollTop ?? 0 : 0; flag(sheet, 'is-ups', tab === 'ups');
+    sheet.replaceChildren(under(sheet), tabs, tab === 'ups' ? upsHead() : '', el('mw-scroll', tab === 'ups' ? upsTab() : tab === 'car' ? carTab() : tab === 'people' ? peopleTab() : nightsTab()), el('mw-foot', start(d, 'Start the night', { kind: 'go', auto: !focus }), button('Back', () => { d.click('back'); d.home(); }, { kind: 'bare', icon: ArrowLeft })));
+    sheet.querySelector('.mw-scroll')!.scrollTop = top; cue(sheet);
     const side = tab === 'people' && who && beside() ? leaf(who) : null; if (side) paper(side); aside.replaceChildren(...(side ? [side] : []));
     if (focus) sheet.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
   };
   const carTab = (): HTMLElement => {
     const g = carById(peek), mine = s.cars.includes(peek), paint = s.paint[peek] ?? 0;
-    const pool = PARTS.filter((p) => p.tier <= gloveGrade(s) && s.found.includes(p.id)).sort((a, b) => b.tier - a.tier);
-    const glove = h('select', { class: 'mw-select', id: 'mw-glove' }, h('option', { value: '' }, 'None'), ...pool.map((p) => h('option', { value: p.id, selected: s.glove === p.id }, p.name)));
-    const show = (had: Part | null = null): Node[] => {
-      const p = partById(s.glove) ?? null; if (!had) return p ? [partSketch(p.id, 44), changes(change(new Run(1, { car: peek }), p))] : [];
-      const c = change(new Run(1, { car: peek, glove: had.id }), p, had); return [turns(c, 62), changes(c)];
-    }, does = el('mw-glove-in', ...show()); does.setAttribute('role', 'status');
-    glove.addEventListener('change', () => { const had = partById(s.glove) ?? null; s.glove = glove.value; does.replaceChildren(...show(had)); game.keep(); d.click('pick'); });
+    const grade_ = gloveGrade(s), p = grade_ ? partById(s.glove) ?? null : null;
+    // One row that says what's on the seat; it opens a page with everything you could take instead.
+    const pick = h('button', { type: 'button', class: 'mw-pick', id: 'mw-pick', onclick: () => { d.click('page'); if (grade_) { sheet.querySelector<HTMLElement>('#mw-pick')?.focus({ preventScroll: true }); d.open(startPartPage(d, peek, () => draw('#mw-pick'))); } else { tab = 'ups'; draw('[data-u=part]'); } } },
+      p ? partSketch(p.id, 56) : h('i', { class: 'mw-pick-none' }, icon(grade_ ? Wrench : Lock, 20)), el('mw-pick-text', text('span', '', 'Starting part'), text('b', '', p ? p.name : grade_ ? 'Choose one' : 'Buy this in Upgrades'), p && grade(p)), icon(ChevronRight, 20));
     return el('mw-cartab', el('mw-carpick', ...CARS.map((c) => {
       const has = s.cars.includes(c.id), art = carSketch(c.id, has ? c.paints[s.paint[c.id] ?? 0]!.rgb : [0.72, 0.68, 0.58], 92, has ? 'all' : 'pencil');
       return h('button', { type: 'button', class: `mw-carbtn${has ? '' : ' is-locked'}`, 'data-car': c.id, 'aria-pressed': String(peek === c.id), 'aria-label': `${c.name}${has ? '' : ', locked'}`, onclick: () => { peek = c.id; if (has) { s.car = c.id; game.keep(); d.look(); } d.click('page'); draw(`[data-car=${c.id}]`); } }, art, el('mw-carbtn-n', has ? null : icon(Lock, 13), text('span', '', c.name)));
-    })), el('mw-carname', text('h2', '', g.name), mine && s.welds > 0 && welds(s.welds)), text('p', 'mw-trait', g.trait),
+    })), el('mw-carname', text('h2', '', g.name)), text('p', 'mw-trait', g.trait),
       mine ? el('mw-dabs-row', ...g.paints.map((p, i) => h('button', { type: 'button', class: 'mw-dab', 'data-p': i, 'aria-pressed': String(i === paint), onclick: () => { s.paint[peek] = i; game.keep(); d.look(); d.click('pick'); draw(`[data-p="${i}"]`); } }, dab(p.rgb, 36, i * 7 + 3), text('span', '', p.name))))
         : el('mw-line mw-deed', icon(Lock, 18), text('b', '', g.deed), progress(g.id)),
-      pool.length > 0 && el('mw-glove', h('label', { for: 'mw-glove' }, 'Starting part'), el('mw-selectbox', glove, icon(ChevronDown, 18)), does));
+      mine && pick);
   };
   const progress = (id: string): HTMLElement | null => id === 'hako' ? named(pips(Math.min(3, s.delivered), 3), `${Math.min(3, s.delivered)} of 3`) : id === 'kitsune' ? el('mw-seals', ...['rin', 'ran'].map((x) => { const e = rivalSeal(rivalById(x), 30); if (!s.met[x]?.beaten) e.classList.add('is-met'); return e; })) : null;
+  /** What you've got to spend, and the way back: nothing bought here is for ever. */
+  const upsHead = (): HTMLElement => {
+    const all = spentOn(s.ups), back = all > 0 && button('Refund all', () => { if (!sure(back as HTMLElement, 'Take it all back?')) { d.click('deny'); return; } refund(s); game.keep(); d.click('buy'); told = `You got ${all} points back`; draw('[data-u=body]'); }, { kind: 'bare', icon: Undo2 });
+    return el('mw-ups-head', points(s.points, 'points to spend'), h('p', { class: 'mw-said', role: 'status' }, told || (s.nights ? '' : 'Every night you drive earns points')), back);
+  };
+  const upsTab = (): HTMLElement => el('mw-ups', ...UPGRADES.map(upCard));
+  const upCard = (u: Upgrade): HTMLElement => {
+    const has = s.ups[u.id] ?? 0, c = cost(u, has), short = c !== null && c > s.points, does = Array.isArray(u.does) ? u.does[Math.min(has, u.levels - 1)]! : u.does;
+    return h('button', { type: 'button', class: `mw-up${c === null ? ' is-full' : short ? ' is-short' : ''}`, 'data-u': u.id, 'aria-disabled': String(c === null || short), 'aria-label': `${u.name}. ${does}. Level ${has} of ${u.levels}. ${c === null ? 'Fully upgraded' : `${c} points`}`, onclick: () => {
+      if (c === null) { d.click('deny'); told = `${u.name} is fully upgraded`; draw(`[data-u=${u.id}]`); return; }
+      if (!buy(s, u.id)) { d.click('deny'); told = `You need ${c - s.points} more points`; draw(`[data-u=${u.id}]`); return; }
+      game.keep(); d.click('buy'); told = `${u.name}, level ${has + 1}`; draw(`[data-u=${u.id}]`); sheet.querySelector(`[data-u=${u.id}]`)?.classList.add('bought');
+      if (u.id === 'part') d.open(startPartPage(d, s.car, () => draw('[data-u=part]')));
+    } }, partSketch(u.art, 50), el('mw-up-text', text('b', '', u.name), text('span', '', does)), pips(has, u.levels), (c === null ? el('mw-up-max', icon(Check, 16), text('span', '', 'Max')) : el('mw-price', icon(Trophy, 14), text('span', '', String(c)))));
+  };
   const peopleTab = (): HTMLElement => {
     const list = [...RIVALS].sort((a, b) => (a.boss ?? 0) - (b.boss ?? 0));
     return el('mw-people', el('mw-faces', ...list.map((r) => {
@@ -189,19 +212,33 @@ export function garagePage(d: Desk): HTMLElement {
   /** Room for their page next to the book, instead of under the faces. */
   const beside = (): boolean => innerWidth > 800 && innerWidth > innerHeight;
   const leaf = (id: string): HTMLElement => {
-    const r = rivalById(id), m = s.met[id]!, ahead = down(d, id);
-    return el('mw-leaf', carSketch(r.car, r.paint, 190, m.beaten > 0 ? 'all' : 'pencil'), el('mw-leaf-name', rivalSeal(r, 34), text('h3', '', r.name)), r.boss && text('p', '', 'Boss'), text('p', '', `You won ${m.beaten}, lost ${m.lost}`), ahead > 0 && text('p', 'mw-good', `Now ${ahead}% weaker`));
+    const r = rivalById(id), m = s.met[id]!, more = up(d, id);
+    return el('mw-leaf', carSketch(r.car, r.paint, 190, m.beaten > 0 ? 'all' : 'pencil'), el('mw-leaf-name', rivalSeal(r, 34), text('h3', '', r.name)), r.boss && text('p', '', 'Boss'), text('p', '', `You won ${m.beaten}, lost ${m.lost}`), more > 0 && text('p', 'mw-bad', `${more}% stronger now`));
   };
   const nightsTab = (): HTMLElement => s.best.length ? h('ol', { class: 'mw-bestlist' }, ...s.best.map((b) => h('li', {}, named(el('mw-best-n', b.dawn ? icon(Sunrise, 26) : b.how === 'boss' && b.by ? rivalSeal(rivalById(b.by), 32) : icon(Wrench, 22)), b.dawn ? 'Sunrise' : b.how === 'boss' ? `Lost to ${rivalById(b.by ?? '').name}` : 'Wrecked'), el('mw-best-t', text('b', '', `${b.km} km`), text('span', '', b.dawn ? 'Drove till sunrise' : `${b.how === 'boss' ? 'Lost to a boss' : 'Wrecked'} at ${clockText(b.minutes)}`)))))
     : el('mw-empty', icon(Moon, 24), text('p', '', 'No nights yet'));
   draw(); return el('mw-page mw-garage', sheet, aside);
 }
 
+/** Everything you could start a night with, side by side, with what each does to the car. Tapping one takes it. */
+function startPartPage(d: Desk, car: string, done: () => void): HTMLElement {
+  const s = d.game.save, pool = starters(s), ups = { ...s.ups }, sheet = el('mw-sheet mw-chooser'); paper(sheet);
+  const take = (id: string): void => { s.glove = id; d.game.keep(); d.click('pick'); d.close(); done(); };
+  const card = (p: Part, i: number): HTMLElement => {
+    const c = change(new Run(1, { car, ups }), p), on = s.glove === p.id;
+    return h('button', { type: 'button', class: 'mw-choice', 'aria-pressed': String(on), 'aria-label': `${p.name}, ${p.tier} ${p.tier > 1 ? 'stars' : 'star'}. ${spoken(c)}`, ...((on || (!s.glove && i === 0)) && { 'data-first': true }), onclick: () => take(p.id) },
+      partSketch(p.id, 62), el('mw-choice-head', text('b', '', p.name), grade(p)), on && el('mw-choice-on', icon(Check, 16)), changes(c));
+  };
+  sheet.append(text('h2', '', 'Choose your starting part'), el('mw-scroll', el('mw-choices', ...pool.map(card))),
+    el('mw-foot', button('Back', () => { d.click('back'); d.close(); }, { kind: 'slip', icon: ArrowLeft }), s.glove && button('Start without one', () => take(''), { kind: 'bare' }), text('p', 'mw-quiet mw-chooser-note', 'Parts you fit on a night turn up here')));
+  return el('mw-page mw-over mw-choosing', cue(sheet));
+}
+
 // ───────── endings ─────────
 
-/** The sun comes up. Nothing to read; it goes on when you do, or by itself once you've had a good look. */
+/** The sun comes up, and it says so: you won. It goes on when you do, or by itself once you've had a good look. */
 export function dawnPage(d: Desk, next: () => void): HTMLElement {
-  const box = el('mw-page mw-dawn', text('h2', 'mw-live', 'Sunrise')); let went = false;
+  const box = el('mw-page mw-dawn', el('mw-dawn-say', text('h2', '', 'You made it!'), text('p', '', 'You drove all night and reached the sunrise.'))); let went = false;
   const on = (): void => { if (went || (!box.isConnected && timer)) return; went = true; clearTimeout(timer); next(); };
   const timer = d.still ? 0 : window.setTimeout(on, 14000); box.append(button('Continue', on, { kind: 'bare', auto: true, class: 'mw-dawn-on' })); return box;
 }
@@ -209,16 +246,16 @@ export function dawnPage(d: Desk, next: () => void): HTMLElement {
 export function endPage(d: Desk): HTMLElement {
   const { run, news } = d.game, e = run.ended ?? { how: 'wrecked' as const, at: '0' }, dawn = e.how === 'dawn', names = run.beaten.map((id) => rivalById(id));
   const flat = innerHeight <= 480 && innerWidth >= 600, wide = innerWidth > 760 || flat, mw = wide ? Math.min(600, innerWidth * 0.48) : Math.min(420, innerWidth - 84), mh = wide ? Math.min(340, innerHeight - (flat ? 142 : 190)) : Math.min(240, innerHeight * 0.28);
-  const map = named(nightMap(run.trail, mw, mh, run.ended, run.seed), `A map of the ${run.trail.length} roads you drove`), sum = (v: string, k: string): HTMLElement => el('mw-sum', text('b', '', v), text('span', '', k));
-  const got = (art: Node, words: string, gain = ''): HTMLElement => el('mw-line mw-gain', art, el('', text('b', '', words), gain && text('span', '', gain))), mins = Math.round(run.clock), hit = e.how === 'wrecked' && e.blow?.what;
+  const map = named(nightMap(run.trail, mw, mh, run.ended, run.seed), `A map of the ${run.trail.length} roads you drove`), hit = e.how === 'wrecked' && e.blow?.what;
+  const got = (art: Node, words: string, gain = ''): HTMLElement => el('mw-line mw-gain', art, el('', text('b', '', words), gain && text('span', '', gain)));
+  const won = run.points(), total = won.reduce((t, x) => t + x.n, 0), spend = affordable(d.game.save), why = dawn ? 'You reached sunrise and beat the night' : e.by ? `${e.by.name} beat you` : hit;
+  const garage = button(spend ? 'Spend your points' : 'Garage', () => { d.click('page'); if (spend) tab = 'ups'; d.garage(); }, { kind: spend ? 'go' : 'slip', icon: spend ? undefined : CarFront, auto: spend }), again = button('Another night', () => { d.click('pick'); d.begin(); }, { kind: spend ? 'slip' : 'go', auto: !spend });
   const sheet = el('mw-sheet mw-ledger', el('mw-ledger-in', el('mw-map', map),
-    el('mw-tale', el('mw-end-head', e.by && rivalSeal(e.by, 46), el('', text('h2', '', dawn ? 'Sunrise' : e.how === 'boss' ? 'The boss won' : 'Wrecked'), (hit || e.by) && text('p', 'mw-quiet', hit || e.by!.name)), !e.by && asItIs(d, 116, dawn ? undefined : 0)),
-      el('mw-sums', sum(`${run.km.toFixed(1)} km`, 'Driven'), sum(mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)}h ${mins % 60}m`, 'Time out'), sum(`¥${yen(run.earned)}`, 'Earned')),
+    el('mw-tale', el('mw-end-head', e.by && rivalSeal(e.by, 46), el('', text('h2', '', dawn ? 'Night complete' : e.how === 'boss' ? 'The boss won' : 'Wrecked'), why && text('p', 'mw-quiet', why)), !e.by && asItIs(d, 104, dawn ? undefined : 0)),
+      // What tonight was worth, a line for each thing you did, and what you've got to spend now.
+      total > 0 && el('mw-worth', h('ul', {}, ...won.map((x) => h('li', {}, text('span', '', x.what), text('b', '', `+${x.n}`)))), el('mw-worth-all', text('span', '', 'Points earned'), points(total, ''))),
       names.length > 0 && el('mw-line mw-beaten', text('span', '', 'Beaten'), named(el('mw-seals', ...names.map((r) => rivalSeal(r, 28))), names.map((r) => r.name).join(', '))),
-      // Something always comes home with you: only what's new tonight.
-      e.by && down(d, e.by.id) > 0 && got(carSketch(e.by.car, e.by.paint, 84), 'Easier next time', `Boss ${down(d, e.by.id)}% weaker`), e.by && news.glove && got(icon(Wrench, 20), 'Better parts to start with'),
-      e.how === 'wrecked' && news.weld && got(partSketch('weld', 62), 'Tougher next time', `–${Math.round(WELD * 100)}% damage`),
       ...news.cars.map((c) => got(carSketch(c.id, c.paints[0]!.rgb, 84), `New car: ${c.name}`)))),
-    el('mw-foot', button('Another night', () => { d.click('pick'); d.begin(); }, { kind: 'go', auto: true }), button('Garage', () => { d.click('page'); d.garage(); }, { kind: 'slip', icon: CarFront }), library()));
+    el('mw-foot', ...(spend ? [garage, again] : [again, garage]), library()));
   paper(sheet); return el(`mw-page mw-end${dawn ? ' is-dawn' : ''}`, sheet);
 }

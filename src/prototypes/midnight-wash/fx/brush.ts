@@ -53,8 +53,8 @@ void shine(vec3 c, float a) { oColor = vec4(c * a, a * 0.85); oGuide = vec4(0.0)
 /** How sprites sit in the world: < 10 face you, 10–19 lie along an axis, 20–23 lie flat on the road, 24–29 face you too, 30+ are strokes on the picture itself. */
 export const S = {
   PUFF: 0, SPRAY: 1, DROP: 2, CHIP: 3, STAR: 4, BEAM: 5, MOTH: 6, PETAL: 7, HALO: 8, DISC: 9,
-  SPARK: 10, FLAME: 11, AIR: 12, CONE: 13, FAN: 14, SWISH: 15, DRIP: 16, POUR: 17,
-  RING: 20, SHEET: 21, GLASS: 24, BURST: 25,
+  SPARK: 10, FLAME: 11, CONE: 13, FAN: 14, SWISH: 15, DRIP: 16, POUR: 17, PILOT: 18,
+  RING: 20, SHEET: 21, POOL: 22, GLASS: 24, BURST: 25, EMBER: 26,
   SPEED: 30, STREAK: 31, BLOT: 33,
 } as const;
 
@@ -98,9 +98,9 @@ void main() {
   vec4 v = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * v;
   if (kind == ${S.HALO}.0 && iRoad.z > 4.0) { vec4 at = projectionMatrix * viewMatrix * vec4(iAt.xyz, 1.0); vAlpha *= 1.0 - smoothstep(0.5 - 0.3 * uRush, 1.05 - 0.25 * uRush, at.y / max(at.w, 0.1)); } // a street lamp leaving over the top goes quietly, sooner at speed
   // Dust from a knock stays where it is; so does smoke squeezed against a wall.
-  bool ours = kind < 0.5 ? iLife.w > 0.001 && uHalf - abs(iRoad.y) > size * 0.8 : kind < 2.5 || kind == ${S.SHEET}.0 || kind == ${S.FAN}.0 || kind == ${S.AIR}.0 || kind == ${S.SWISH}.0; // air and water never pass in front of a car · a wide sheet would sink into a banked road
+  bool ours = kind < 0.5 ? iLife.w > 0.001 && uHalf - abs(iRoad.y) > size * 0.8 : kind < 2.5 || kind == ${S.SHEET}.0 || kind == ${S.FAN}.0 || kind == ${S.POOL}.0 || kind == ${S.SWISH}.0; // air and water never pass in front of a car · a wide sheet would sink into a banked road
   if (ours) gl_Position.z = beyond(w, iRoad.z + dot(w - iAt.xyz, uRoadUp), gl_Position);
-  else if (kind > 23.5 || (iLife.w > 0.0 && (kind == ${S.SPARK}.0 || kind == ${S.CHIP}.0 || kind == ${S.STAR}.0)) || (iLife.w < 0.0 && kind < 0.5)) {
+  else if ((kind > 23.5 && kind < 25.5) || (iLife.w > 0.0 && (kind == ${S.SPARK}.0 || kind == ${S.CHIP}.0 || kind == ${S.STAR}.0)) || (iLife.w < 0.0 && kind < 0.5)) {
     // The wreck: whatever flies stays on the far side of your car, never over it.
     float z = min(min(v.z + (kind == ${S.BURST}.0 ? 0.5 : 0.0), (viewMatrix * vec4(uRoadAt + uRoadUp * 0.6, 1.0)).z - (kind == ${S.BURST}.0 ? 0.0 : 0.95)), -0.3); gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w;
   } else if (kind < 0.5) { float z = min(v.z + size, -0.3); gl_Position.z = -(projectionMatrix[2][2] * z + projectionMatrix[3][2]) / z * gl_Position.w; } // whole, not sliced by the wall
@@ -248,6 +248,22 @@ void main() {
     if (d > 1.0) discard;
     vec3 c = d < 0.34 - y * 0.12 ? vec3(1.0, 0.95, 0.8) * 2.6 : d < 0.68 - y * 0.2 ? vec3(1.0, 0.62, 0.16) * 1.9 : vHue;
     shine(c, vAlpha);
+  } else if (k == ${S.PILOT}) {
+    // Gas alight at the lip of the pipe: a ragged little crown of blue tongues, each with its own pale heart. t: how much is left of it.
+    float a = 0.0; vec3 c = vec3(0.0); float flat_ = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float f = float(i) - 1.0, h = hash(vec2(f + 5.0, seed * 37.0 + fr)), tall = (i == 1 ? 1.0 : 0.5 + 0.38 * h) * (0.72 + 0.28 * hash(vec2(fr, f + seed * 9.0))), u = y / tall; if (u > 1.0) continue;
+      float x = q.x - f * (0.34 + 0.16 * u) - (vnoise(vec2(y * 4.0 - fr * 1.7, seed * 20.0 + f * 7.0)) - 0.5) * u * 0.8, w = 0.4 * pw(sin(3.1416 * pw(0.1 + 0.9 * u, 0.5)), 0.8) + 0.02, d = abs(x) / w; if (d > 1.0) continue;
+      float heart = step(d, 0.5 - 0.34 * u); if (heart + 0.5 > flat_) { flat_ = heart + 0.5; c = heart > 0.5 ? vec3(0.9, 1.05, 1.2) * 2.3 : mix(vec3(0.16, 0.5, 1.7), vec3(0.3, 0.2, 1.3), u); a = heart > 0.5 ? 1.0 : 0.85; }
+    }
+    if (a < 0.01) discard; shine(c, a * vAlpha);
+  } else if (k == ${S.EMBER}) {
+    // The pipe's own end, too hot to look at: a white ring going orange, in a small soft glow.
+    float r = length(q), n = vnoise(q * 3.0 + seed * 9.0 + fr * 0.5), ring = smoothstep(0.34, 0.3, r), core = smoothstep(0.24, 0.2, r + (n - 0.5) * 0.05), glow = pw(smoothstep(1.0, 0.25, r), 2.2) * (0.3 + 0.2 * n);
+    vec3 c = mix(vHue, vec3(1.0, 0.86, 0.6) * 2.4, core); float g = max(ring, glow) * vAlpha; if (g < 0.01) discard; oColor = vec4(c * g, max(ring * 0.9, glow * 0.25) * vAlpha); oGuide = vec4(0.0);
+  } else if (k == ${S.POOL}) {
+    // A light lying on the road: two flat washes with soft, uneven edges, redrawn on twos.
+    float r = length(q) + (vnoise(q * 2.3 + seed * 20.0 + fr * 0.3) - 0.5) * 0.3, g = (0.5 * smoothstep(0.7, 0.15, r) + 0.24 * smoothstep(1.0, 0.5, r)) * smoothstep(1.0, 0.8, length(q)) * vAlpha; if (g < 0.006) discard; oColor = vec4(vHue * g, g * 0.25); oGuide = vec4(0.0);
   } else if (k == ${S.STAR}) {
     vec2 p = mat2(vTurn.x, vTurn.y, -vTurn.y, vTurn.x) * q; float a = atan(p.y, p.x + 1e-6), r = length(p), n = 9.0, id = floor((a + 3.1416) / 6.2832 * n), f = abs(fract((a + 3.1416) / 6.2832 * n) - 0.5) * 2.0;
     float len = 0.38 + 0.62 * hash(vec2(id, floor(seed * 90.0) + fr)), e = mix(len, 0.24, pw(f, 0.55)); if (r > e) discard;
@@ -277,12 +293,6 @@ void main() {
       g += step(0.35, h) * smoothstep(thin, 0.0, abs(fract(u) - 0.5)) * min(1.0, 0.14 / thin) * smoothstep(0.0, 0.08, ph) * smoothstep(0.46, 0.2, ph) * (i == 0 ? 1.0 : 0.6);
     }
     float a = (g * 0.85 + 0.07) * sheet * light * t * vAlpha; if (a < 0.004) discard; oColor = vec4(vHue * a, a * 0.25); oGuide = vec4(0.0);
-  } else if (k == ${S.AIR}) {
-    // Air as a line: it runs straight, then curls over at the end.
-    float c = sin(y * (5.0 + seed * 3.0) + fr * 0.55 + seed * 40.0) * 0.55 * y * y + (vnoise(vec2(y * 3.0, seed * 60.0 + fr * 0.4)) - 0.5) * 0.3 * y;
-    float w = 0.05 * sin(3.1416 * pw(y, 0.7)) + 0.004, d = abs(q.x - c), f = fwidth(q.x - c); if (d > w + f) discard;
-    float dry = smoothstep(0.3 + 0.32 * y, 0.5 + 0.32 * y, vnoise(vec2(y * 9.0 + seed * 9.0, q.x * 22.0 + fr)) + 0.3), a = vAlpha * dry * smoothstep(w + f, w - f, d) * smoothstep(0.0, 0.25, y) * (1.0 - smoothstep(0.55, 1.0, y));
-    if (a < 0.01) discard; oColor = vec4(vHue * a, a * 0.5); oGuide = vec4(0.0);
   } else if (k == ${S.CONE}) {
     // A headlight seen in wet air: a pale wash with no edge.
     float w = 0.1 + 0.9 * y, d = abs(q.x) / w; if (d > 1.0) discard;

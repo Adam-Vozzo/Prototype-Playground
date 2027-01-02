@@ -25,7 +25,7 @@ export interface RivalSkill {
   /** × its pace in the rain, and in tight corners. 1 = no different. */ rain?: number; tight?: number;
   /** Saves its boost for tunnels. */ tunnels?: number;
   /** The one dial for all of it: 1 as described, 0.8 a good deal easier, 1.2 a good deal harder. Pace, nerve, corners and mistakes move together. */ hard?: number;
-  /** Boss: how many rounds, and how it changes from the second one on. */ rounds?: number; next?: Partial<RivalSkill>[];
+  /** Boss: how many stages, `spirit` each, and how it changes from the second one on. */ rounds?: number; next?: Partial<RivalSkill>[];
 }
 
 type Whole = Required<Omit<RivalSkill, 'stats' | 'next'>> & Pick<RivalSkill, 'stats' | 'next'>;
@@ -55,7 +55,7 @@ export class Rival {
     this.car = Object.assign(newCar(leg, this.tune(leg, leg.spec.weather.wet)), { id: skill.id, waiting: true, s, d: leg.lane(0), vs: 30, speed: 30, gear: 4, nerve: 55 });
     this.driver = new Driver({ brave: 0.87, think: 0.09, room: 0.6, line: this.skill.line, slides: 0, wander: 0.12, keys: false, sight: 4 }, rng);
   }
-  /** Bosses change between rounds. */
+  /** Bosses change from one stage to the next. */
   round(n: number): void { const next = this.skill.next?.[Math.min(n - 2, (this.skill.next?.length ?? 1) - 1)]; if (next) this.skill = { ...this.skill, ...next }; this.car.nerve = 100; this.car.heat = 10; this.since = 0; this.pressure = 0; }
 
   private tune(leg: Leg, wet: number): CarStats {

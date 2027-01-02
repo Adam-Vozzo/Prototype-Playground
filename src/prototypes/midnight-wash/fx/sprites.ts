@@ -16,6 +16,16 @@ export function locateIn(leg: Leg): typeof spot {
   return o;
 }
 
+/** The other way round: which s, d, h on `leg` is this point of the world? Left in `IN`; put a guess at s there first. Exact to a fraction of a millimetre, so what starts on a car starts on the car. */
+export function seekIn(leg: Leg, p: { x: number; y: number; z: number }): void {
+  let s = IN[0]!, d = 0;
+  for (let i = 0; i < 6; i++) {
+    leg.at(s, F); const c = Math.cos(F.heading), n = Math.sin(F.heading), over = s < 0 ? s : s > leg.length ? s - leg.length : 0, x = p.x - F.x - n * over, z = p.z - F.z + c * over, along = x * n - z * c; d = x * c + z * n;
+    if (Math.abs(along) < 1e-4) break; s += along / (over ? 1 : Math.max(0.3, 1 - d * F.curv));
+  }
+  IN[0] = s; IN[1] = d; IN[2] = p.y - F.y + F.bank * d;
+}
+
 /** What to throw. One of these is filled in and handed to `Sprites.add`; nothing is allocated while driving. */
 export class Spec {
   leg!: Leg; kind = 0; s = 0; d = 0; h = 0; vs = 0; vd = 0; vh = 0;

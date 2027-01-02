@@ -92,7 +92,7 @@ class Atlas {
       c.save(); c.translate(30, 40); c.scale(1.12, 1.12); v.draw(c); c.restore();
       c.fillStyle = v.ink; text(c, v.en, 262, 78, 74, 206); text(c, v.jp, 262, 138, 44, 200, 'center', 4);
     });
-    for (const m of ['500m', '250m', ''] as const) for (const a of [-1, 1] as const) A(`way:${m}${a < 0 ? 'L' : 'R'}`, 192, 192, GREEN, (c) => { c.fillStyle = WHITE; if (m) { arrow(c, 96, 68, 116, a * 0.75); text(c, m, 96, 160, 50, 176); } else arrow(c, 96, 98, 158, a * 0.62); });
+    for (const m of ['2km', '1km', '500m', '250m', ''] as const) for (const a of [-1, 1] as const) A(`way:${m}${a < 0 ? 'L' : 'R'}`, 192, 192, GREEN, (c) => { c.fillStyle = WHITE; if (m) { arrow(c, 96, 68, 116, a * 0.75); text(c, m, 96, 160, 50, 176); } else arrow(c, 96, 98, 158, a * 0.62); });
     A('exit', 384, 64, GREEN, (c, w, h) => { c.fillStyle = WHITE; round(c, 4, 4, w - 8, h - 8, 8); c.fill(); c.fillStyle = GREEN; text(c, '分岐  JUNCTION', w / 2, h / 2 + 2, 40, w - 40, 'center', 3); });
     for (const [k, v] of Object.entries(MESSAGES)) A(`vms:${k}`, 448, 168, '#0b0b10', (c, w, h) => bulbs(c, w, h, v));
     for (const n of ['40', '50', '60', '80']) A(`limit:${n}`, 128, 128, undefined, (c) => { c.fillStyle = '#fbf9f0'; c.beginPath(); c.arc(64, 64, 63, 0, 7); c.fill(); c.strokeStyle = '#c92a20'; c.lineWidth = 15; c.beginPath(); c.arc(64, 64, 53, 0, 7); c.stroke(); c.fillStyle = '#1b3f92'; text(c, n, 64, 67, 66, 78); });
@@ -113,12 +113,17 @@ class Atlas {
     const lane = (key: string, turn: number): void => { A(`paint:${key}`, 128, 384, undefined, (c) => { c.fillStyle = '#fff'; if (!turn) { poly(c, 64, 6, 104, 146, 78, 146, 78, 378, 50, 378, 50, 146, 24, 146); c.fill(); return; } c.save(); if (turn < 0) { c.translate(128, 0); c.scale(-1, 1); } poly(c, 122, 92, 78, 176, 78, 128, 58, 160, 58, 378, 30, 378, 30, 134, 78, 72, 78, 12); c.fill(); c.restore(); }); };
     lane('ahead', 0); lane('left', -1); lane('right', 1);
     // The rest area.
-    for (const [k, t, back, ink] of [['soba', 'そば うどん', '#233a6b', WHITE], ['menu', '月見そば 四百円', '#f1e4c4', INK], ['menu2', 'カレー丼 五百円', '#f1e4c4', INK], ['menu3', 'おでん あります', '#b8382a', WHITE], ['drinks', 'つめたい', '#1e5fae', WHITE], ['hot', 'あたたかい', '#c4392c', WHITE]] as const) A(`shop:${k}`, 320, 72, back, (c, w, h) => { c.fillStyle = ink; text(c, t, w / 2, h / 2 + 2, 50, w - 30, 'center', 2); });
+    // Each cell has the shape of the board it goes on (world/parking/*.ts), or the letters come out squashed.
+    for (const [k, t, back, ink] of [['menu', '月見そば 四百円', '#f1e4c4', INK], ['menu2', 'カレー丼 五百円', '#f1e4c4', INK], ['menu3', 'おでん あります', '#b8382a', WHITE], ['drinks', 'つめたい', '#1e5fae', WHITE], ['hot', 'あたたかい', '#c4392c', WHITE]] as const) A(`shop:${k}`, 320, 72, back, (c, w, h) => { c.fillStyle = ink; text(c, t, w / 2, h / 2 + 2, 50, w - 30, 'center', 2); });
     A('shop:tall', 96, 320, '#b8382a', (c) => { c.fillStyle = WHITE; [...'営業中'].forEach((t, i) => text(c, t, 48, 62 + i * 98, 82, 88)); });
-for (const [k, jp, en] of [['bayshore', '汐見', 'SHIOMI PARKING AREA'], ['inner', '八重坂', 'YAESAKA PARKING AREA']] as const) A(`pa:${k}`, 448, 128, BLUE, (c, w) => { c.fillStyle = WHITE; round(c, 14, 14, 100, 100, 12); c.fill(); c.fillStyle = BLUE; text(c, 'P', 64, 68, 92, 90); c.fillStyle = WHITE; text(c, jp, 276, 50, 72, 300, 'center', 6); text(c, en, 276, 102, 26, w - 160); });
-    A('pa:touge', 448, 56, '#3a2417', (c, w, h) => { c.fillStyle = '#f0d9a4'; text(c, '霧見峠 茶屋', w / 2, h / 2 + 2, 44, w - 40, 'center', 8); });
-    A('pa:coast', 448, 80, '#f3ead2', (c, w, h) => { c.fillStyle = '#b8382a'; c.fillRect(0, 0, w, 7); c.fillRect(0, h - 7, w, 7); c.fillStyle = '#1b3a5c'; text(c, '磯鳴漁港食堂', w / 2, h / 2 + 2, 56, w - 40, 'center', 6); });
-    for (const [k, t, back, ink] of [['coffee', '珈琲 夜船', '#3a2016', '#ffd98a'], ['dango', 'だんご', '#7a2b22', '#fff3dc'], ['diner', '食 堂', '#1e4a78', WHITE]] as const) A(`shop:${k}`, 320, 76, back, (c, w, h) => { c.fillStyle = ink; text(c, t, w / 2, h / 2 + 2, 58, w - 30, 'center', 8); });
+    const P = (c: C, x: number, y: number, size: number): void => { c.fillStyle = WHITE; round(c, x, y, size, size, size * 0.12); c.fill(); c.fillStyle = BLUE; text(c, 'P', x + size / 2, y + size * 0.54, size * 0.92, size * 0.9); c.fillStyle = WHITE; };
+    A('pa:bayshore', 456, 128, BLUE, (c, w) => { P(c, 14, 14, 100); text(c, '汐見', 280, 50, 72, 300, 'center', 6); text(c, 'SHIOMI PARKING AREA', 280, 102, 26, w - 160); });
+    A('pa:inner', 810, 92, BLUE, (c, _w, h) => { P(c, 12, 11, h - 22); text(c, '八重坂', 250, h / 2 + 3, 74, 300, 'center', 10); c.fillRect(402, 16, 3, h - 32); text(c, 'YAESAKA', 430, 30, 34, 350, 'left', 3); text(c, 'PARKING AREA', 430, 66, 34, 350, 'left', 3); }); // long and low: everything on one line
+    A('pa:touge', 504, 56, '#3a2417', (c, w, h) => { c.fillStyle = '#f0d9a4'; text(c, '霧見峠 茶屋', w / 2, h / 2 + 2, 44, w - 40, 'center', 8); });
+    A('pa:coast', 502, 80, '#f3ead2', (c, w, h) => { c.fillStyle = '#b8382a'; c.fillRect(0, 0, w, 7); c.fillRect(0, h - 7, w, 7); c.fillStyle = '#1b3a5c'; text(c, '磯鳴漁港食堂', w / 2, h / 2 + 2, 56, w - 40, 'center', 6); });
+    A('shop:coffee', 320, 72, '#3a2016', (c, w, h) => { c.fillStyle = '#ffd98a'; text(c, '珈琲 夜船', w / 2, h / 2 + 2, 56, w - 30, 'center', 8); });
+    // Cloths over a doorway: one letter to each.
+    for (const [k, t, w, back, ink] of [['soba', 'そばうどん', 490, '#233a6b', WHITE], ['dango', 'おだんご', 530, '#7a2b22', '#fff3dc'], ['diner', '食堂', 160, '#1e4a78', WHITE]] as const) A(`shop:${k}`, w, 72, back, (c, W_, h) => { c.fillStyle = ink; [...t].forEach((l, i) => text(c, l, ((i + 0.5) * W_) / t.length, h / 2 + 2, 60, 66)); });
     A('shop:amazake', 96, 320, '#f3ead2', (c) => { c.fillStyle = '#a3271c'; [...'甘酒'].forEach((t, i) => text(c, t, 48, 86 + i * 130, 84, 88)); });
     A('shop:tea', 96, 128, '#ffe2ac', (c) => { c.fillStyle = '#4a2413'; text(c, '茶', 48, 68, 84, 90); });
     const chalk = (key: string, head: string, rows: [string, string][]): void => A(key, 144, 224, '#23322c', (c, w) => { c.fillStyle = '#ffd98a'; text(c, head, w / 2, 32, 32, w - 20); c.fillStyle = '#e9efe4'; rows.forEach(([a, b], i) => { text(c, a, 12, 84 + i * 44, 25, 78, 'left'); text(c, b, w - 12, 84 + i * 44, 23, 46, 'right'); }); });

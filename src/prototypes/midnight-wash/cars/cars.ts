@@ -25,6 +25,10 @@ export interface CarModel {
   scoot?: boolean;
   /** What leans and bounces on the springs, for things carried in it; where they'd stand behind the back window, [x, y, z, size]; how high the roof is. */
   readonly inside?: THREE.Object3D; readonly shelf?: readonly number[]; readonly tall: number;
+  /** The middle of a tail lamp's glass, 0 left and 1 right, in the world, where it's drawn this frame: leaning, squatting, knocked in. Answers how much life is left in it, 0–1. */
+  lamp(side: 0 | 1, out: THREE.Vector3): number;
+  /** The same for any point of its body, e.g. one of `points`. */
+  spot(p: THREE.Vector3, out: THREE.Vector3): THREE.Vector3;
   /** Something lands in the back of it. */
   thump?(power: number): void;
   /** Points in the car's own space: tail lamps, headlamps, exhaust, tyre contact patches. For glows, smoke and skids. */
@@ -34,6 +38,7 @@ export interface CarModel {
 /** Everything on the road that isn't you or a rival. */
 export interface TrafficModels { readonly root: THREE.Object3D; /** `eye`: where you are. Only cars near it are drawn again for the wet road's mirror. */
   update(list: TrafficCar[], dt: number, eye?: THREE.Vector3): void; dispose(): void;
+  /** Reduced motion: sirens glow instead of turning. */ calm: boolean;
   /** The same as trafficLamps(). */
   lamps(kind: TrafficKind, tint: number): { head: readonly number[]; tail: readonly number[] };
   /** Make every kind of car now, unseen, so none is put together the moment it turns up. */

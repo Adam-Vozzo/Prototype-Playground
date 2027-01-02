@@ -10,12 +10,12 @@ import { tidy } from '../run/save';
 import type { Ui } from '../ui/ui';
 import type { View } from '../view';
 
-export const SCREENS = ['title', 'title-new', 'title-kept', 'goal', 'lead', 'won', 'lost', 'crash', 'garage', 'garage-locked', 'people', 'nights', 'cue', 'hint-fork', 'hint-duel', 'drive', 'stakes', 'flash', 'duel', 'boss', 'fork', 'fork-duel', 'near', 'cargo', 'parcel', 'parcel-rider', 'parcel-out', 'law', 'reward', 'reward-set', 'reward-most', 'parking', 'parking-set', 'row-full', 'row-duel', 'row-0', 'pause', 'pause-full', 'settings', 'settings-pause', 'wrecked', 'beaten', 'sunrise', 'morning'] as const;
+export const SCREENS = ['title', 'title-new', 'title-kept', 'goal', 'lead', 'won', 'lost', 'crash', 'upgrades', 'garage', 'garage-locked', 'choose', 'people', 'nights', 'cue', 'hint-fork', 'hint-duel', 'drive', 'stakes', 'flash', 'duel', 'boss', 'fork', 'fork-far', 'fork-boss', 'fork-duel', 'near', 'cargo', 'delivered', 'free', 'handbrake', 'parcel', 'parcel-rider', 'parcel-out', 'law', 'law-hot', 'law-away', 'reward', 'reward-set', 'reward-most', 'parking', 'parking-set', 'row-full', 'row-duel', 'row-0', 'pause', 'pause-full', 'settings', 'settings-pause', 'wrecked', 'beaten', 'sunrise', 'morning'] as const;
 export type Screen = (typeof SCREENS)[number];
 interface Parts { game: Game; ui: Ui; view: View; input: Input; tick(dt: number): void }
 
 const PLAYED = {
-  nights: 9, dawns: 1, delivered: 2, km: 214, nearBest: 11, car: 'hachi', cars: ['hachi', 'raijin', 'suisei'], paint: { hachi: 1 }, glove: 'dice', found: ['dice', 'coffee', 'radiator', 'cams', 'towbar', 'whistle'], taught: ['go', 'near', 'boost', 'slide', 'heat', 'fork', 'duel', 'cargo', 'law'],
+  points: 186, ups: { body: 2, tank: 1, cash: 1, part: 2, near: 1 }, nights: 9, dawns: 1, delivered: 2, km: 214, nearBest: 11, car: 'hachi', cars: ['hachi', 'raijin', 'suisei'], paint: { hachi: 1 }, glove: 'dice', found: ['dice', 'coffee', 'radiator', 'cams', 'towbar', 'whistle'], taught: ['go', 'near', 'boost', 'slide', 'heat', 'fork', 'duel', 'cargo', 'law'],
   met: { aoi: { met: 4, beaten: 3, lost: 1 }, ogawa: { met: 2, beaten: 2, lost: 0 }, koto: { met: 3, beaten: 1, lost: 1 }, morita: { met: 1, beaten: 1, lost: 0 }, kuroda: { met: 5, beaten: 3, lost: 2 }, yagi: { met: 3, beaten: 1, lost: 2 }, shirakawa: { met: 1, beaten: 1, lost: 0 }, rin: { met: 2, beaten: 1, lost: 1 }, ran: { met: 1, beaten: 0, lost: 1 }, tetsu: { met: 1, beaten: 0, lost: 0 } },
   best: [{ seed: 48213, km: 33.4, legs: 12, minutes: 480, dawn: true, car: 'hachi', beaten: ['aoi', 'koto', 'kuroda', 'yagi', 'shirakawa'], near: 11, how: 'dawn' }, { seed: 7710, km: 24.8, legs: 8, minutes: 311, dawn: false, car: 'hachi', beaten: ['ogawa', 'kuroda'], near: 7, how: 'boss', by: 'yagi' }, { seed: 1996, km: 17.2, legs: 6, minutes: 226, dawn: false, car: 'hachi', beaten: ['kuroda', 'aoi'], near: 6, how: 'wrecked' }],
 };
@@ -45,7 +45,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     run.km = upto * 2.7; run.near = upto * 5; run.bestChain = 9; run.earned = upto * 6200; run.legsDone = upto; run.parts.push('radiator', 'soft', 'dice', 'stetho', 'tape', name.startsWith('sunrise') || name === 'morning' ? 'lacquer' : 'towbar'); return run; // a tow bar on the way home would steal the scene
   };
   const over = (run: Run, clock: number, phase: 'over' | 'dawn'): void => { const keep = game.go.bind(game); game.use(run); run.trail.pop(); run.clock = clock; const L = game.sim; L.car.s = 500; L.car.vs = L.car.speed = 30; keep(phase); view.fill(); };
-  if (name !== 'title-kept') game.kept = null;
+  if (name !== 'title-kept') game.kept = null; input.touch.brake.down = input.touch.hand = false;
   switch (name) {
     case 'title-kept': { const r = new Run(48213, { car: 'hachi' }); game.use(r); game.kept = r.pack(game.sim); game.attract(); view.fill(); for (let t = 0; t < 2; t += 1 / 60) p.tick(1 / 60); break; }
     case 'goal': game.save.taught = []; go(new Run(1996, { car: 'hachi', first: true }), 40, 0.8, 25); break;
@@ -55,7 +55,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     }
     case 'crash': go(road(6, 'bayshore', 'cruise'), 500, 0.4, 50, () => { const S = game.sim; S.traffic.length = 0; S.car.d = S.car.leg.lane(1); S.car.body = 4; S.put(16, 1, 'truck'); }); for (let i = 0; i < 100; i++) p.tick(1 / 60); break;
     case 'title': case 'title-new': game.attract(); view.fill(); for (let t = 0; t < 2; t += 1 / 60) p.tick(1 / 60); break;
-    case 'garage': case 'garage-locked': case 'people': case 'nights': { game.attract(); game.go('garage'); const q = (s: string): void => ui.root.querySelector<HTMLElement>(s)?.click(); if (name === 'garage-locked') q('[data-car=kitsune]'); if (name === 'people' || name === 'nights') q(`#mw-tab-${name}`); if (name === 'people') q('[data-w=yagi]'); else if (name === 'garage') q('#mw-tab-car'); p.tick(1 / 60); break; }
+    case 'upgrades': case 'choose': case 'garage': case 'garage-locked': case 'people': case 'nights': { game.attract(); game.go('garage'); const q = (s: string): void => ui.root.querySelector<HTMLElement>(s)?.click(); q(name === 'upgrades' ? '#mw-tab-ups' : '#mw-tab-car'); if (name === 'garage-locked') q('[data-car=kitsune]'); if (name === 'choose') q('#mw-pick'); if (name === 'people' || name === 'nights') q(`#mw-tab-${name}`); if (name === 'people') q('[data-w=yagi]'); p.tick(1 / 60); break; }
     case 'cue': { const r = road(1, 'bayshore', 'cruise'); r.parts.length = 0; r.cash = 3000; go(r, 200, 1.4, 30, () => { game.sim.car.body = game.sim.car.stats.bodyMax; }); ui.hudBox.reset(); ui.hud(1 / 60); break; }
     // The most a car can hold, over the palest sky there is and in a duel; and none.
     case 'row-full': case 'row-duel': case 'row-0': { const r = road(5, 'bayshore', name === 'row-duel' ? 'duel' : 'cruise', name === 'row-duel' ? 'aoi' : undefined); r.parts = name === 'row-0' ? [] : [...FULL]; go(r, 700, 1.5, 46, () => { if (name === 'row-duel') meet(-9, true); }); break; }
@@ -65,17 +65,23 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     case 'hint-duel': go(road(6, 'coast', 'duel', 'rin'), 400, 1.9, 40, () => meet(30, true)); break;
     case 'duel': go(road(6, 'bayshore', 'duel', 'aoi'), 500, 1.5, 46, () => meet(-9, true)); game.sim.duel.you = 74; game.sim.duel.them = 41; for (let i = 0; i < 25; i++) p.tick(1 / 60); break;
     case 'boss': go(road(8, 'touge', 'boss', 'yagi'), 500, 1, 26, () => meet(16, true)); game.sim.duel.you = 26; game.sim.duel.round = 2; for (let i = 0; i < 25; i++) p.tick(1 / 60); break;
-    case 'hint-fork': case 'fork': { const r = road(5, 'bayshore', 'cruise'); go(r, r.plan.first.length - (o.left ?? 330) - 42, 0.9); break; }
+    case 'hint-fork': case 'fork': case 'fork-far': case 'fork-boss': {
+      const r = road(name === 'fork-boss' ? 7 : 5, 'bayshore', 'cruise'), two = r.plan.after(r.plan.first.id); if (name === 'fork-boss') two.splice(0, 2, { ...two[0]!, place: 'coast', kind: 'boss', rival: 'yagi' }, { ...two[1]!, kind: 'parking' });
+      go(r, r.plan.first.length - (o.left ?? (name === 'fork-far' ? 1500 : name === 'fork-boss' ? 1980 : 330)) - 42, 0.9); if (name === 'fork-far') { ui.hudBox['forkAt'] = 2000; ui.hud(1 / 60); } break;
+    }
     case 'fork-duel': { const r = road(6, 'bayshore', 'duel', 'aoi'); go(r, 700, 0.1, 46, () => { meet(24, true); const c = game.sim.car, f = game.sim.rival; c.s = r.plan.first.length - (o.left ?? 330) - 42; if (f) f.s = c.s + 24; }); for (let i = 0; i < 48; i++) p.tick(1 / 60); break; }
     case 'near': go(road(5, 'bayshore', 'cruise'), 700, 0.6, 50); game.run.said.push({ t: 'cash', n: 245, why: 'near' }, { t: 'cash', n: 290, why: 'near' }); game.sim.car.draft = 0.8; game.sim.events.push({ t: 'near', power: 0.8, id: 3, side: 1, chain: 4 }); ui.hud(1 / 60); break;
     case 'cargo': go(road(5, 'coast', 'courier'), 60, 2, 36); break;
     case 'parcel': case 'parcel-rider': go(road(5, 'coast', 'courier'), 62, 0.05, o.speed ?? 36, () => { game.sim.traffic.length = 0; }); view.rides(name === 'parcel-rider'); break;
     case 'parcel-out': { const r = road(5, 'bayshore', 'courier'); go(r, r.plan.first.length - 20, 0.05, o.speed ?? 36, () => { game.sim.traffic.length = 0; Object.assign(game.sim.cargo, { on: true, health: o.health ?? 100 }); game.sim.pickup = null; }); break; }
-    case 'law': go(road(6, 'inner', 'patrol'), 300, 1.2, 44); Object.assign(game.sim.law, { on: true, chasing: 1, caught: 46, gap: 22 }); ui.hud(1 / 60); break;
+    case 'law': case 'law-hot': case 'law-away': go(road(6, 'inner', 'patrol'), 300, 1.2, 44, () => { game.sim['police'].step = () => {}; }); Object.assign(game.sim.law, { on: true, chasing: 1, gap: 22, caught: name === 'law-hot' ? 70 : 46, lost: name === 'law-away' ? 0.35 : 0 }); for (let i = 0; i < 40; i++) { if (name !== 'law-away') game.sim.law.caught += 0.15; ui.hud(1 / 60); } break;
+    case 'free': go(road(5, 'bayshore', 'cruise'), 700, 1, 46); game.sim.rig.treat(3, 'near'); for (let i = 0; i < 60; i++) p.tick(1 / 60); break;
+    case 'handbrake': go(road(5, 'bayshore', 'cruise'), 700, 1, 46); input.touch.brake.down = input.touch.hand = true; for (let i = 0; i < 25; i++) p.tick(1 / 60); break;
+    case 'delivered': { go(road(5, 'bayshore', 'courier'), 400, 0.5, 46); game.run.said.push({ t: 'delivered', n: 18000, health: o.health ?? 100 }); game.sim.events.push({ t: 'parcel', in: false, health: o.health ?? 100 } as never); ui.hud(1 / 60); break; }
     // One that just goes on, one that trades one thing for another, one on the same number; then three that break a set; then the wordiest there is.
     case 'reward': case 'reward-set': case 'reward-most': {
       const r = road(6, 'bayshore', 'duel', 'aoi'), set = name === 'reward-set'; if (set) r.parts = ['whistle', 'dice', 'soft', 'stroke']; if (name === 'reward-most') r.parts = ['paper', 'grindrail', 'retread', 'whistle'];
-      go(r, 500, 0.3); r.reward = { rival: rivalById('aoi'), down: 0, bonus: 0, theirs: (set ? ['monsoon', 'echobox', 'icebox'] : name === 'reward-most' ? ['dodgem', 'pendulum', 'bald'] : ['lacquer', 'screamer', 'ribbed']).map((x) => partById(x)!), yours: null, cash: 0 }; game.go('reward'); break;
+      go(r, 500, 0.3); r.reward = { rival: rivalById('aoi'), bonus: 0, theirs: (set ? ['monsoon', 'echobox', 'icebox'] : name === 'reward-most' ? ['dodgem', 'pendulum', 'bald'] : ['lacquer', 'screamer', 'ribbed']).map((x) => partById(x)!), yours: null, cash: 0 }; game.go('reward'); break;
     }
     case 'parking': case 'parking-set': {
       const r = road(7, 'inner', 'parking', undefined, { length: 1100 }), set = name === 'parking-set'; if (set) r.parts = ['whistle', 'dice', 'soft', 'stroke']; go(r, 380, 0.05); r.cash = 33400; if (game.phase !== 'parking') game.go('parking');
@@ -83,7 +89,7 @@ export function screen(p: Parts, name: Screen, o: { touch?: boolean; /** Forks: 
     }
     case 'pause': case 'pause-full': case 'settings-pause': { const r = road(5, 'bayshore', 'cruise'); if (name === 'pause-full') r.parts = [...FULL]; go(r, 700, 0.6); game.kept = game.run.pack(game.sim); ui.peek('pause'); if (name === 'settings-pause') ui.root.querySelectorAll<HTMLElement>('.mw-pausing .mw-foot button')[1]!.click(); break; }
     case 'settings': game.attract(); view.fill(); ui.peek('settings'); break;
-    case 'wrecked': { const r = night(6, [null, 'win', 'rest', 'win', 'cargo', null]); r.ended = { how: 'wrecked', at: '', blow: { what: 'Head-on with a taxi', speed: 41 } }; game.news.weld = true; game.save.welds = 2; over(r, 238, 'over'); break; }
+    case 'wrecked': { const r = night(6, [null, 'win', 'rest', 'win', 'cargo', null]); r.ended = { how: 'wrecked', at: '', blow: { what: 'Head-on with a taxi', speed: 41 } }; game.save.points = 96; over(r, 238, 'over'); break; }
     case 'beaten': { const r = night(8, [null, 'win', 'rest', 'win', 'cargo', 'win', 'win', 'lose']); r.ended = { how: 'boss', by: rivalById('yagi'), at: '' }; over(r, 344, 'over'); break; }
     case 'sunrise': case 'morning': {
       const r = night(13, [null, 'win', 'rest', 'win', 'cargo', 'win', 'rest', 'win', 'win', 'caught', 'win', 'win']); r.ended = { how: 'dawn', at: '' };

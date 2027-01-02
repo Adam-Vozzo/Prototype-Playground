@@ -65,7 +65,7 @@ export class View {
     // Between nights the car is at home in town; otherwise it's wherever the road has got to.
     const place = this.game.phase === 'garage' ? 'inner' : this.game.sim.leg.spec.place; if (on) this.ready(place, Infinity);
     if (this.rest) this.rest.root.visible = on;
-    this.world.park(on); this.traffic.root.visible = this.fx.root.visible = this.parcels.root.visible = !on; if (this.rival) this.rival.root.visible = !on;
+    this.world.park(on); this.traffic.root.visible = this.fx.root.visible = this.parcels.root.visible = !on; if (on) shared.uBeacon.value.x = 0; if (this.rival) this.rival.root.visible = !on;
     if (on) this.rider = this.game.phase === 'parking'; // it was asleep on your bonnet. You could hardly leave it there
     if (!on) { shared.uLampOn.value = 1; this.you.root.rotation.set(0, 0, 0); this.chase.camera.clearViewOffset(); }
   }
@@ -109,7 +109,7 @@ export class View {
     if (this.rival) { this.rival.root.visible = !!sim.rival; if (sim.rival) this.stand(this.rival, sim.rival, dt); }
     // Cars on a road that isn't drawn (the branch you didn't take, gone into the haze) would be driving through the air.
     this.seen.length = 0; for (const t of sim.traffic) if (t.leg === c.leg || this.world.there(t.leg, t.s)) this.seen.push(t);
-    this.traffic.update(this.seen, dt, this.you.root.position);
+    this.traffic.calm = this.fx.calm; this.traffic.update(this.seen, dt, this.you.root.position);
     if (sim.time !== this.heard) { this.heard = sim.time; for (const e of sim.events) if (e.t === 'knock') this.world.knock(e); } this.world.toss(dt * this.game.rate);
     this.parcels.calm = this.fx.calm; if (this.parcels.update(sim, this.you, this.there, dt * this.game.rate)) { this.you.thump?.(0.55); this.chase.land(); }
     this.chase.events(sim.events); this.chase.update(sim, dt, lookBack);

@@ -19,7 +19,7 @@
  *   sim/driver.ts                 Driver: steers any car like a person. dev/stage.ts pilot() uses it for tests and photos.
  *
  * Leg kinds: 'duel' and 'boss' need spec.rival. A waiting rival cruises until you flash within ~70 m (it may flash you first: 'challenge').
- * Bosses go several rounds (RivalSkill.rounds). A duel carries on over a fork; if the road runs out, more spirit wins.
+ * Bosses have more spirit, in stages (RivalSkill.rounds): one long bar, and they drive harder after each stage ('round'). A duel carries on over a fork; if the road runs out, the bigger share of spirit wins.
  * 'courier': sim.cargo.health falls with jolts; pay out on what's left when the leg ends. 'patrol': police notice speed and near
  * misses, chase, and fill sim.law.caught; event police/caught at 100 (what it costs is the run's business; they then leave you alone).
  * Skipping a duel is allowed: drive past or take the fork, and no duel event ever comes.
@@ -44,7 +44,9 @@ export type { RivalSkill } from './rival';
 /** What the sim needs to know about the night: which legs follow which. Empty = the road (and the run) ends here. */
 export interface RoutePlan { first: LegSpec; after(id: string): LegSpec[] }
 /** What the car already has when the road starts. */
-export interface Had { mods?: Mods; body?: number; nerve?: number; heat?: number }
+export interface Had { mods?: Mods; body?: number; nerve?: number; heat?: number; /** Wrecks it gets up from. */ lives?: number }
+/** What's left of the body after one of those. */
+const SAVED = 0.35;
 
 const WEIGHT: Record<TrafficKind, number> = { kei: 800, sedan: 1300, van: 1500, taxi: 1350, truck: 6500, bus: 8000, police: 1500 };
 /** Metres of air beside a car that still count as a near miss. */
@@ -60,6 +62,8 @@ const PART = 8;
 const SWAY = 0.7;
 /** × the gaps in the traffic in a race: the other one is what you're racing. Where there's least room to go by, a lorry in the way settles it for whoever is ahead, so there it's kept clearest. On the wide Bayshore traffic is what a fast boss has to beat too. */
 const DUELLING: Record<PlaceId, number> = { bayshore: 1, inner: 3, coast: 2, touge: 2.2 };
+/** × what a race costs your spirit, by how many stages the other one has: a boss's is a long race. */
+const LONG = [1, 0.94, 1.26];
 /** Nerve a second for whoever is well behind in a race. */
 const CHASE = 7;
 /** The last stretch before a fork, metres: the signs come up, and nobody asks you for a race. */
@@ -76,7 +80,7 @@ export class Sim {
   leg: Leg;
   previous: Leg | null = null;
   car: CarState;
-  duel: DuelState = { on: false, you: 100, them: 100, gap: 0, time: 0, round: 1, rounds: 1 };
+  duel: DuelState = { on: false, you: 100, them: 100, full: 100, gap: 0, time: 0, round: 1, rounds: 1 };
   events: SimEvent[] = [];
   mods: Mods;
   chain: ChainState = { count: 0, left: 0 };
@@ -84,7 +88,7 @@ export class Sim {
   /** The parcel waiting on this road, until you reach it, and the shape it's in: less than new if you've left the night and come back. */
   pickup: { s: number; d: number } | null = null; pickupHealth = 100;
   law: LawState = { on: false, chasing: 0, caught: 0, gap: Infinity, lost: 0 };
-  quiet = false;
+  quiet = false; lives = 0;
   tweak: ((sim: Sim, dt: number) => void) | null = null;
   time = 0;
   over = false;
@@ -124,7 +128,7 @@ export class Sim {
     this.leg = new Leg(plan.first, { x: 0, y: 0, z: 0, heading: 0 }, { endHalf: next.length > 1 ? forkHalf(next[0]!, next[1]!) : undefined, shore: [false, next.some(wet)] });
     this.grow(this.leg);
     this.car = Object.assign(newCar(this.leg, stats), { s: 30, d: this.leg.lane(this.leg.spec.twoWay ? 0 : Math.min(1, this.leg.spec.lanes - 1)), vs: 25, speed: 25, gear: 3 });
-    this.car.body = had.body ?? stats.bodyMax; this.car.nerve = had.nerve ?? 30; this.car.heat = had.heat ?? 15;
+    this.car.body = had.body ?? stats.bodyMax; this.car.nerve = had.nerve ?? 30; this.car.heat = had.heat ?? 15; this.lives = had.lives ?? 0;
     this.cars.fill(this.leg, 30, this.mods, 1.15, 120);
     this.enter(this.leg);
   }
@@ -325,9 +329,10 @@ export class Sim {
       if (!n) return;
       if (rig.grace < 0.5) n *= 0.25; else if (this.guards > 0 && n > 3) { this.guards--; this.events.push({ t: 'guard' }); rig.grace = 0; return; }
       rig.grace = 0;
-      if (this.duel.on) this.duel.you = Math.max(0, this.duel.you - n * 0.32 * this.mods.hitSpirit);
+      if (this.duel.on) this.duel.you = Math.max(0, this.duel.you - n * 0.32 * this.mods.hitSpirit * LONG[this.duel.rounds - 1]!);
     }
     c.body = Math.max(0, c.body - n * c.stats.fragile);
+    if (c.body <= 0 && this.lives > 0) { this.lives--; c.body = SAVED * c.stats.bodyMax; rig.grace = 0; this.events.push({ t: 'saved' }); }
     if (c.body <= 0 && !this.over) { this.over = true; this.events.push({ t: 'wrecked' }); }
   }
   /** What a knock costs the rival's spirit: the same share as it costs yours in hurt(). */
@@ -445,7 +450,7 @@ export class Sim {
       const n = this.chain.count;
       this.gain((5 + 7 * power + Math.min(n - 1, 8) * 1.7 * M.chainPower) * (squeeze ? 1.5 : 1) * (oncoming ? 1.35 : 1) * M.nearNerve);
       this.grant({ heat: -M.nearCool, body: M.nearHeal, speed: M.nearKick, them: -M.nearSpirit });
-      this.rig.free = Math.max(this.rig.free, M.nearFree);
+      this.rig.treat(M.nearFree, 'near');
       this.events.push({ t: 'near', power, id, side, chain: n, ...(squeeze && { squeeze }), ...(oncoming && { oncoming }) });
       if (M.nearKick) this.events.push({ t: 'kick', power: clamp(M.nearKick / 5, 0.1, 1), why: 'near' });
       if (!t.honked && this.rng.chance(0.12 + power * 0.4)) { t.honked = true; this.events.push({ t: 'horn', id, side }); }
@@ -497,7 +502,7 @@ export class Sim {
   }
   private call(id: string, s: number): void {
     this.foe = new Rival(this.rivals(id), this.leg, s, this.rng.fork(id)); this.due = null;
-    this.duel = fractions({ on: false, you: 100, them: this.foe.skill.spirit, gap: 0, time: 0, round: 1, rounds: this.foe.skill.rounds });
+    this.duel = fractions({ on: false, you: 100, them: this.foe.skill.spirit * this.foe.skill.rounds, full: this.foe.skill.spirit * this.foe.skill.rounds, gap: 0, time: 0, round: 1, rounds: this.foe.skill.rounds });
   }
 
   private begin(r: Rival): void {
@@ -529,7 +534,7 @@ export class Sim {
     D.time += DT; D.gap = gap;
     if (Math.abs(gap) > 2.5 && Math.sign(gap) !== this.lead) {
       this.lead = Math.sign(gap); const you = gap > 0; this.events.push({ t: 'pass', you });
-      if (you) { this.gain(M.passNerve); this.rig.free = Math.max(this.rig.free, M.passFree); D.them = Math.max(0, D.them - M.passSpirit); if (M.passFree) this.events.push({ t: 'kick', power: 0.5, why: 'pass' }); }
+      if (you) { this.gain(M.passNerve); this.rig.treat(M.passFree, 'pass'); D.them = Math.max(0, D.them - M.passSpirit); if (M.passFree) this.events.push({ t: 'kick', power: 0.5, why: 'pass' }); }
     }
     // Whoever is behind has less to lose: their nerve fills, more the further back they are. The same for both of you.
     const chase = CHASE * smooth(8, 45, Math.abs(gap)) * DT;
@@ -538,8 +543,10 @@ export class Sim {
     const far = clamp((Math.abs(gap) * clamp(48 / Math.max(20, c.speed), 1, 1.8) - CLOSE) / 115, 0, 1), nose = Math.abs(gap) > 2.5 ? 0.25 + 2 * smooth(15, 60, D.time) : 0; // nose to tail it still counts for something, more the longer it lasts
     const drain = (nose + (far > 0 ? 0.5 + 6.4 * far : 0)) * smooth(3, 10, D.time);
     if (gap > 0) D.them = Math.max(0, D.them - drain * M.theirDrain * DT);
-    else D.you = Math.max(0, D.you - drain * M.yourDrain * (c.draft > 0.2 ? 1 - M.draftShield : 1) * DT);
-    if (D.them <= 0 && D.round < D.rounds) { D.round++; D.them = r.skill.spirit; D.you = Math.min(100, D.you + 45); r.round(D.round); this.events.push({ t: 'round', round: D.round, rounds: D.rounds, rival: r.car.id }); } else if (D.them <= 0 || D.you <= 0) this.settle(D.them <= 0);
+    else D.you = Math.max(0, D.you - drain * M.yourDrain * LONG[D.rounds - 1]! * (c.draft > 0.2 ? 1 - M.draftShield : 1) * DT);
+    if (D.them <= 0 || D.you <= 0) { this.settle(D.them <= 0); return; }
+    // A boss down a stage drives harder, and flashes to say so. Nothing else happens: you haven't won anything yet.
+    if (D.round < D.rounds && D.them <= (D.full * (D.rounds - D.round)) / D.rounds) { D.round++; r.round(D.round); r.car.flash = 0.8; this.events.push({ t: 'round', round: D.round, rounds: D.rounds, rival: r.car.id }); }
   }
   private settle(won: boolean): void {
     const r = this.foe; this.duel.on = false; if (!r) return;
@@ -551,7 +558,7 @@ export class Sim {
   private cross(): void {
     const c = this.car, L = this.leg;
     if (!this.told && L.next.length && c.s > L.length - LAST) { this.told = true; this.events.push({ t: 'fork', options: L.next.map((n) => n.spec) }); }
-    if (!L.next.length) { if (c.s >= L.length - 2 && !this.over) { if (this.duel.on) this.settle(this.duel.you >= this.duel.them); this.over = true; } return; }
+    if (!L.next.length) { if (c.s >= L.length - 2 && !this.over) { if (this.duel.on) this.settle(this.duel.you * this.duel.full >= this.duel.them * 100); this.over = true; } return; }
     if (c.s < L.length) return;
     const n = L.next.length > 1 ? L.next[c.d < 0 ? 0 : 1]! : L.next[0]!;
     c.s -= L.length; c.d -= n.offset; c.leg = n; this.rig.joint = -1;

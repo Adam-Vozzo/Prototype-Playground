@@ -1,7 +1,7 @@
 import { lerp, type Rng } from '../../core/rng';
 import type { Rgb } from '../../core/types';
 import { K, type Brush, type Mesher } from '../../paint/mesher';
-import type { Ground } from './touge-ground';
+import { FALL, footOf, type Ground } from './touge-ground';
 import { LEAF } from '../../paint/surfaces/nature-atlas';
 
 /** Second pigment of a card (see surfaces/nature.ts). */
@@ -84,6 +84,15 @@ export function broad(m: Mesher, r: Rng, x: number, y: number, z: number, h: num
     const v = 1 - (1.62 * (i + 0.5)) / n, q = Math.sqrt(1 - v * v), a = turn + i * 2.399, nx = Math.cos(a) * q, nz = Math.sin(a) * q, size = h * r.range(0.13, 0.19);
     const px = top[0]! + nx * wide * 0.86, py = top[1]! + v * h * 0.24, pz = top[2]! + nz * wide * 0.86;
     const cell = r.pick(cells), up = o.floor ? Math.max(py, o.floor(px, pz, size, py - size * 0.94) + size * 0.94) : py; if (up < 1e8) card(m, px, up, pz, size, size * 0.94, cell, c, seed, nx * 0.8, 0.25 + v * 0.7, nz * 0.8, 0.18);
+  }
+}
+
+/** Woods on the fall at the back of the land (Ground.fall), from its last column at `edge` down to the water, thinning out on the way: only the next road along ever sees them. */
+export function* beyond(m: Mesher, g: Ground, r: Rng, from: number, to: number, side: -1 | 1, edge: number, color: Rgb): Generator<void, void> {
+  const p = [0, 0, 0]; let n = 0;
+  for (let s = from + r.next() * 7; s < to; s += r.range(4, 9)) {
+    const t = r.next() ** 1.5, k = r.range(10, 16) * (1 - 0.35 * t), cell = r.pick(LEAF.FOREST), c = tone(color, r), seed = r.next(); if (g.limit(s, side) < edge + 40) continue; if (++n % 12 === 0) yield;
+    const o = g.fall(s, side, edge, FALL, footOf(g.leg), t, p), f = g.leg.at(s); root(s, side * (f.half + o), p[1]! - f.y, p[1]!); stand(m, p[0]!, p[1]! - 5, p[2]!, k, k, cell, c, seed);
   }
 }
 

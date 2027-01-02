@@ -21,6 +21,10 @@
 .dry .mw-ped-well { animation: mw-dry .16s linear 3; } @keyframes mw-dry { 50% { transform: translateX(2px); } }
 .mw-ped-brake .mw-ped-glow { inset: -26%; background: radial-gradient(closest-side, rgb(255 92 58 / .72), rgb(255 80 50 / .26) 58%, rgb(255 80 50 / 0)); } .mw-ped-brake.on .mw-ped-glow { opacity: 1; transition-duration: 60ms; }
 
+/* The handbrake stands up out of the back of the brake. Pulled, it comes up further and burns. */
+.mw-ped-lever { position: absolute; left: 50%; bottom: 62%; width: 39%; aspect-ratio: 44 / 84; translate: -50% 0; transform-origin: 50% 100%; transition: transform var(--dur-1) var(--ease-out), filter var(--dur-1) var(--ease-out); } .mw-ped-pull { position: absolute; inset: -40% -70% 20%; opacity: 0; background: radial-gradient(closest-side, rgb(255 140 70 / .95), rgb(255 90 50 / .4) 50%, rgb(255 80 50 / 0)); transition: opacity var(--dur-1) var(--ease-out); } .pulled .mw-ped-lever { transform: translateY(-15%) rotate(-7deg) scale(1.1); filter: brightness(1.35) saturate(1.2); } .pulled .mw-ped-pull { opacity: 1; }
+/* Boost that costs nothing just now: the flames go gold. */
+.mw-ped-gas.free .mw-ped-lick { opacity: 1; filter: hue-rotate(-145deg) saturate(2.4) brightness(1.25); animation: mw-lick-fast .16s var(--ease-in-out) infinite alternate; } .mw-ped-gas.free .mw-ped-glow { opacity: 1; background: radial-gradient(closest-side, rgb(255 206 96 / .9), rgb(255 176 64 / .36) 55%, rgb(255 170 60 / 0)); }
 .mw-ped-wheel { opacity: .58; transform-origin: 50% 50%; transition: opacity var(--dur-2) var(--ease-out); will-change: transform; } .mw-ped-wheel.held { opacity: .96; transition-duration: 60ms; }
 
 .mw-ped-flash, .mw-ped-look { transition: opacity var(--dur-2) var(--ease-out), scale var(--dur-2) var(--ease-out); } .mw-ped-flash.off, .mw-ped-look.off { opacity: 0; scale: .7; visibility: hidden; } .mw-ped-flash.on, .mw-ped-look.on { scale: .93; transition-duration: 50ms; }
