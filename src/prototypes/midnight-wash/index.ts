@@ -3,6 +3,7 @@ import { type PerspectiveCamera, Vector3 } from 'three';
 import { h, useStyles } from '../../lib/dom';
 import { keepAwake } from '../../lib/sensors';
 import type { Cleanup, MountFn } from '../../types';
+import signs from './assets/sign.woff2?url';
 import { Sound } from './audio/audio';
 import { loadCars } from './cars/cars';
 import { FrameClock } from './core/clock';
@@ -34,6 +35,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   const wait = el('mw-loading', el('mw-loading-dabs', h('i'), h('i'), h('i')), word, much, out); box.append(wait); root.append(box);
   const slow = setTimeout(() => { out.style.visibility = ''; }, 5000); signal.addEventListener('abort', () => clearTimeout(slow));
   const query = new URLSearchParams(location.hash.split('?')[1] ?? ''), qa = query.has('qa'); void nameKeys();
+  void fetch(signs, { signal }).then((r) => r.arrayBuffer()).catch(() => {}); // the road signs' lettering comes along with the rest, or they'd change once you were looking at them
   const paper = loadFonts(signal).then(() => stationery(box, signal)), fail = async (title: string, why: string): Promise<void> => { await paper; if (signal.aborted) return; wait.remove(); const s = sorry(title, why); box.append(s); s.querySelector('button')?.focus({ preventScroll: true }); };
   if (!canPaint()) return fail('Can’t show the game', 'It needs WebGL, which is off in this browser. Turn on hardware acceleration, or try another browser.');
   try { await Promise.all([loadCars((share) => { much.textContent = `${Math.round(share * 100)}%`; }), paper]); }
@@ -116,16 +118,18 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
     ui.hud(dt); drift += dt;
     view.update(game.paused ? 0 : dt * (game.phase === 'reward' ? 0 : 1), i.lookBack); if (driving) mark();
   };
+  /** Pictures still to paint. Paused, nothing moves, so after a few the one that's there stays, and the phone cools down. */
+  let fresh = 3; document.addEventListener('visibilitychange', () => { fresh = 3; }, { signal });
   /** The screen stays on while you drive: with a gamepad, or the gas on automatic, nobody touches it for minutes. */
   let awake: AbortController | null = null; const stayUp = (on: boolean): void => { if (on === !!awake) return; if (on) void keepAwake((awake = new AbortController()).signal); else { awake?.abort(); awake = null; } };
   const loop = (now: number): void => {
     raf = requestAnimationFrame(loop);
     const raw = (now - last) / 1000; last = now; stayUp(game.phase === 'drive' && !game.paused);
     if (document.hidden || raw > 1) return;
-    if (sharp.frame(raw)) { view.painter.scale = sharp.now; fits = false; } if (!fits) { fits = true; size(); }
-    ui.menu(raw); tick(Math.min(clock.step(raw), 0.05)); view.draw();
+    if (fresh && sharp.frame(raw)) { view.painter.scale = sharp.now; fits = false; } if (!fits) { fits = true; size(); fresh = 3; }
+    ui.menu(raw); tick(Math.min(clock.step(raw), 0.05)); if (!game.paused) fresh = 3; if (fresh) { fresh--; view.draw(); }
   };
-  const show = (): void => { clearTimeout(slow); out.style.visibility = 'hidden'; wait.classList.add('leaving'); setTimeout(() => { if (!mending) wait.remove(); }, 240); if (!qa) { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); } };
+  const show = (): void => { clearTimeout(slow); out.style.visibility = 'hidden'; wait.classList.add('leaving'); setTimeout(() => { if (!mending) wait.remove(); }, 240); if (!qa) { cancelAnimationFrame(raf); fresh = 3; last = performance.now(); raf = requestAnimationFrame(loop); } };
   await view.warm(); // the last of the paint is mixed while there's still something to read
   if (signal.aborted) { watch.disconnect(); view.dispose(); disposeMaterials(); return; }
   if (!qa) game.attract(); if (!mending) show();

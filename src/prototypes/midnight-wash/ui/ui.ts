@@ -68,7 +68,7 @@ export class Ui {
     if (next) { this.root.insertBefore(next, this.row.root); if (focus) this.focus(next); }
   }
   /** With keys or a pad the main button has the focus; otherwise the page does, and nothing's ringed until you press something. */
-  private focus(p: HTMLElement): void { p.tabIndex = -1; (this.byKeys ? p.querySelector<HTMLElement>('[data-first]') ?? p.querySelector<HTMLElement>('button') ?? p : p).focus({ preventScroll: true }); }
+  private focus(p: HTMLElement): void { p.tabIndex = -1; if (!p.ariaLabel) { const t = p.querySelector('h1, h2'); p.setAttribute('role', 'group'); p.ariaLabel = t?.ariaLabel ?? t?.textContent ?? ''; } (this.byKeys ? p.querySelector<HTMLElement>('[data-first]') ?? p.querySelector<HTMLElement>('button') ?? p : p).focus({ preventScroll: true }); }
   /** A page on top of whatever's there. */
   private cover(p: HTMLElement): void { const under = this.over; this.overs.push({ page: p, back: document.activeElement }); if (under) { under.inert = true; under.classList.add('is-under'); } else if (this.page) this.page.inert = true; this.root.insertBefore(p, this.wipe); this.focus(p); }
   /** Takes the top one off and goes back to where you were on the one below. */
