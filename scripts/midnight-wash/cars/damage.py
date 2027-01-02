@@ -15,7 +15,7 @@ from stance import split
 
 #       top of the rear bumper, front edge of the boot lid (None: no lid)
 TAIL = {'hachi': (.613, 1.66), 'kitsune': (.548, 1.60), 'suisei': (.630, 1.48), 'raijin': (.572, 1.62), 'hako': (.436, None), 'shiro': (.610, 1.56), 'oukan': (.57, 1.62), 'kaku': (.57, 1.62)}
-TAIL.update(arashi=(.590, 1.50), oni=(.546, 1.42), tento=(.455, .97), mame=(.52, 1.0))
+TAIL.update(arashi=(.590, 1.50), oni=(.546, 1.42), tento=(.455, .97), mame=(.410, .98))
 name = lambda t: t.split('@')[0]
 LAMP = ('red', 'reddark', 'amber', 'clear', 'gap')
 

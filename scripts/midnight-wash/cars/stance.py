@@ -7,7 +7,7 @@ from kit import Soup, border, total, walls
 
 #          overhang kept, height of the corner at the tail
 STANCE = {'hachi': (.64, .495), 'kitsune': (.64, .49), 'suisei': (.70, .485), 'raijin': (.56, .52), 'hako': (.86, .435), 'shiro': (.66, .495), 'oukan': (.54, .54), 'kaku': (.64, .50)}
-STANCE.update(arashi=(.62, .50), oni=(.72, .48), tento=(.84, .435), mame=(.66, .48))
+STANCE.update(arashi=(.62, .50), oni=(.72, .48), tento=(.84, .435), mame=(.72, .44))
 GROW = 1.07     # the back tyres are drawn a little bigger and wider than the front
 
 def split(soup, n, d):
