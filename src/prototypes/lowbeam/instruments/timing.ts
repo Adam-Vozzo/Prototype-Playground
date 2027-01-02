@@ -1,3 +1,4 @@
+import { nightTime } from '../night-time.ts';
 import { sec, type Drive } from '../drive.ts';
 import type { Lap } from '../tape.ts';
 import { clamp } from '../route.ts';
@@ -98,7 +99,7 @@ function details(c:Ink,d:Drive,best:Lap|undefined,w:number,y:number,units:number
 
 const small=187;
 
-function timerCase(c:Ink,w:number,h:number){
+function timerCase(c:Ink,w:number,h:number,roam=false){
   const tiny=w<small,left=tiny?4:7,right=tiny?w-4:w-36;
   if(tiny){
     // On the short body the two switches sit on the shoulder.
@@ -121,8 +122,8 @@ function timerCase(c:Ink,w:number,h:number){
   line(c,x-13,9,x-13,h-10,.8,'#43484c');
   stamp(c,x-6,15,'#cad5db',.74);
   label(c,'LT-02',x,25,8.3,'#afbbc7','center',23,.12,true);
-  keycap(c,x-11,31,22,16,'LAP',true);
-  keycap(c,x-11,54,22,14,'MEM');
+  keycap(c,x-11,31,22,16,roam?'H':'LAP',true);
+  keycap(c,x-11,54,22,14,roam?'MIN':'MEM');
   for(let y=74;y<h-14;y+=3){
     line(c,x-9,y+.8,x+9,y+.8,.9,'#50545a');
     line(c,x-9,y,x+9,y,1.4,'#070a0d');
@@ -141,8 +142,10 @@ function rank(c:Ink,d:Drive){
  * A second line of the display is fitted for events that need a split. */
 export function createTiming(){
   const clock=makeClock(),housing=createCase(timerCase);
+  const travel=createCase((c,w,h)=>timerCase(c,w,h,true));
   return (c:Ink,d:Drive,best:Lap|undefined,units:number,w:number,freeway:Drive['freeway'],tuck:boolean,pixels:number)=>{
     const sprint=freeway?.sprint;
+    const roam=!!freeway&&!sprint;
     const duel=d.mode==='duel'&&!d.pair;
     const limited=isFinite(d.goal),tiny=w<small;
     const title=sprint?sprint.dirty?'SPRINT / HIT':'SPRINT':d.rally?'NAMI PASS':d.relay?'RELAY':d.pair?'PAIR RUN':duel?'WAGER':
@@ -154,14 +157,15 @@ export function createTiming(){
     const splitRow=!!(d.rally||d.relay?.show.chain||d.mode==='duel'||d.mode==='time'&&best);
     const h=(tiny?94:98)+(splitRow?20:0)+(tiny&&duel?16:0);
     c.transform(.984,.014,-.04,1,3,-2);
-    housing(c,w,h,pixels);
+    (roam?travel:housing)(c,w,h,pixels);
     if(!tiny)diode(c,w-24,h-9,ink===hot?hot:d.racing?mint:sodium);
     const left=tiny?8:12,span=w-(tiny?16:54);
     c.translate(left,0);
     if(tiny){
       stamp(c,.5,18,ink,.64);
       label(c,title,16,18,13.7,ink,'left',span-16,.12);
-      clock(c,sec(value).padStart(8,'0'),0,41,19.5,span,warn);
+      clock(c,roam?nightTime(d.clock):sec(value).padStart(8,'0'),0,41,19.5,span,warn);
+      if(roam&&span>109)label(c,'24H',span,40,12,mint,'right',span-80,.1);
       label(c,distance,0,57,13.6,paper,'left',span,.08);
       if(limited||sprint)finishLine(c,d,sprint,span,65);
       else line(c,0,63,span,63,.8,'#8dbfc677');
@@ -180,7 +184,16 @@ export function createTiming(){
       label(c,title,mark,22.5,14.3,ink,'left',span*.49-mark,.12);
       label(c,distance,span,22.5,14.1,paper,'right',span*.46,.08);
       if(duel)rank(c,d);
-      clock(c,sec(value).padStart(8,'0'),shift,56,29,span-shift,warn);
+      if(roam){
+        clock(c,nightTime(d.clock),0,56,29,span-39);
+        // A cut moon beside the 24-hour legend distinguishes the night
+        // display from the split timer, even when a sprint just ended.
+        const x=span-37;
+        c.fillStyle=mint;c.beginPath();c.moveTo(x+6,35);
+        c.bezierCurveTo(x-5,41,x+3,57,x+15,49);
+        c.bezierCurveTo(x+7,50,x+2,42,x+6,35);c.fill();
+        label(c,'24H',span,48,12.4,mint,'right',21,.09);
+      }else clock(c,sec(value).padStart(8,'0'),shift,56,29,span-shift,warn);
       if(limited||sprint)finishLine(c,d,sprint,span,65);
       else{
         line(c,0,64,span*.7,64,.95,'#8bbfc4ae');

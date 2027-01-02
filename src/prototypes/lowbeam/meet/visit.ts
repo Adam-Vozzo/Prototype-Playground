@@ -1,4 +1,6 @@
 import {PerspectiveCamera} from 'three';
+import {inPerson} from '../regulars/presence.ts';
+import {driverPoint} from '../freeway/parking.ts';
 import {Pair} from './pair.ts';
 import {models} from '../chassis.ts';
 import {drivers,sec,type Profile} from '../drive.ts';
@@ -16,13 +18,17 @@ type Actions={
  start:(id:number,pair:boolean)=>void;
  ride:()=>void;garage:()=>void;radio:()=>void;leave:()=>void;
 };
-type Stop=Spot&{approach:XY;point:Marker;side:number};
+type Stop=Spot&{approach:XY;point:Marker;side:number;car?:boolean};
 const distance=(p:XY,q:XY)=>Math.hypot(q.x-p.x,q.z-p.z);
 const spot=(key:string,title:string,m:Marker,x:number,y:number,z:number,range:number,stand:number,side=1):Stop=>({
  key,title,...local(m,x,z),y,range,approach:local(m,x,stand),point:m,side
 });
-export const places=[
- ...hosts.map(({person},i)=>spot('host'+i,drivers[i].name,person,0,1.49,0,3.72,2.44)),
+const carStops:Stop[]=hosts.map(({car},i)=>({
+ ...spot('host'+i,drivers[i].name,car,0,.97,0,3.15,-3.64),car:true
+}));
+const focus=(w:Walker,s:Stop)=>s.car?driverPoint(w,s.point):s;
+export const places:Stop[]=[
+ ...hosts.map(({person},i)=>inPerson(i)?spot('host'+i,drivers[i].name,person,0,1.49,0,3.72,2.44):carStops[i]),
  spot('udon','Night Udon',kiosk,0,1.08,1.59,2.97,3.22),
  spot('van','Sound van',van,0,1.17,2.084,3.82,4.41),
  spot('phone','Call box',callbox,0,1.36,.42,2.56,1.72),
@@ -33,7 +39,7 @@ export const soundSource=places[vanId];
 const extraDoors=[spot('ride','Your car',guest,.89,1.0,0,2.38,0,0),
  spot('ride','Your car',guest,-.89,1.0,0,2.38,0,0),
  spot('ride','Your car',guest,0,.79,-1.8,2.84,0,0)];
-const all=[...places,...extraDoors];
+const all=[...places,...extraDoors,...carStops.filter((_,i)=>inPerson(i))];
 const hello=[
  '“I’ve got nine minutes before the next ferry. Want a run under the bridge?”',
  '“You hear the fans start up? The first one means a long right. By the second, be in the left lane.”',
@@ -88,10 +94,12 @@ export class Visit {
    // Turn from the walkable approach toward the face before we reach
    // the button. Otherwise braking on the first prompt can carry it
    // past the edge of the player's view, especially by the open van.
-   const close=distance(w,s)<s.range+.43&&this.visible(w,s);
-   return this.paths.direction(w,s.approach,s,close);
+   const near=focus(w,s);
+   const close=distance(w,near)<s.range+.43&&this.visible(w,s);
+   return this.paths.direction(w,s.approach,near,close);
  }
  private visible(w:Walker,s:Stop){
+   if(s.car)return clear(w,driverPoint(w,s.point,true),.115);
    const m=s.point,dx=w.x-m.x,dz=w.z-m.z;
    const z=dx*Math.sin(m.yaw)+dz*Math.cos(m.yaw);
    if(rollCall(asked(s.key))){
@@ -112,7 +120,7 @@ export class Visit {
  closest(p:Walker,aspect:number){
    let best:Stop|undefined,val=-1;
    for(const s of all){
-     const x=s.x-p.x,z=s.z-p.z,range=Math.hypot(x,z);
+     const q=focus(p,s),x=q.x-p.x,z=q.z-p.z,range=Math.hypot(x,z);
      const retained=this.selected===s;
      if(range>s.range+(retained?.135:0)||!this.visible(p,s))continue;
      const cos=(x*p.facingX+z*p.facingZ)/Math.max(.01,range);
@@ -121,7 +129,7 @@ export class Visit {
      const edge=s.key==='ride'?.92:retained?.86:range<1.12?.81:.65;
      const fit=Math.cos(Math.atan(Math.max(.16,aspect*Math.tan(p.fov*Math.PI/360)*edge)));
      if(cos<Math.max(.65,fit))continue;
-     const score=cos-.29*range/s.range+(places[this.target]===s?.18:0);
+     const score=cos-.29*range/s.range+(places[this.target]?.key===s.key ? .18 : 0);
      if(score>val){best=s;val=score;}
    }
    this.selected=best;
@@ -129,13 +137,14 @@ export class Visit {
    let title=best.title;
    if(best.key==='udon'&&this.waiting>=0)title=this.ready?'Pick up udon':'Cooking…';
    else if(asked(best.key)===this.p.udon&&this.carry)title='Udon for '+title;
-   return {...best,title};
+   return {...best,...focus(p,best),title};
  }
  aim(key:string):Spot|undefined{
    if(key==='map')return;
-   const s=key==='ride'?this.selected:places[asked(key)]??places.find(v=>v.key===key);
+   const host=asked(key);
+   const s=key==='ride'||(host>=0&&this.selected?.key==='host'+host)?this.selected:places[host]??places.find(v=>v.key===key);
    if(!s)return;
-   return {...s,y:s.y-(rollCall(asked(key))?.23:0)};
+   return {...s,y:s.y-(rollCall(host)&&!s.car ? .23 : 0)};
  }
  private gesture(id:number,n:number){
    this.state.focus=id;this.state.gesture=n;this.lastGesture=1.64;this.cooldown=3;

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="324" viewBox="0 0 1200 324">
+  <title>Ibis M36 glasshouse study, side, front and rear, equal scale</title>
+  <desc>Proposed arc of the roof and shoulder in white, old profile dashed in amber. The front axle, foot of the screen, side window cut, rear deck and lamp centres are fixed.</desc>
+  <defs>
+    <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" stroke="#233039" fill="none"/></pattern>
+    <g id="end" stroke="#87aaac" fill="#142f32">
+      <path d="M-108-13V-60L-101-89L-88-95Q-69-151-64-148Q0-155 64-148Q69-151 88-95L101-89L108-60V-13Z"/>
+      <path d="M-86-96Q-72-140-62-143Q0-149 62-143Q72-140 86-96Z" fill="#203743" stroke="#b1cbd5"/>
+      <path d="M-88-90L-68-136Q0-146 68-136L88-90" fill="none" stroke="#f6ad5d" stroke-dasharray="5 4"/>
+      <path d="M-110-12H-77V0H-110ZM110-12H77V0H110Z" fill="#0b1119"/>
+    </g>
+    <g id="wheel" fill="#0b1119" stroke="#96a8aa">
+      <circle r="39"/><circle r="27" stroke="#c8a77c"/><path d="M-5 0H5M0-5V5"/>
+    </g>
+  </defs>
+  <rect width="1200" height="324" fill="#0c161e"/>
+  <rect x="15" y="54" width="1170" height="191" fill="url(#grid)"/>
+  <g font-family="monospace" font-size="16" fill="#dee5df">
+    <text x="33" y="35">IBIS M36  /  Glasshouse study    1 grid = 250 mm</text>
+    <text x="929" y="35" fill="#f6ad5d">- - -  previous profile</text>
+    <path d="M15 240H1185" stroke="#72868d"/>
+    <g transform="translate(300 240)">
+      <path d="M-256-12V-53L-238-67Q-206-89-157-92L-138-90Q-85-125-54-143Q-30-156 24-148Q62-137 141-110L207-108L244-101L256-57V-24L231-16H-239Z" fill="#1b4142" stroke="#c1e0da"/>
+      <path d="M-100-89Q-61-127-44-138Q-30-150 25-143L25-98L-56-90Z" fill="#203743" stroke="#b1cbd5"/>
+      <path d="M25-143L31-98L90-104L55-132ZM-97-61L86-85L81-29L-13-26Z" fill="#0e2028" stroke="#578688"/>
+      <path d="M-138-90Q-87-129-56-140Q-10-143 24-138L168-110M-100-90L-20-96L63-106M203-118L249-134" fill="none" stroke="#f6ad5d" stroke-dasharray="5 4"/>
+      <path d="M200-105L218-118L243-126L247-122L231-115L227-105" fill="#1b4142" stroke="#c1e0da"/>
+      <use href="#wheel" x="-155" y="-39"/><use href="#wheel" x="148" y="-39"/>
+      <circle r="3" cx="-36.5" cy="-122" fill="#bff8f3"/>
+      <text x="-238" y="38">4.28 m   /   2.52 m between axles</text>
+      <text x="-238" y="63">Eye at 1.018 m   /   Crown at 1.26 m</text>
+    </g>
+    <g transform="translate(722 240)">
+      <use href="#end"/>
+      <path d="M-108-57Q0-38 108-57M-99-68H-49L-53-91H-91ZM99-68H49L53-91H91Z" stroke="#abbebf" fill="#14202b"/>
+      <circle cx="-67" cy="-81" r="6" fill="#e1faff"/><circle cx="67" cy="-81" r="6" fill="#e1faff"/>
+      <text x="-85" y="38">Wider roof rails</text>
+    </g>
+    <g transform="translate(1029 240)">
+      <use href="#end"/>
+      <path d="M-99-106L-94-121L-69-115H69L94-121L99-106M-100-124L-72-118H72L100-124" stroke="#bbd8d9" fill="#14262d"/>
+      <g fill="none" stroke="#ee7962" stroke-width="3"><ellipse cx="-74" cy="-82" rx="24" ry="7"/><ellipse cx="74" cy="-82" rx="24" ry="7"/></g>
+      <text x="-94" y="38">Lower street wing</text>
+    </g>
+  </g>
+</svg>

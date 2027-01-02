@@ -45,6 +45,10 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     '<div class="lb-compass"><strong></strong><small></small></div>'+
     '<div class="lb-dot"></div><div class="lb-stick" aria-label="Walk"><span></span></div>'+
     '<button type="button" data-foot="use" class="lb-spot"><kbd></kbd><span></span></button>'+
+    '<div class="lb-hand-actions" role="group" aria-label="In hand">'+
+      '<button type="button" hidden data-foot="smoke" aria-keyshortcuts="Q"><kbd>Q</kbd>Smoke</button>'+
+      '<button type="button" hidden data-foot="drink" aria-keyshortcuts="F"><kbd>F</kbd>Drink</button>'+
+    '</div>'+
     '<div class="lb-footnote"></div><div class="lb-seat-fade"></div>';
   const get=(s:string)=>frame.querySelector<HTMLElement>(s)!;
   for(const [key,symbol,shortcut] of [['phone',Smartphone,'Escape'],['map',MapIcon,'M'],['find',KeyRound,'G'],['build',Wrench,'T'],['low',Footprints,'C']] as const){
@@ -60,6 +64,8 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   const stick=get('.lb-stick'),knob=get('.lb-stick span'),spot=get('.lb-spot'),hint=get('.lb-footnote');
   const caption=get('.lb-spot span'),buttonKey=get('.lb-spot kbd'),shade=get('.lb-seat-fade');
   const guide=get('.lb-compass'),needle=icon(Navigation2,21),bearing=get('.lb-compass small');
+  const hands=get('.lb-hand-actions'),smoke=get('[data-foot="smoke"]'),drink=get('[data-foot="drink"]');
+  const smokeKey=get('[data-foot="smoke"] kbd'),drinkKey=get('[data-foot="drink"] kbd');
   const carName=get('.lb-compass strong');
   let optics:HTMLElement|undefined;
   function eyepiece(){
@@ -110,6 +116,8 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
       'Left stick   Walk     /     Right stick   Look     /     A   Use     /     Menu   Q6':
       'WASD   Walk     /     Drag or arrows   Look     /     E   Use     /     Shift   Run     /     Esc   Q6';
     buttonKey.textContent=kind==='pad'?'A':'E';
+    smokeKey.textContent=kind==='pad'?'LB':'Q';
+    drinkKey.textContent=kind==='pad'?'X':'F';
   }
   function switchTo(car:Car){
     if(d.car===car)return;
@@ -190,6 +198,10 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     if(k==='use'){use();return;}
     if(order.active||boarding)return;
     switch(k){
+      case 'smoke':
+      case 'drink':
+        if(deck.counter?.use(k,d.clock))frame.focus({preventScroll:true});
+        break;
       case 'low':p.low=!p.low;get('[data-foot="low"]').setAttribute('aria-pressed',String(p.low));break;
       case 'map':a.map();break;
       case 'radio':a.radio();break;
@@ -209,7 +221,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   function key(e:KeyboardEvent){
     if(locked||e.ctrlKey||e.metaKey||e.altKey)return;
     const k=e.code;
-    if(!/^(Key[WASDEGRMCTP]|Digit[123]|Arrow(Left|Right|Up|Down)|Shift(Left|Right)|Escape|Enter|Space)$/.test(k))return;
+    if(!/^(Key[WASDEGRMCTPQF]|Digit[123]|Arrow(Left|Right|Up|Down)|Shift(Left|Right)|Escape|Enter|Space)$/.test(k))return;
     e.preventDefault();if(e.repeat)return;
     a.wake();if(mode!=='keys')change('keys');
     if(k==='Escape'||k==='KeyP'){act('back');return;}
@@ -224,6 +236,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
       return;
     }
     if(boarding)return;
+    if(k==='KeyF'||k==='KeyQ'){act(k==='KeyQ'?'smoke':'drink');return;}
     if(k.startsWith('Digit')&&garage){takeKeys((Number(k.slice(-1))-1) as Car);return;}
     if(k==='KeyC'||k==='KeyG'||k==='KeyT'||k==='KeyR'||k==='KeyM'){
       act(({KeyC:'low',KeyG:'find',KeyT:'build',KeyR:'radio',KeyM:'map'} as Record<string,string>)[k]);return;
@@ -288,14 +301,36 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
       else if(pressed(13)||pressed(15))order.move(1);
     }else if(pressed(8))act('map');
     else if(pressed(3))act('find');
-    else if(pressed(2))act('build');
+    else if(pressed(2))act(garage?'build':'drink');
+    else if(pressed(4))act('smoke');
     else if(pressed(11))act('low');
     pad=buttons;
     return {side:down('KeyD')-down('KeyA')+sx+axis(axes[0]),forward:down('KeyW')-down('KeyS')+sy-axis(axes[1]),
       turn:down('ArrowRight')-down('ArrowLeft')+axis(axes[2]),look:down('ArrowUp')-down('ArrowDown')-axis(axes[3]),
       quick:!!(down('ShiftLeft')||down('ShiftRight')||buttons[10]>.5||buttons[7]>.55)};
   }
+  let lastGestureTime=0;
+  function inHand(){
+    const counter=deck.counter;
+    if(!counter?.offer)return;
+    const t=d.clock;
+    const burning=counter.smoking(t);
+    if(smoke.hidden===burning)smoke.hidden=!burning;
+    if(drink.hidden===!!counter.held)drink.hidden=!counter.held;
+    const active=counter.active(t);
+    if((hands.dataset.using||undefined)!==active){
+      if(active)hands.dataset.using=active;
+      else delete hands.dataset.using;
+    }
+    if(active){
+      const elapsed=counter.elapsed(active,t);
+      if(lastGestureTime<.56&&elapsed>=.56)a.cue(active==='smoke'?'draw':'sip');
+      if(active==='smoke'&&lastGestureTime<1.34&&elapsed>=1.34)a.cue('exhale');
+      lastGestureTime=elapsed;
+    }else lastGestureTime=0;
+  }
   function indicate(aspect:number){
+    inHand();
     target=deck.closest(p,aspect>=1);
     const current=deck.guide(p,d.car);
     if(garage&&target?.car===d.car&&target.distance<2.4)active=false;

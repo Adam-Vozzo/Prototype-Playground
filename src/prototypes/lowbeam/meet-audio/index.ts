@@ -1,3 +1,4 @@
+import { inPerson } from '../regulars/presence.ts';
 import { sequence } from '../bay-audio/foley.ts';
 import { callbox, hosts, kiosk, local, type XY } from '../meet/layout.ts';
 import { clamp, smooth } from '../route.ts';
@@ -51,7 +52,7 @@ export function createMeetAudio(ctx: AudioContext, out: AudioNode) {
       if (kind === 'keys' || kind === 'agree') hold = t + (kind === 'keys' ? .137 : .098);
       const pitch = .963 + .074 * random(), gain = level[kind] * (.95 + .1 * random());
       const point = kind === 'order' ? button : kind === 'pickup' ? hatch : kind === 'phone' ? phone :
-        kind === 'thank' || kind === 'agree' ? hosts[focus]?.person : undefined;
+        kind === 'thank' || kind === 'agree' ? hosts[focus]?.[inPerson(focus)?'person':'car'] : undefined;
       if (point) contact(kind, point, gain, kind === 'phone' ? 1 : pitch);
       else field.hit(sound(kind), gain, .09, pitch * (kind === 'keys' ? 1 + .023 * car : 1));
     }

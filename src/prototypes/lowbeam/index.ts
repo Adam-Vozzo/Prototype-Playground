@@ -22,6 +22,7 @@ import {Recorder,PassFilm} from './ridge/recording.ts';
 import { Drive, chooseCar,drivers, presets, FIXED, idle, type Mode, upgrades, sec } from './drive.ts';
 import { tuning,build } from './settings.ts';
 import { load } from './save.ts';
+import { interfaceScale } from './preferences.ts';
 import { warning, type Tier } from './storage.ts';
 import { createWorld, defaults } from './world.ts';
 import { createGauges } from './gauges.ts';
@@ -63,6 +64,8 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
  const panel=host.querySelector<HTMLElement>('.lb-ui')!;
  const status=host.querySelector<HTMLElement>('.lb-status')!;
  const {profile,save,opt}=load();
+ const sizeUI=()=>host.style.setProperty('--lb-size',String(interfaceScale(opt.uiScale)));
+ sizeUI();
  const params=new URLSearchParams(location.hash.split('?')[1]||location.search);
  const testing=import.meta.env.MODE!=='production';
  let world=createWorld(street,profile,opt);
@@ -661,10 +664,10 @@ function start(root:HTMLElement,signal:AbortSignal,intro:HTMLElement){
      if(page==='result'&&!opt.music)opt.music=defaults().music;
      audio.wake();persist();
      if(page==='result'){enter(true);note('Q6   /   '+stations[id]);}else show('settings',act);
-   }else if(k==='quality'||k==='cam'||k==='units'||k==='outbound'||act==='reset-opt'){
-     if(k==='quality'||k==='cam'||k==='units'||k==='outbound')opt[k]=id;
+   }else if(k==='quality'||k==='cam'||k==='units'||k==='outbound'||k==='uiScale'||act==='reset-opt'){
+     if(k==='quality'||k==='cam'||k==='units'||k==='outbound'||k==='uiScale')opt[k]=id;
      else Object.assign(opt,defaults());
-     persist();show('settings',act);
+     sizeUI();persist();show('settings',act);
    }
  }
  const actionFrom=(event:Event)=>(event.target as Element).closest<HTMLButtonElement>('button');

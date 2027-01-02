@@ -70,7 +70,7 @@ function* opening(frame:Parts,leaf:Parts) {
     black.rail(10,t=>upper(.913,t,-.016),.027,pad,6)
     black.rail(10,t=>upper(.882,t,-.004),.008,seal,4)
     black.skin(9,6,(u,v)=>plus(roof(s*u,v),[0,-.019,0]),0x302f38)
-    black.box([s*.273,1.114,-.305],[.351,.018,.117],0x35343c,-.049)
+    black.box(plus(roof(.45*s,.188),[0,-.046,.013]),[.351,.018,.117],0x35343c,-.049)
     for(const k of [0,1]) {
       black.skin(2,8,(u,v)=>{
         const point=gate.frame(k,v)
@@ -261,8 +261,8 @@ function* dashboard(parts:Parts,print:CabinPrint) {
     legend(print,grip,s>0?ink.beam:ink.stalk,-s*.008,0,.012,s>0?.019:.049,.014,0xaeaaa6)
   }
   steering(parts,hub,.155,.31,saddle,anodised,'split')
-  const mirror=mount([.024,1.061,-.551],-.013,.265)
-  black.rod([0,1.142,-.452],mirror(0,.012,-.025),.011,seal,8)
+  const mirror=mount([.024,1.099,-.551],-.013,.265)
+  black.rod(screen(0,.949),mirror(0,.012,-.025),.011,seal,8)
   bezel(black,mirror,0,0,0,.23,.063,.029,.016,hide)
   print.mirror(mount(mirror(0,0,.001),-.013,.265),.213,.048)
 }

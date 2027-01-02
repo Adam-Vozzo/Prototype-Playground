@@ -6,6 +6,7 @@ import type {Walker} from '../../on-foot/path.ts';
 import type {Deck} from './deck.ts';
 import {steam} from '../waysides/steam.ts';
 import {plaza} from '../../parking-area/plan.ts';
+import {gesture} from './gesture.ts';
 import {cigarette} from './cigarette.ts';
 
 // A small yunomi. The drinking lip is unglazed at the rim. Tea sits below
@@ -29,14 +30,23 @@ function cup(){
 
 const vertexShader=/* glsl */`
 attribute vec3 dye;
+uniform float tilt;
 attribute vec2 finish;
 varying vec3 n,local,eye,pigment;
 varying vec2 art;
 varying float kind;
 void main(){
-  vec4 point=modelViewMatrix*vec4(position,1.);
-  eye=-point.xyz;n=normalMatrix*normal;
-  local=position;art=uv;kind=finish.x;pigment=dye;
+  local=position;
+  vec3 up=normal;
+  if(finish.x>6.5){
+    // Rotate the cup under the surface. The meniscus meets the lip
+    // on the near side and recedes down the opposite wall.
+    local.y+=tilt*position.z-max(0.,.0326*tilt-.012);
+    up.z-=tilt*up.y;
+  }
+  vec4 point=modelViewMatrix*vec4(local,1.);
+  eye=-point.xyz;n=normalMatrix*up;
+  art=uv;kind=finish.x;pigment=dye;
   gl_Position=projectionMatrix*point;
 }`;
 const fragmentShader=/* glsl */`
@@ -66,7 +76,17 @@ void main(){
   }else if(sleeve){
     float knit=sin((local.x+local.y)*3670.)*sin((local.x-local.y)*2360.);
     c*=.83+fibre.y*.48+.139*knit*(1.-smoothstep(.17,1.6,length(fwidth(uv))*1040.));
-    rough=k==3.?.89:.688;
+    rough=k==3.?.865:.62;
+    if(k==4.){
+      // Thumb reinforcement stitched through the leather, following its
+      // surface even at the extreme viewing angle during a sip.
+      float run=local.y-.045-.39*local.x;
+      float panel=smoothstep(.045,.051,local.z)*(1.-smoothstep(.017,.026,local.x));
+      float line=1.-smoothstep(.00034,.00089,abs(run-.0061));
+      c+=vec3(.19,.15,.096)*panel*line*smoothstep(-.66,.12,cos(1667.*local.x));
+      c*=1.-.38*panel*streak(run-.0048,1.6e6);
+      c*=.78+.22*smoothstep(.048,.075,local.x)+.14*smoothstep(.058,.076,local.y);
+    }
     N=normalize(N+.22*fibre);
     occlusion=.48+.52*smoothstep(.034,.045,length(local.xz));
   }else if(k==5.){
@@ -105,12 +125,12 @@ type Walk={player:Walker;deck?:Deck};
 function hand(scene:T.Scene,grain:T.Texture){
   const root=new T.Group(),paper=packaging();
   const key=new T.Color(),fill=new T.Color();
-  const time={value:0};
+  const time={value:0},tilt={value:0};
   const paint=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{
-    key:{value:key},fill:{value:fill},time,paper:{value:paper},noise:{value:grain}
+    key:{value:key},fill:{value:fill},time,tilt,paper:{value:paper},noise:{value:grain}
   },toneMapped:false});
   const vapour=steam(grain,[[0,.098,.012,.127,.21,.114],[-.009,.098,-.01,.09,.128,.076]]);
-  const parts=[glove(),tin(0),cup()].map(g=>new T.Mesh(g,paint));
+  const parts=[glove(),tin(0,true),cup()].map(g=>new T.Mesh(g,paint));
   const curl=vapour.mount();
   for(const mesh of [...parts,curl]){
     // Only the walk camera sees a foreground object. Keep it out of the
@@ -118,7 +138,8 @@ function hand(scene:T.Scene,grain:T.Texture){
     mesh.layers.set(4);root.add(mesh);
   }
   root.name='Night stop / drink';scene.add(root);
-  const q=new T.Quaternion(),e=new T.Euler();
+  const q=new T.Quaternion(),target=new T.Quaternion(),e=new T.Euler(),place=gesture();
+  root.scale.setScalar(.49);
   return {root,update(camera:T.PerspectiveCamera,walk:Walk,clock:number,motion:number,light:number){
     const order=walk.deck!.counter!,player=walk.player;
     const tea=order.held==='tea';
@@ -132,16 +153,22 @@ function hand(scene:T.Scene,grain:T.Texture){
     fill.setHex(tea?0x647c9c:0x7593b7);
     key.setHex(tea?0xffb883:0xbddaff).multiplyScalar(light);
     time.value=vapour.clock.value=clock*motion;
-    const distance=.412,span=Math.tan(T.MathUtils.degToRad(camera.fov)*.5)*distance;
+    const distance=.453,span=Math.tan(T.MathUtils.degToRad(camera.fov)*.5)*distance;
     const step=player.stride*Math.PI;
-    const x=Math.min(.263,span*camera.aspect*.61)+.008*energy*Math.sin(step);
+    const x=Math.min(.296,span*camera.aspect*.627)+.008*energy*Math.sin(step);
     const y=-span*.865-.208*(1-lift)+.005*energy*Math.cos(step*2)+.0016*motion*Math.sin(clock*2.44);
-    root.position.set(x,y,-distance).multiplyScalar(.49).applyQuaternion(camera.quaternion).add(camera.position);
+    const sip=order.elapsed('drink',clock),puff=order.elapsed('smoke',clock);
+    const relax=smooth(puff/.58)*(1-smooth((puff-1.38)/.59));
+    root.position.set(x,y-(motion>.2?.041:0)*relax,-distance);
     const swing=motion*(.023*energy*Math.cos(step)+.006*Math.cos(clock*1.08));
     const pitch=tea?clamp(-player.pitch*.56,-.26,.32):.053;
     e.set(pitch,-Math.atan2(x,distance)+swing,(tea?.023:.105)+swing-.18*(1-lift),'YXZ');
-    root.quaternion.copy(camera.quaternion).multiply(q.setFromEuler(e));
-    root.scale.setScalar(.49);
+    q.setFromEuler(e);
+    const drain=smooth((sip-.47)/.46)*(1-smooth((sip-1.09)/.44));
+    target.setFromEuler(e.set(tea?.328+.256*drain:.43+.492*drain,-.09,-.045,'YXZ'));
+    const raised=place(root,camera,q,target,sip,motion,tea);
+    tilt.value=tea?raised*(.34+.317*drain):0;
+    curl.scale.setScalar(1-.87*raised);
   },dispose(){
     root.removeFromParent();parts.forEach(part=>part.geometry.dispose());
     paint.dispose();paper.dispose();vapour.dispose();
@@ -165,7 +192,8 @@ export function refreshments(scene:T.Scene,grain:T.Texture){
       const light=.33+.82*counter+(walk.deck?.plaza?.upper.has(p)?.58:0);
       if(order.held)(tray??=hand(scene,grain)).update(camera,walk,clock,motion,light);
       else if(tray)tray.root.visible=false;
-      if(smoking)(left??=cigarette(scene,grain)).update(camera,p,clock-order.litAt!,motion,order.house,light);
+      if(smoking)(left??=cigarette(scene,grain)).update(camera,p,clock-order.litAt!,motion,order.house,light,
+        order.elapsed('smoke',clock),order.elapsed('drink',clock));
       else if(left)left.root.visible=false;
     },
     dispose(){tray?.dispose();left?.dispose();}

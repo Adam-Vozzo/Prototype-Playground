@@ -19,13 +19,13 @@ export function ibisSpoiler(kind:Wing,finishes:Finishes) {
     const circuit=kind==='circuit'
     const foil=circuit?trim:paint
     const span=circuit?.97:.854,z0=circuit?2.054:1.96
-    const height=circuit?1.125:.986
+    const height=circuit?1.125:.966
     const colour=circuit?0x232930:0xffffff
     const profile:XY[]=[[-.163,-.009],[-.171,.009],[-.156,.022],[-.061,.025],[.097,.061],
       [.121,.058],[.12,.039],[-.072,-.01],[-.163,-.009]]
     const section=(q:number,i:number):P=>{
       const [z,y]=profile[i]
-      return [span*q,height+y+(circuit?.019:.073)*q**4,z0+z-.059*q*q]
+      return [span*q,height+y+(circuit?.019:.049)*q**4,z0+z-.059*q*q]
     }
     foil.skin(28,8,(u,v)=>section(2*u-1,Math.round(v*8)),colour)
     lampY=height+.05
@@ -64,7 +64,7 @@ export function ibisSpoiler(kind:Wing,finishes:Finishes) {
         }
         const head=(u:number,v:number):P=>{
           const q=lerp(.675,.924,u)
-          return [s*span*q,height+.009+.068*q**4,1.785+.198*v-.036*q*q]
+          return [s*span*q,height+.009+.049*q**4,1.785+.198*v-.036*q*q]
         }
         for (const k of [0,1]) {
           paint.skin(5,5,(u,v)=>mid(foot(k,u),head(k,u),v),k?0xffffff:0xadb7be)

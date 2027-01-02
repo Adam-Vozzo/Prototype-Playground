@@ -2,6 +2,7 @@ import * as T from 'three';
 import {clamp,smooth} from '../../route.ts';
 import type {Walker} from '../../on-foot/path.ts';
 import {burnTime} from './counter.ts';
+import {gesture} from './gesture.ts';
 import {coal,grip,travel} from './smoke-grip.ts';
 
 const vertexShader=/* glsl */`
@@ -82,6 +83,12 @@ void main(){
       vec2 holes=vec2(mod(pos.x+14.,5.)-2.5,mod(pos.y+1.,5.)-2.5);
       rgb*=1.-.76*pad*(1.-smoothstep(.46,1.27,length(holes)))*smoothstep(-102.,-91.,pos.y)*(1.-smoothstep(-91.,-82.,pos.y));
     }
+    if(part<.5&&pos.z<0.){
+      float curve=pos.y+96.+.27*(pos.x+14.)+.005*pos.x*pos.x;
+      float palm=smoothstep(17.,21.,-pos.z)*(1.-smoothstep(20.,30.,abs(pos.x+22.)));
+      rgb*=1.-.48*palm*exp2(-curve*curve);
+      rgb+=light*vec3(.29,.24,.15)*palm*(1.-smoothstep(.48,.95,abs(curve+2.)))*smoothstep(-.62,.2,cos(1.37*pos.x));
+    }
     rgb*=contact;
     rgb+=vec3(.087,.012,.003)*warm;
   }
@@ -121,6 +128,41 @@ void main(){
   gl_FragColor=vec4(mix(vec3(.59,.276,.106),vec3(.34,.453,.574),smoothstep(.0,.065,v)),wisp);
 }`;
 
+// The exhale leaves the mouth after the hand starts to fall. Independent
+// of the moving coal and drawn only during the release.
+const breathVertex=/* glsl */`
+uniform float release;
+varying vec2 st;
+void main(){
+  st=uv;
+  float depth=.083+.125*release;
+  vec3 p=vec3((uv.x-.5)*(.067+.15*release)-.028*release,
+    -.058+(.05+.136*release)*uv.y+.041*release,-depth);
+  gl_Position=projectionMatrix*vec4(p,1.);
+}`;
+const breathFragment=/* glsl */`
+uniform sampler2D grain;
+uniform float release;
+varying vec2 st;
+void main(){
+  vec2 q=vec2(st.x-.5,st.y);
+  vec2 uv=.34*q+vec2(release*.032,-release*.31);
+  vec3 eddy=texture2D(grain,uv).rgb-.5;
+  float curl=texture2D(grain,2.1*uv+.15*eddy.gb).r;
+  float v=q.y-.20-.23*release+.036*eddy.b;
+  float u=q.x+(.085*eddy.r+.062*sin(10.*q.y-3.4*release))*(.5+release);
+  float mist=exp2(-u*u/(.006+.065*q.y)-v*v*16.);
+  float fade=smoothstep(.0,.135,release)*(1.-smoothstep(.32,1.,release));
+  fade*=smoothstep(0.,.09,q.y)*(1.-smoothstep(.71,1.,q.y))*(1.-smoothstep(.29,.49,abs(q.x)));
+  gl_FragColor=vec4(.23,.294,.365,.154*mist*fade*max(0.,.31+.96*curl+.8*eddy.g));
+}`;
+
+function gripAngle(axis:T.Vector3,fingers:T.Vector3){
+  axis.normalize();
+  const side=new T.Vector3().crossVectors(fingers,axis).normalize();
+  return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(side,new T.Vector3().crossVectors(axis,side),axis));
+}
+
 export function cigarette(scene:T.Scene,grain:T.Texture){
   const root=new T.Group();
   const key=new T.Color(),fill=new T.Color();
@@ -129,38 +171,47 @@ export function cigarette(scene:T.Scene,grain:T.Texture){
   const solid=new T.Mesh(grip(),new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,toneMapped:false}));
   const wisp=new T.Mesh(new T.PlaneGeometry(),new T.ShaderMaterial({vertexShader:smokeVertex,
     fragmentShader:smokeFragment,uniforms,transparent:true,depthWrite:false,toneMapped:false}));
-  wisp.frustumCulled=false;
-  solid.layers.set(4);wisp.layers.set(4);
-  root.add(solid,wisp);scene.add(root);
+  const release={value:0};
+  const breath=new T.Mesh(wisp.geometry,new T.ShaderMaterial({vertexShader:breathVertex,fragmentShader:breathFragment,
+    uniforms:{grain:{value:grain},release},transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));
+  wisp.frustumCulled=breath.frustumCulled=false;
+  solid.layers.set(4);wisp.layers.set(4);breath.layers.set(4);
+  root.add(solid,wisp,breath);scene.add(root);
   root.name='Night stop / cigarette';
   root.scale.setScalar(.00049);
-  const axis=new T.Vector3(.65,.408,.66).normalize();
-  const side=new T.Vector3().crossVectors(new T.Vector3(.324,.72,-.655),axis).normalize();
-  const pose=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(side,new T.Vector3().crossVectors(axis,side),axis));
+  const pose=gripAngle(new T.Vector3(-.088,.65,-.765),new T.Vector3(.65,.801,.194));
+  const target=gripAngle(new T.Vector3(-.086,.34,-.935),new T.Vector3(.875,.49,-.12));
+  const place=gesture();
   const angle=new T.Euler(),turn=new T.Quaternion();
-  return {root,update(camera:T.PerspectiveCamera,player:Walker,age:number,motion:number,tea:boolean,light:number){
+  return {root,update(camera:T.PerspectiveCamera,player:Walker,age:number,motion:number,tea:boolean,light:number,puff:number,sip:number){
     const m=motion>.2?motion:0;
     const lift=m?smooth(age/.49)*smooth((burnTime-age)/.49):1;
     root.visible=lift>.001;
     if(!root.visible)return;
     camera.layers.enable(4);
-    rise.value=smooth((lift-.38)/.62);
+    const draw=smooth((puff-.45)/.28)*(1-smooth((puff-1.12)/.34));
+    release.value=clamp((puff-1.32)/1.1);
+    breath.visible=!!m&&release.value>0&&release.value<1;
+    rise.value=smooth((lift-.38)/.62)*(1-.81*draw);
     tip.value=coal-travel*clamp(age/burnTime);
     time.value=age*m;
     heat.value=(.78+.12*Math.sin(time.value*1.7)+.075*Math.sin(time.value*4.33)+.39*(1-smooth(age/2)))*smooth((burnTime-age)/2);
+    heat.value*=1+2.26*draw;
     pace.value=m*clamp(player.speed/3);
     fill.setHex(tea?0x647c9c:0x7593b7);
     key.setHex(tea?0xffb883:0xbddaff).multiplyScalar(light);
-    const distance=.385,span=Math.tan(T.MathUtils.degToRad(camera.fov)*.5)*distance;
+    const distance=.422,span=Math.tan(T.MathUtils.degToRad(camera.fov)*.5)*distance;
     const swing=pace.value*Math.sin(player.stride*Math.PI);
-    const x=-Math.min(.245,span*camera.aspect*.617)-.009*swing;
-    const y=-.61*span-.196*(1-lift)-.007*pace.value+.004*swing+.002*m*Math.sin(age*1.76);
-    root.position.set(x,y,-distance).multiplyScalar(.49).applyQuaternion(camera.quaternion).add(camera.position);
-    angle.set(-.31+.07*(1-lift),-Math.atan2(x,distance)+.031*swing,.025*m*Math.sin(1.15*age)+.18*(1-lift),'YXZ');
-    root.quaternion.copy(camera.quaternion).multiply(turn.setFromEuler(angle)).multiply(pose);
+    const x=-Math.min(.281,span*camera.aspect*.628)-.009*swing;
+    const y=-.536*span-.196*(1-lift)-.007*pace.value+.004*swing+.002*m*Math.sin(age*1.76);
+    const relax=smooth(sip/.52)*(1-smooth((sip-1.33)/.55));
+    root.position.set(x,y-(m?.04:0)*relax,-distance);
+    angle.set(-.065+.07*(1-lift),.031*swing,.025*m*Math.sin(1.15*age)+.18*(1-lift),'YXZ');
+    turn.setFromEuler(angle).multiply(pose);
+    place(root,camera,turn,target,puff,motion,false,true);
   },dispose(){
     root.removeFromParent();
     solid.geometry.dispose();solid.material.dispose();
-    wisp.geometry.dispose();wisp.material.dispose();
+    wisp.geometry.dispose();wisp.material.dispose();breath.material.dispose();
   }};
 }

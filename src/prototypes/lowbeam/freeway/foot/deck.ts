@@ -1,6 +1,7 @@
 import {lookoutFloor,onSummit,telescope,toCrossing,type HarbourGlass} from '../mountain/lookout.ts';
 import {OverlookWalk} from '../overlook/path.ts';
 import {regulars,top} from '../overlook/layout.ts';
+import {inPerson} from '../../regulars/presence.ts';
 import {drivers} from '../../drive.ts';
 import {Counter} from './counter.ts';
 import {counters,plaza} from '../../parking-area/plan.ts';
@@ -12,7 +13,7 @@ import {driverDoors} from '../../cars/door-spec.ts';
 import type {Drive} from '../../drive.ts';
 import {Walker} from '../../on-foot/path.ts';
 import {clamp} from '../../route.ts';
-import {body,place,relative,avoid,type Point,type Vehicle,type Fixture} from '../parking.ts';
+import {body,place,relative,avoid,driverPoint,type Point,type Vehicle,type Fixture} from '../parking.ts';
 import {placeSite,type Roadside} from '../service-sites.ts';
 import {enclosed} from '../visit.ts';
 
@@ -136,9 +137,14 @@ export class Deck {
     };
     if(this.meet&&this.meet.floor(p)>.001){
       if(this.meet.floor(p)<top-.01||p.x< -14.57)return;
-      for(const {driver} of this.meet.stalls){
-        const q=regulars[driver];
-        consider('host'+driver,'Talk to '+drivers[driver].name,{x:q.x,z:-q.along},2.64);
+      for(const {driver,x,along,yaw} of this.meet.stalls){
+        const key='host'+driver,title='Talk to '+drivers[driver].name;
+        const car={x,z:-along,yaw:yaw+Math.PI/2};
+        consider(key,title,driverPoint(p,car),3.1);
+        if(inPerson(driver)){
+          const q=regulars[driver];
+          consider(key,title,{x:q.x,z:-q.along},2.64,undefined,.18);
+        }
       }
       consider('broadcast','Quay Radio',{x:-11.62,z:.73},2.31);
       return hit;

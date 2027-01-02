@@ -16,7 +16,7 @@ slider('engine.pull','Power','Motor','Pull','m/s²',8.25,4,13,.25,'First gear ac
 slider('engine.boost','Power','Motor','Extra boost','m/s²',2.1,.5,6,.1,'Extra acceleration where the driven wheels can transmit it.');
 slider('engine.heat','Power','Motor','Heat gain','%/s',27,12,45,1,'Overboost temperature rise before cooling.');
 slider('engine.brake','Power','Motor','Braking','m/s²',11.8,6,18,.1,'Full braking on the straight.');
-slider('cam.follow','Camera','Chase','Follow rate','×',13,4,25,.5,'How closely the camera follows a lane change.',['lag']);
+slider('cam.follow','Camera','Chase','Follow rate','×',13,4,25,.5,'How quickly the chase camera catches up through bends and lane changes.',['lag']);
 slider('cam.distance','Camera','Chase','Behind car','m',6.55,4.5,10,.05,'Distance behind the axle centre in chase view.');
 slider('cam.height','Camera','Chase','Height','m',2.19,1.1,4,.01,'Camera height above the road in chase view.');
 slider('cam.fov','Camera','Chase','Field of view','°',50,38,80,1,'Vertical angle at a standstill.',['lens','zoom']);

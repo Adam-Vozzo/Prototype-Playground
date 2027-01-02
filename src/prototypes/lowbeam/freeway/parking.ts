@@ -18,6 +18,14 @@ export function place(p:Point,frame:Pose){
   const c=Math.cos(frame.yaw),s=Math.sin(frame.yaw);
   return {x:frame.x+p.x*c+p.z*s,z:frame.z+p.z*c-p.x*s};
 }
+// Project a conversation onto the near door, bonnet or boot of a parked
+// Orca. Keep the target inside the body so it stays in front of a walker
+// who is right up against it. For sightlines, stop just shy of the panels.
+export function driverPoint(p:Point,car:Pose,outside=false){
+  const {x,z}=relative(p,car);
+  const half=outside?1.17:.48,end=outside?2.57:1.48;
+  return place({x:clamp(x,-half,half),z:clamp(z,-end,end)},car);
+}
 export function body(v:Vehicle):Fixture{
   const m=models[v.car];
   return {...v,wide:m.half+.068,long:m.nose+.08};

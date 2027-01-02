@@ -54,7 +54,7 @@ export function makeClock(){
   }
   return (c:Ink,time:string,x:number,y:number,h:number,width:number,warning=false)=>{
     c.save();c.translate(x,y);
-    const cols=8.2*(time.length-4)+4.5+21*.76;
+    const cols=time.includes('.')?8.2*(time.length-4)+4.5+21*.76:8.2*(time.length-1)+4.5;
     c.transform(Math.min(h/10,width/cols),0,-.158*h/9,h/9,0,0);
     for(const ch of time){
       const n=ch===':'?10:ch==='.'?11:Number(ch),small=n>=10;

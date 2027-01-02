@@ -1,0 +1,66 @@
+/* Keep the upper left clear for the parked car. The portrait runs into
+   the two screen edges where the illustrated shoulders end. */
+.lb-game .lb-walk .lb-desk.lb-dialogue{
+  position:absolute;inset:0;width:100%;height:100%;max-height:none;transform:none;
+  display:flex;align-items:flex-end;overflow:clip;border:0;box-shadow:none;
+  padding:4cqh 4.5cqw 6cqh;isolation:isolate;
+  background:linear-gradient(transparent 18%,#030a1217 40%,#05090ecf)
+}
+.lb-dialogue>img{
+  position:absolute;bottom:-4%;right:-1.5%;width:auto;height:min(92cqh,56cqw);
+  pointer-events:none;filter:drop-shadow(-5px 7px 13px #08060985)
+}
+.lb-dialogue>article{
+  position:relative;z-index:1;max-height:100%;width:min(59cqw,112cqh);overflow:auto;scrollbar-width:thin;
+  padding:clamp(16px,1.25cqw,36px) clamp(20px,2cqw,60px) clamp(19px,1.6cqw,48px);
+  border-left:clamp(4px,.4cqw,10px) solid var(--driver);
+  background:linear-gradient(105deg,#091118f7,#0b151fee);
+  box-shadow:0 7px 24px #0006;
+  font-size:calc(clamp(13px,.86cqw,24px)*var(--lb-size,1))
+}
+.lb-dialogue header{display:flex;align-items:center;gap:1.2em}
+.lb-game .lb-dialogue h2{
+  margin:0;color:var(--driver);font:italic 800 2em/1.1 var(--lb-display);
+  text-transform:uppercase;letter-spacing:.02em
+}
+.lb-game .lb-dialogue small{
+  font-size:.94em;font-weight:700;letter-spacing:.14em;color:#d5d1c2;white-space:pre-wrap
+}
+.lb-game .lb-dialogue .lb-close{
+  min-width:44px;min-height:44px;margin:0 -.7em 0 auto;padding:0;flex:none;
+  color:#d8deda;box-shadow:none;border:0
+}
+.lb-game .lb-dialogue p{
+  margin:.36em 0 .8em;line-height:1.38;font-size:1.56em;letter-spacing:.002em;
+  color:#fff9e9;text-wrap:pretty
+}
+.lb-game .lb-dialogue div{grid-template-columns:repeat(2,minmax(0,1fr));gap:.52em}
+.lb-game .lb-dialogue div:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.lb-game .lb-dialogue div button{
+  min-height:3.15em;font-size:1em;font-weight:700;line-height:1.18;gap:.6em;
+  border:1px solid #9cb7c735;border-radius:3px;padding:.62em .85em;background:#b8e1ff0f
+}
+.lb-game .lb-dialogue div button:disabled{opacity:.78}
+.lb-game .lb-dialogue div button[aria-pressed=true]{
+  color:#acffe1;border-color:#98ffc868;background:#142a26;opacity:1;box-shadow:none
+}
+.lb-game .lb-dialogue div button svg{margin-left:auto}
+.lb-game .lb-dialogue div em{font-size:.86em;margin-top:.3em;color:#c3d2d4;line-height:1.3}
+.lb-game .lb-dialogue div i{height:1.35em;flex-basis:.42em}
+.lb-game .lb-dialogue button:hover:enabled{background:#31434e;color:#fff}
+.lb-game .lb-dialogue button:is(:focus-visible,:active):enabled,
+.lb-game[data-input=pad] .lb-dialogue button:focus:enabled{
+  outline:2px solid var(--driver);outline-offset:-2px;background:#25343f;color:#fff
+}
+.lb-game .lb-dialogue button:active:enabled{transform:scale(.98)}
+@container lowbeam (max-aspect-ratio: 3/2){
+  .lb-dialogue>article{width:66cqw}
+}
+@container lowbeam (min-aspect-ratio: 2/1){
+  .lb-dialogue>article{width:55cqw;font-size:calc(clamp(14px,1.6cqh,24px)*var(--lb-size,1))}
+}
+@media (prefers-reduced-motion:no-preference){
+  /* The panel persists when an answer replaces its contents. */
+  .lb-game .lb-walk .lb-dialogue{animation:lb-speak .15s var(--ease-out,ease-out)}
+}
+@keyframes lb-speak{from{opacity:.45}}

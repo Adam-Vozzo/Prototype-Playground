@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {Euler,Group,PerspectiveCamera,Quaternion,Vector3} from 'three';
+import {gesture} from '../src/prototypes/lowbeam/freeway/foot/gesture.ts';
 import {Drive,newProfile} from '../src/prototypes/lowbeam/drive.ts';
 import {Journey} from '../src/prototypes/lowbeam/freeway/journey.ts';
 import {Deck} from '../src/prototypes/lowbeam/freeway/foot/deck.ts';
@@ -93,4 +95,67 @@ test('an unaffordable cigarette or a directions-only counter cannot charge cash'
   assert.equal(counter.light(d),false);
   assert.equal(counter.litAt,undefined);
   assert.equal(profile.cash,29);
+});
+
+test('a sip and a draw share the walk clock and never charge or overlap',()=>{
+  for(const link of [17,71,teaHouse.link]){
+    const {counter,d,profile}=visit(link,540);
+    assert.equal(counter.use('drink',0),false);
+    assert.equal(counter.use('smoke',0),false);
+    assert.ok(counter.serve(d));
+    assert.ok(counter.light(d));
+    const cash=profile.cash;
+    assert.ok(counter.use('drink',0));
+    assert.equal(counter.elapsed('drink',.5),0); // cup still rising
+    assert.equal(counter.active(.5),'drink');
+    assert.equal(counter.use('drink',1.4),false);
+    assert.equal(counter.use('smoke',1.6),false);
+    assert.equal(counter.elapsed('smoke',1.61),0);
+    const sip=counter.elapsed('drink',1.81);
+    assert.ok(sip>0);
+    assert.equal(counter.elapsed('drink',1.81),sip);
+    assert.equal(counter.active(3),undefined);
+    assert.ok(counter.use('smoke',3));
+    assert.equal(counter.active(4.55),'smoke');
+    assert.equal(counter.use('drink',4.55),false);
+    assert.equal(counter.active(5.6),undefined);
+    assert.ok(counter.use('smoke',6));
+    counter.stubOut();
+    assert.equal(counter.active(6.6),undefined);
+    assert.equal(counter.use('smoke',7),false);
+    assert.ok(counter.use('drink',7));
+    assert.equal(profile.cash,cash);
+    d.clock=9;
+    assert.ok(counter.light(d));
+    assert.equal(counter.active(9),undefined);
+    assert.equal(counter.use('smoke',d.clock+burnTime-.01),false);
+    assert.equal(counter.use('smoke',d.clock+burnTime),false);
+    assert.ok(counter.use('drink',d.clock+burnTime));
+  }
+});
+
+test('cup, can and filter reach the mouth in camera space and lower without drift',()=>{
+  const camera=new PerspectiveCamera(),root=new Group(),place=gesture();
+  camera.position.set(447.1,5.31,-1380.6);
+  camera.rotation.set(-.19,2.7,.05,'YXZ');
+  camera.updateMatrixWorld();
+  for(const item of ['tea','coffee','smoke']){
+    const tea=item==='tea',smoke=item==='smoke';
+    // Cigarette geometry is authored in mm. Tin and cup use metres.
+    const point=smoke?new Vector3(0,0,-16):new Vector3(0,tea?.112:.123,tea?.034:.028);
+    root.scale.setScalar(smoke?.00049:.49);
+    function sample(seconds,motion=1){
+      root.position.set(smoke?-.24:.24,-.22,-.45);
+      const rest=new Quaternion().setFromEuler(new Euler(.03,.24,-.08));
+      const target=new Quaternion().setFromEuler(new Euler(smoke?2.8:.58,-.1,.03));
+      place(root,camera,rest,target,seconds,motion,tea,smoke);
+      return camera.worldToLocal(root.localToWorld(point.clone()));
+    }
+    const start=sample(0),lip=sample(.93);
+    assert.ok(start.x*(smoke?-1:1)>.09);
+    assert.ok(Math.abs(lip.x)<.008&&lip.y<-.03&&lip.y>-.045&&lip.z<-.06&&lip.z>-.07);
+    assert.ok(sample(1.08).distanceTo(lip)<1e-8);
+    assert.ok(sample(2).distanceTo(start)<1e-8);
+    assert.ok(sample(.93,0).distanceTo(start)<.15*lip.distanceTo(start));
+  }
 });

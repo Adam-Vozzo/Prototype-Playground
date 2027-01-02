@@ -16,12 +16,14 @@ const driving=[
 const walking=[
  ['Move','WASD','Left stick'],
  ['Look','Drag / Arrows','Right stick'],
- ['Interact','E','A'],
- ['Crouch','C','X'],
- ['Guide or orders','G','RB'],
- ['Take a photo','F','Y'],
- ['Radio','R','LB'],
- ['Leave','Esc','B']
+ ['Interact','E','A / RB'],
+ ['Crouch','C','R3'],
+ ['Find car or keys','G','Y'],
+ ['Drink','F','X'],
+ ['Smoke','Q','LB'],
+ ['Radio','R','—'],
+ ['Map','M','View'],
+ ['Phone','Esc','Menu / B']
 ];
 
 function bindings(rows:string[][]){
@@ -49,6 +51,7 @@ const cards=[
   tip('Radio relay','Follow the lit arrows over the lanes and reach the finish before the deadline. Hit the centre for extra boost. Soundcheck unlocks the Tobi.')+
   tip('Nami Pass','Brake before tight bends. Clip the striped inside edge at speed without hitting the rail. Seven clean apexes inside the time limit earn bronze and Sunward.')],
  ['On foot',bindings(walking)+
+  tip('Rest stops','Buy a coffee at Tern Point or tea at Nami Pass. Step away from the counter to drink or smoke. Use the ashtray at the counter to put out a cigarette.')+
   tip('Bay 06','Choose Walk in the garage. Try the drinks machine for three deliveries and new paints. Open a car door to climb inside.')+
   tip('Overlook 07','Choose Car meet. Press G for directions and E to talk to a driver. In a pair run, take turns following and leading to unlock High Water on the radio.')],
  ['Photo',

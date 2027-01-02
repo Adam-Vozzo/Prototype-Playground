@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {headLight} from '../../road.ts';
 import {airGLSL,surveyGLSL,type RidgeAir} from '../air.ts';
 
 export type TreeShade={map:T.DataTexture;glsl:string};
@@ -10,9 +11,6 @@ varying vec3 landN;
 varying vec4 landData;
 void main(){
   landP=position;
-  // The downhill end of the night route is a headland, sloping down to
-  // the sea before the access viaduct meets the parking deck.
-  landP.y-=rEstuary*270.*smoothstep(200.,265.,tidalEdge(position));
   // Ease small loose rock back into the bed before the patch leaves view.
   if(detail.w>.01&&detail.w<.75){
     float reach=detail.w<.25?82.:detail.w<.5?238.:670.;
@@ -138,6 +136,13 @@ void main(){
   float water=rain*(stone*.62+gravel*.38+.16)*(.36+.64*fissure)*(1.-moss*stone*.78);
   colour+=rSky*(.014+.14*grazing)*water*ambient*smoothstep(-.19,.72,spec.y);
   colour+=rKey*direct*light*glint*(.019+.16*water);
+  if(rEstuary>.5){
+    // The headlight cutoff follows the rack, grade and the actual high
+    // beam distance. Preserve the shape of wet rock outside the pool.
+    vec3 L=lampPos-p;
+    float incidence=clamp(dot(L,N)*inversesqrt(max(.001,dot(L,L))),0.,1.);
+    colour=colour*.36+base*beam(p)*(.16+.63*incidence)*access;
+  }
   gl_FragColor=vec4(ridgeFog(colour,p),1.);
 }
 `;
@@ -161,7 +166,7 @@ export function finish(air:RidgeAir,maps:{stone:Uint8Array;earth:Uint8Array;cove
     name:'Nami / coastal ridge',
     uniforms:{...air.u,stoneMap:{value:stoneMap},earthMap:{value:earthMap},coverMap:{value:coverMap},
       landQuality:quality,forestMap:{value:shade?.map??null}},
-    vertexShader,fragmentShader:airGLSL+(shade?.glsl??'float forestOcclusion(vec2 p){return 0.;}')+fragment,
+    vertexShader,fragmentShader:airGLSL+headLight+(shade?.glsl??'float forestOcclusion(vec2 p){return 0.;}')+fragment,
     toneMapped:false,
   });
   return {material,quality,dispose(){

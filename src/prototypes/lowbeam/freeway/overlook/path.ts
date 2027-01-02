@@ -1,3 +1,4 @@
+import { inPerson } from '../../regulars/presence.ts';
 import { clamp } from '../../route.ts';
 import { paths,type Bounds } from '../foot/paths.ts';
 import { avoid,type Point,type Fixture } from '../parking.ts';
@@ -16,6 +17,7 @@ const fixtures=(link:number)=>{
   ];
   for(const {along,x,yaw,driver} of guests(link)){
     all.push(house(along,x,driver===4?1.03:.962,2.274,yaw+Math.PI/2));
+    if(!inPerson(driver))continue;
     const q=regulars[driver];
     all.push(house(q.along,q.x,.284,.356,q.yaw+Math.PI/2));
   }

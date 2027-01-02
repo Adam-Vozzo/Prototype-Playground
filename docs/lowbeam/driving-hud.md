@@ -12,13 +12,17 @@ The driver should recognize their car by the glow at the bottom of the screen. A
 
 ## Free roam
 
+The LT-02 displays local game time in 24-hour format. The Q6 opens on the same minute. Both read the [night clock](../../src/prototypes/lowbeam/night-time.ts), which starts at 02:17, advances by a minute every 60 seconds in the world and stops while paused. The trip distance, pass count, yen and streak remain visible.
+
+Under Picture, UI size sets the preferred scale for desktop instruments, the phone and walking controls. Small uses the original scale, Normal starts at 121% and Large at 136%. Each instrument still respects the available space. If the tachometer and accessory cluster would reach the rear lamps, fuel and condition move next to the map.
+
 The two extra instruments show the car's remaining fuel and condition. Full is 100% on both. The petrol-blue pump turns amber and reads LOW at 20% fuel or less, then EMPTY at zero. The wrench reads REPAIR when damage reaches 50%. Its percentage still shows the condition left. Both work in cockpit view. Where the round pods would cover the car, a pair of small illuminated windows carries the same symbols and readings.
 
 The sat-nav points up the road. The amber dart shows the car's heading relative to that road. The white end of the compass needle points north as the grid and road network turn. The small lamp on the lower bezel turns mint when a destination is set. Higher roads have a dark edge at a crossing. The white line is the current road and the mint line traces the GPS itinerary. A mint bullseye marks the destination. Night Owl stations use a blue pump, which turns mint when selected. A short leader keeps the pump clear of the car arrow on approach. The lower edge of the LCD gives the current road code and district, then the GPS destination and remaining road distance.
 
 At 450 m to a split, both road codes, arrows and names come up together. The mint lens and LEFT or RIGHT tell you which way the GPS recommends. An amber index under the sign shows the lane you occupy on the split road. With no destination, both branches remain neutral. A result or temperature warning sits below the board. When a camera notice or a short display competes for that space, the message temporarily takes the place of the earnings row.
 
-Crossing a sprint mark switches the main clock to the flying kilometre and counts down to its finish. The finish tape fills over those 1,000 metres. Contact turns the tape coral and changes the heading to SPRINT / HIT. After the run, the drive clock and trip distance return while the result appears in the upper callout. Distances and speeds use the player's selected units.
+Crossing a sprint mark switches the main clock to the flying kilometre and counts down to its finish. The finish tape fills over those 1,000 metres. Contact turns the tape coral and changes the heading to SPRINT / HIT. After the run, the time of night and trip distance return while the result appears in the upper callout. Distances and speeds use the player's selected units.
 
 ## The equipment
 

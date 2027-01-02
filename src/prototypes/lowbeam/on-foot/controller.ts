@@ -1,3 +1,4 @@
+import { dialogue } from '../identity/crew.ts';
 import { drivingPad as gamepad } from '../controls.ts';
 import type { Visit } from '../meet/visit.ts';
 import { ArrowLeft,Camera,Coffee,ChevronsDown,MapPin,X } from 'lucide';
@@ -103,6 +104,7 @@ export function createWalk(host:HTMLElement,p:Profile,opt:Options,touch:boolean,
      if(item.sub){const sub=document.createElement('em');sub.textContent=item.sub;text.append(sub);}
      b.append(text);list.append(b);
    }
+   dialogue(panel,id);
    panel.scrollTop=scroll;
    const target=selected&&panel.querySelector<HTMLButtonElement>('[data-order="'+selected+'"]:enabled');
    if(target)target.focus({preventScroll:true});else focusBy(0,true);
@@ -274,15 +276,16 @@ export function createWalk(host:HTMLElement,p:Profile,opt:Options,touch:boolean,
    if(active){
      const face=active==='engine'?hoodSpecs[p.car].aim:roof?.aim(active);
      if(face||active.startsWith('drop')){
-       // Frame the actual landing point in the part of the view the
-       // receipt leaves open. Keep the moment of contact in the shot.
+       // The work order leaves the right side open. In a conversation
+       // keep the car in the open space above the line on the left.
+       const talking=panel.classList.contains('lb-dialogue');
        const spot=face??calls[Number(active.slice(4))];
        const x=spot.x-player.x,z=spot.z-player.z;
        const tan=Math.tan(player.fov*Math.PI/360);
        const phone=root.clientWidth<=550&&root.clientHeight>445;
-       const space=phone?0:Math.min(.67,(panel.offsetLeft+panel.offsetWidth)/Math.max(1,root.clientWidth));
-       const aim=Math.atan2(x,-z)-Math.atan(tan*Math.min(.97,aspect*space*.93));
-       const tilt=Math.atan2(spot.y+(face?0:.125)-player.eye,Math.hypot(x,z))-(phone?Math.atan((face?.55:.45)*tan):.02);
+       const space=phone?0:talking?-.34:Math.min(.67,(panel.offsetLeft+panel.offsetWidth)/Math.max(1,root.clientWidth));
+       const aim=Math.atan2(x,-z)-Math.atan(tan*Math.max(-.72,Math.min(.97,aspect*space*.93)));
+       const tilt=Math.atan2(spot.y+(face?0:.125)-player.eye,Math.hypot(x,z))-(phone?Math.atan((face?.55:.45)*tan):talking?Math.atan(.33*tan):.02);
        const amount=opt.motion>.2?1-Math.exp(-dt*14):1;
        const turn=aim-player.yaw;
        player.turn(Math.atan2(Math.sin(turn),Math.cos(turn))*amount,(tilt-player.pitch)*amount);

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {features,hosts,lamps,halfX,halfZ,site,friendKinds,wheelStops,kiosk,callbox,inlets} from './layout.ts';
+import {features,hosts,onDeck,lamps,halfX,halfZ,site,friendKinds,wheelStops,kiosk,callbox,inlets} from './layout.ts';
 import {randomStream} from '../route.ts';
 import {axle,rivalGear} from '../cars/rival-gear.ts';
 import {liveries,rivalHead,RIVAL_TAIL} from '../cars/rival.ts';
@@ -157,7 +157,7 @@ function markings(canvas:HTMLCanvasElement,soles:T.Matrix4[],model:number){
  }
  for(const {x,z,yaw} of wheelStops)work(x,z,yaw,()=>contact(0,0,.59,.184,.116,230));
  for(const [x,,z] of lamps)contact(x,z,.526,.526,.32,223);
- for(const {person:p} of hosts){
+ for(const {person:p} of onDeck){
    contact(p.x,p.z,.31,.26,.52,62);shade(p.x,p.z,.39,.34,1.54);
  }
  for(const {elements:m} of soles){

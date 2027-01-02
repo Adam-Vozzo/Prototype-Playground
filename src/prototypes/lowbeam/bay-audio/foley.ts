@@ -86,6 +86,27 @@ function make(ctx: BaseAudioContext, kind: Contact, take: number) {
       rub(.061+take*.005,.116,260,1892,.24,.013);
       break;
     }
+    case 'draw':
+      rub(0, .61, 904, 4052, .46, .164);
+      rub(.137, .412, 1447, 5375, .29, .096);
+      for (let i=0;i<8;i++) rub(.125+random()*.29,.009,1890,6682,.076*random());
+      break;
+    case 'exhale':
+      rub(.004, .956, 143, 984, .53, .18);
+      rub(.086, .89, 320, 1568, .37, .253);
+      rub(.194, .65, 1316, 3400, .063, .152);
+      break;
+    case 'sip':
+      rub(.008,.28,340,1600,.49,.085);
+      rub(.042,.27,770,4500,.135,.061);
+      for (let i=0;i<17;i++) {
+        const t=.027+random()*.173;
+        ring(t,473+random()*502,.024,.043+random()*.044);
+      }
+      rub(.31,.126,124,644,.64,.034);
+      ring(.337,201,.046,.092);
+      rub(.377,.094,220,870,.34,.015);
+      break;
     case 'lighter':
       // A thumb rolls the ratchet. Each tooth strikes a little faster,
       // then the metal lever bottoms out and cuts off the gas.

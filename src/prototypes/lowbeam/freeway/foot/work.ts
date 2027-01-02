@@ -1,3 +1,4 @@
+import { dialogue } from '../../identity/crew.ts';
 import type { Deck } from './deck.ts';
 import { conversation,followLead } from '../overlook/talk.ts';
 import type { Roadside } from '../service-sites.ts';
@@ -165,6 +166,7 @@ export function workOrder(frame:HTMLElement,drive:Drive,opt:Options,site:Roadsid
       menu.onclick=()=>open('build',id);
       ui.querySelector('footer')!.prepend(menu);
     }
+    ui.classList.toggle('lb-workorder',!dialogue(ui,id));
     const buttons=options();
     // Pressing Use twice must never spend money. Start on the free exit
     // and require explicit focus or a click on the price.

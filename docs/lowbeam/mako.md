@@ -2,7 +2,7 @@
 
 Mako used to work the last crossing. The embroidered ferry, the watch on her left wrist and the token on her right hip tie the costume to her tip about the crew at Ferry Landing. The watch, zipper and token each have a distinct highlight against the heavy fabric.
 
-This is a one-driver art test. The four other drivers keep their existing models. The car with portrait dialogue is a separate comparison image. It does not change the game, saves or interactions.
+Mako is the only driver model on the deck. Approach her or her car to talk. The [illustrated portrait](../../src/prototypes/lowbeam/identity/mako.webp) accompanies her lines and appears on the Q6. Tetsu, Kei, Yuri and Rei answer at their cars through the same [conversation panel](../../src/prototypes/lowbeam/identity/crew.ts). Their old models stay in the source for future studies.
 
 ## Construction
 
@@ -32,4 +32,4 @@ The desktop fixture tracked 720 frames at 60 Hz, including interrupted gestures.
 
 A 12-second camera study on Q1 sampled the production animation in the game renderer at 1920 × 1080 and 30 frames per second. After a full-body approach, the shot cuts to the wave, travels past the sleeve from the side and pulls away during the offer. The same two conversation states drive the gesture. Frames 87, 118, 180, 239 and 272 count from zero and isolate the stance, crest of the wave, shoulder in profile, portrait and hand extension. All 360 frames rendered with no reported WebGL errors. The right wrist rose 49 cm from rest during the wave. This is a staged camera pass. It makes no measurement of live frame pacing.
 
-Run `node --test scripts/test-lowbeam-regulars.mjs` to check the bind pose, distance switch and gesture transitions without a browser. Art direction and the appeal of the portrait alternative still require human judgment.
+Run `node --test scripts/test-lowbeam-regulars.mjs` to check the bind pose, distance switch and gesture transitions without a browser. Run `node --test scripts/test-lowbeam-car-meet.mjs` to check the interactions at each car. Compare Mako’s wave and her close portrait as you approach from either side of the red car.
