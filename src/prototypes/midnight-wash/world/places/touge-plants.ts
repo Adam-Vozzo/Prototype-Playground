@@ -71,7 +71,7 @@ export function sugi(m: Mesher, r: Rng, x: number, y: number, z: number, h: numb
   if (!near) { card(m, x, y + h * 0.5 - 0.5, z, h * 0.25, h * 0.5, r.pick(LEAF.SUGI), c, seed, 0, 1, 0, 0.12); return; }
   const rad = (old ? 0.018 : 0.012) * h + r.range(0, 0.1), lx = r.range(-0.4, 0.4), lz = r.range(-0.4, 0.4), bare = h * r.range(0.3, 0.44);
   m.use({ color: [0.145, 0.105, 0.105], kind: K.BARK, seed, glow: shade(bare + 0.4) });
-  const up = bare + (h - bare) * 0.22; limb(m, [[x, y - 0.9, z, rad * 1.9, 0.5], [x, y + 0.1, z, rad * 1.45, 0.3], [x + lx * 0.05, y + 1.3, z + lz * 0.05, rad], [x + lx * 0.7, y + up, z + lz * 0.7, rad * 0.58]], old ? 8 : 6);
+  const up = bare + (h - bare) * 0.22; limb(m, [...(old ? [[x, y - 0.9, z, rad * 1.9, 0.5], [x, y + 0.1, z, rad * 1.45, 0.3]] : [[x, y - 0.5, z, rad * 1.8, 0.4]]), [x + lx * 0.05, y + 1.3, z + lz * 0.05, rad], [x + lx * 0.7, y + up, z + lz * 0.7, rad * 0.58]], old ? 8 : 5);
   const n = 11, turn = r.next() * 6.3;
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1), a = turn + i * 2.4, w = h * 0.12 * Math.pow(1 - t, 0.62) + 0.5, R = w * (i === n - 1 || i === 0 ? 0 : 0.62), nx = Math.cos(a), nz = Math.sin(a), size = (w * 0.86 + 0.75) * r.range(0.9, 1.15);
@@ -87,13 +87,13 @@ export function broad(m: Mesher, r: Rng, x: number, y: number, z: number, h: num
   const fork = [x + lx * 0.35, y + h * 0.42, z + lz * 0.35], rad = 0.028 * h, top = [x + lx, y + h * 0.66, z + lz], cells = o.cells ?? LEAF.BROAD, wide = h * 0.4;
   m.use({ color: [0.15, 0.115, 0.125], kind: K.BARK, seed, glow: shade(h * 0.42 + 0.9) });
   // Out of the ground on its roots and straight up, and only then over to where it leans.
-  limb(m, [[x - lx * 0.02, y - 0.9, z - lz * 0.02, rad * 2.1, 0.5], [x, y + 0.1, z, rad * 1.5, 0.3], [x + lx * 0.04, y + h * 0.1, z + lz * 0.04, rad], [x + lx * 0.16, y + h * 0.27, z + lz * 0.16, rad * 0.84], [fork[0]!, fork[1]!, fork[2]!, rad * 0.78]], 6);
+  limb(m, [[x - lx * 0.01, y - 0.5, z - lz * 0.01, rad * 1.95, 0.4], [x + lx * 0.04, y + h * 0.1, z + lz * 0.04, rad], [x + lx * 0.16, y + h * 0.27, z + lz * 0.16, rad * 0.84], [fork[0]!, fork[1]!, fork[2]!, rad * 0.78]], 6);
   const turn = r.next() * 6.3;
   for (let i = 0; i < 3; i++) {
     // Boughs bend up out of the fork and end inside the leaves.
     const a = turn + i * 2.1, ex = top[0]! + Math.cos(a) * wide * 0.5, ez = top[2]! + Math.sin(a) * wide * 0.5, e0 = top[1]! + r.range(-0.2, 1), ey = Math.max(e0, o.floor ? o.floor(ex, ez, 1, e0 - 1.6) + 1.6 : -1e9), mx = lerp(fork[0]!, ex, 0.42) + r.range(-0.3, 0.3), mz = lerp(fork[2]!, ez, 0.42) + r.range(-0.3, 0.3);
     if (ey > 1e8) continue;
-    m.use({ color: [0.075, 0.06, 0.08], kind: K.BARK, seed }); limb(m, [[fork[0]!, fork[1]! - rad * 0.9, fork[2]!, rad * 0.56], [mx, lerp(fork[1]!, ey, 0.62), mz, rad * 0.4], [ex, ey, ez, rad * 0.14]], 4, 3);
+    m.use({ color: [0.075, 0.06, 0.08], kind: K.BARK, seed }); limb(m, [[fork[0]!, fork[1]! - rad * 0.9, fork[2]!, rad * 0.56], [mx, lerp(fork[1]!, ey, 0.62), mz, rad * 0.4], [ex, ey, ez, rad * 0.14]], 3, 3);
     const size = h * 0.15, a_ = Math.max(ey + size * 0.2, o.floor ? o.floor(ex, ez, size, ey - size * 0.7) + size * 0.94 : -1e9); if (a_ < 1e8) card(m, ex, a_, ez, size, size * 0.94, cells[i % cells.length]!, c, seed, Math.cos(a) * 0.6, 0.3, Math.sin(a) * 0.6, 0.16);
   }
   // Leaves gather where the boughs part, or the trunk would end in mid-air.
@@ -116,13 +116,13 @@ export function pine(m: Mesher, r: Rng, x: number, y: number, z: number, h: numb
   // Where the middle of the trunk is, t of the way up, and how thick it is there: it leans, more as it goes, with one slow bend across the lean and back.
   const bow = (t: number): number => k * h * 0.11 * Math.sin(t * Math.PI * 1.55) * Math.min(1, t * 2.5), at = (t: number): Joint => [x + lean[0] * t ** 1.25 + ox * bow(t), y + h * 0.94 * t, z + lean[1] * t ** 1.25 + oz * bow(t), rad * (1 - 0.8 * t ** 1.15)];
   const bark: Brush = { color: [0.15, 0.1, 0.095], kind: K.BARK, seed, glow: shade(h * 1.25) };
-  m.use(bark); limb(m, [[x - lean[0] * 0.03, y - 1.2, z - lean[1] * 0.03, rad * 1.8, 0.45], [x, y + 0.1, z, rad * 1.42, 0.3], at(0.1), at(0.33), at(0.56), at(0.78), at(1)], stout > 1.2 ? 8 : 6);
+  m.use(bark); limb(m, [[x - lean[0] * 0.03, y - 1.2, z - lean[1] * 0.03, rad * 1.8, 0.45], [x, y + 0.1, z, rad * 1.42, 0.3], at(0.1), at(0.33), at(0.6), at(1)], stout > 1.2 ? 8 : foot ? 5 : 6);
   // Grass and scrub about the foot, so it grows out of the slope instead of standing on it.
   if (foot) for (let i = 0; i < 3; i++) { const a = turn + i * 2.1, w = rad * r.range(3, 4.6); stand(m, x + Math.cos(a) * rad * 2, y - 0.3, z + Math.sin(a) * rad * 2, w, w * 0.8, r.pick(i ? LEAF.TUFT : LEAF.SHRUB), tone(i ? GREEN.grass : GREEN.shrub, r), r.next(), 0.15); }
   const low = foot ? 0.4 : Math.min(0.8, Math.max(0.42, 7.6 / h)); // no bough low enough to hang over a lane
   for (let i = 0; i < 6; i++) {
     const t = lerp(low, 0.97, i / 5), q = at(t), a = turn + i * 2.5, reach = i === 5 ? 0 : h * 0.25 * (1.22 - t), px = q[0]! + Math.cos(a) * reach, pz = q[2]! + Math.sin(a) * reach, py = q[1]! + reach * 0.22, size = h * r.range(0.17, 0.23) * (1.28 - t * 0.5);
-    if (reach) { const s = at(t - 0.07), mid = 0.5; m.use(bark); limb(m, [[s[0]!, s[1]!, s[2]!, s[3]! * 0.5], [lerp(s[0]!, px, mid), lerp(s[1]!, py, 0.66), lerp(s[2]!, pz, mid), s[3]! * 0.36], [px, py, pz, s[3]! * 0.14]], 3, h * t); }
+    if (reach) { const s = at(t - 0.07), mid = 0.5; m.use(bark); limb(m, [[s[0]!, s[1]!, s[2]!, s[3]! * 0.5], ...(i < 2 ? [[lerp(s[0]!, px, mid), lerp(s[1]!, py, 0.66), lerp(s[2]!, pz, mid), s[3]! * 0.36]] : []), [px, py, pz, s[3]! * 0.14]], 3, h * t); }
     for (let j = 0; j < 2; j++) { const w = size * (1 - j * 0.28), back = j ? 0.3 : 0; card(m, lerp(px, q[0]!, back) + r.range(-0.3, 0.3) * size * j, py + size * (0.02 + j * 0.27), lerp(pz, q[2]!, back) + r.range(-0.3, 0.3) * size * j, w, w * PAD, r.pick(LEAF.PAD), c, seed, Math.cos(a) * 0.3, 0.9, Math.sin(a) * 0.3, 0.08); }
   }
 }

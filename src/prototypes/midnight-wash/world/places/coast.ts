@@ -177,7 +177,7 @@ export const dressCoast: Dresser = function* (c: ChunkCtx) {
       const u = use(s), out = r.range(a, b), h = u === 'wood' || a >= 38 ? spot(s, land, out, 2) : r.chance(0.06) && u !== 'village' ? spot(s, land, out, 2) : null; if (h === null || !stands(s, land, out, b > 70 ? 9 : 4.5)) continue; if (due(b <= 40 ? 11 : 2)) yield;
       const [x, y, z] = p as [number, number, number];
       if (b > 70) { const k = r.range(10, 14); stand(m, x, y - 4, z, k, k * 0.8, r.pick(LEAF.FOREST), tone(GREEN.pine, r), r.next()); }
-      else if (r.chance(0.5)) pine(m, r, x, y, z, r.range(8, 14), b > 40, undefined, out > 9); else broad(m, r, x, y, z, r.range(7, 12), GREEN.broad, { near: b <= 16, ...(out < 10 ? { floor: () => leg.at(s).y + 7.2 } : {}) }); // no leaf low enough to hang over a lane
+      else if (r.chance(0.5)) pine(m, r, x, y, z, r.range(8, 14), b > 30, undefined, out > 9); else broad(m, r, x, y, z, r.range(7, 12), GREEN.broad, { near: b <= 16, ...(out < 10 ? { floor: () => leg.at(s).y + 7.2 } : {}) }); // no leaf low enough to hang over a lane
     }
   }
 
