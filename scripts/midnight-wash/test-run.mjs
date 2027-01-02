@@ -191,8 +191,8 @@ if (!isMainThread) {
   const G = garage(K); if (G.length) { console.error('BROKEN\n  ' + G.join('\n  ')); process.exit(1); } console.log('The garage adds up');
   const t1 = Date.now(), W = wander(K, args.includes('--roads') ? num[0] ?? 60000 : 20000); console.log(`${W.forks} random forks in ${((Date.now() - t1) / 1000).toFixed(0)} s: ${W.bad.length ? 'BROKEN' : 'all fine'}`);
   if (W.bad.length) { console.error('  ' + W.bad.join('\n  ')); process.exit(1); } if (args.includes('--roads')) process.exit(0);
-  const jobs = [], results = [], only = args.filter((a) => /^[a-z]+$/.test(a));
-  const carsToo = args.includes('--cars'), CAR = K.CARS.map((c) => c.id);
+  const jobs = [], results = [], only = args.filter((a) => /^[a-z]+$/.test(a) && !K.CARS.some((c) => c.id === a));
+  const carsToo = args.includes('--cars'), CAR = K.CARS.map((c) => c.id).filter((c, _, all) => !all.some((x) => args.includes(x)) || args.includes(c));
   if (carsToo) { for (const car of CAR) for (const who of Object.keys(PILOTS)) if (!only.length || only.includes(who)) for (let i = 0; i < (num[0] ?? 48); i++) jobs.push({ car, who, seed: 900 + i }); }
   else if (parts) for (const id of ['', ...K.PARTS.map((p) => p.id).filter((id) => !only.length || only.includes(id))]) for (let i = 0; i < (num[0] ?? 24) * (id ? 1 : 3); i++) jobs.push({ part: id, seed: 500 + i });
   else for (const who of Object.keys(PILOTS)) if (!only.length || only.includes(who)) for (let i = 0; i < (num[0] ?? 24); i++) jobs.push({ who, seed: 1 + i, nights: num[1] ?? 5 });
