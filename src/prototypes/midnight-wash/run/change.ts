@@ -43,7 +43,7 @@ const WORDS: Partial<Record<Key, Word>> = {
   rainCool: w('Cooling in rain', '%', 0.6), tunnelCool: w('Cooling in tunnels', '%', 0.8), heatLimit: w('Heat limit', 'gauge', 25), cookedTime: lasts('Overheating recovery', 0.8),
   rainGrip: w('Wet grip', 'wet', 0.8), hotGrip: w('Grip when hot', '%', 0.1), fastGrip: w('Grip at top speed', '%', 0.15), brakeGrip: w('Grip when braking', '%', 0.14),
   wallDamage: spared('Armour against barriers', 0.5), hitDamage: spared('Armour against traffic'), wallScrub: spared('Speed kept on barriers', 0.5), mend: w('Self-repair', 'gauge a minute', 0.15), guard: w('Free hits per road', 'count', 1), bully: w('Shoving traffic', '%', 0.4),
-  notice: spared('Hidden from police', 0.5), shake: w('Losing the police', '%', 0.6), jolt: spared('Parcel protection', 0.4), cash: w('Money', '%', 0.25), nearCash: w('Near-miss pay', '%', 1), kmCash: w('Money per km', 'yen', 600), hitCash: w('Money per hit', 'yen', 2500), price: spared('Rest area discount', 0.1),
+  notice: spared('Hidden from police', 0.5), shake: w('Getting away from police', '%', 0.6), jolt: spared('Parcel protection', 0.4), cash: w('Money', '%', 0.25), nearCash: w('Near-miss pay', '%', 1), kmCash: w('Money per km', 'yen', 600), hitCash: w('Money per hit', 'yen', 2500), price: spared('Rest area discount', 0.1),
 };
 
 const written = (d: number, u: Unit): string => { const [k, after] = UNITS[u], n = Math.round(Math.abs(d) * k * (u === '%' || u === 'wet' ? 1 : 10)) / (u === '%' || u === 'wet' ? 1 : 10); return `${d < 0 ? '–' : '+'}${u === 'yen' ? '¥' : ''}${n.toLocaleString('en-GB')}${after}`; };

@@ -94,7 +94,7 @@ export class Hud {
     this.pedals?.update(dt); this.race(dt); this.behind(dt); this.jobs(dt); this.roads(); this.teach(dt, mode);
     if (this.bannerFor > 0) { this.bannerFor -= dt; flag(this.banner, 'off', this.bannerFor <= 0); }
     // Near misses pay beside the car, where you're already looking; the more in a row, the bigger it's written.
-    for (const e of sim.events) if (e.t === 'police' && e.phase === 'lost') this.shout('is-plain', 1.8, 'You lost the police.', icon(Siren, 22), text('span', '', 'You lost the police')); else if (e.t === 'round') restart(this.seal, 'mad'); else if (e.t === 'near') { this.near.textContent = `+¥${yen(this.nearCash)}`; this.near.style.setProperty('--side', String(e.side)); this.near.style.setProperty('--chain', String(Math.min(6, e.chain - 1))); this.nearFor = 1.1; restart(this.near); restart(this.nerveBox, 'fed'); }
+    for (const e of sim.events) if (e.t === 'police' && e.phase === 'lost') this.shout('is-plain', 1.8, 'You got away from the police.', icon(Siren, 22), text('span', '', 'You got away')); else if (e.t === 'round') restart(this.seal, 'mad'); else if (e.t === 'near') { this.near.textContent = `+¥${yen(this.nearCash)}`; this.near.style.setProperty('--side', String(e.side)); this.near.style.setProperty('--chain', String(Math.min(6, e.chain - 1))); this.nearFor = 1.1; restart(this.near); restart(this.nerveBox, 'fed'); }
     if (this.nearFor > 0) { this.nearFor -= dt; flag(this.near, 'off', this.nearFor <= 0); }
     // What you have is always there: it's half of which road to take.
     if (this.cashWas !== run.cash) { if (this.cashWas >= 0 && run.cash > this.cashWas) restart(this.purse.node, 'paid'); this.cashWas = run.cash; this.purse.set(`¥${yen(run.cash)}`); }
@@ -173,7 +173,7 @@ export class Hud {
       // Caught at 1, away at 0: near it's how long they've had you, far it's how nearly they've given up.
       const at = (L.caught / 100) * (1 - L.lost), was = this.copAt; this.copAt = damp(was, at, 0.12, dt); this.cop.style.transform = `translateX(${(this.copAt * 100).toFixed(1)}%)`;
       const away = L.lost > 0.02 || (this.jobSaid === 'away' ? at <= was + 0.004 : at < was - 0.02), words = at > 0.72 ? 'hot' : away ? 'away' : 'near';
-      if (words !== this.jobSaid) { this.jobSaid = words; this.jobName.textContent = words === 'hot' ? 'Nearly caught!' : words === 'away' ? 'Losing the police' : 'Police chasing you'; flag(this.job, 'away', words === 'away'); flag(this.job, 'hot', words === 'hot'); }
+      if (words !== this.jobSaid) { this.jobSaid = words; this.jobName.textContent = words === 'hot' ? 'Nearly caught!' : words === 'away' ? 'Getting away' : 'Police chasing you'; flag(this.job, 'away', words === 'away'); flag(this.job, 'hot', words === 'hot'); }
       say = `${this.jobName.textContent} ${Math.round(at * 10) * 10}% of the way to being caught`;
     } else { const v = sim.cargo.health / 100; say = `Parcel ${Math.round(v * 10) * 10}%`; fill(this.jobFill, v); }
     if (this.job.ariaLabel !== say) this.job.ariaLabel = say;
