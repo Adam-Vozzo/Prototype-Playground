@@ -24,15 +24,15 @@ export function cuts(leg: Leg, from: number, to: number, step: number): Cut[] {
 }
 
 /** One strip of surface between two cross-sections: points a, b on `p`, c, d on `q`, all as (d, h), with uv given. Normal worked out. */
-export function patch(m: Mesher, p: Cut, q: Cut, d0: number, h0: number, d1: number, h1: number, e0: number, g0: number, e1: number, g1: number, t0: number, t1: number, uAlong = true, t2 = t0, t3 = t1): void {
+export function patch(m: Mesher, p: Cut, q: Cut, d0: number, h0: number, d1: number, h1: number, e0: number, g0: number, e1: number, g1: number, t0: number, t1: number, uAlong = true, t2 = t0, t3 = t1, /** The brush for the corners on `q`, if it's another one than for those on `p`. */ there?: Brush, here?: Brush): void {
   const ax = p.x + p.c * d0, ay = p.y - p.bank * d0 + h0, az = p.z + p.n * d0, bx = p.x + p.c * d1, by = p.y - p.bank * d1 + h1, bz = p.z + p.n * d1;
   const cx = q.x + q.c * e1, cy = q.y - q.bank * e1 + g1, cz = q.z + q.n * e1, dx = q.x + q.c * e0, dy = q.y - q.bank * e0 + g0, dz = q.z + q.n * e0;
   const ux = cx - ax, uy = cy - ay, uz = cz - az, vx = dx - bx, vy = dy - by, vz = dz - bz;
   let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
   const ra: Vec = [p.s, d0 * p.k, h0], rb: Vec = [p.s, d1 * p.k, h1], rc: Vec = [q.s, e1 * q.k, g1], rd: Vec = [q.s, e0 * q.k, g0];
   const v = (x: number, y: number, z: number, along: number, t: number, r: Vec): void => (uAlong ? m.vert(x, y, z, nx, ny, nz, along, t, r) : m.vert(x, y, z, nx, ny, nz, t, along, r));
-  v(ax, ay, az, p.s, t0, ra); v(bx, by, bz, p.s, t1, rb); v(cx, cy, cz, q.s, t3, rc);
-  v(ax, ay, az, p.s, t0, ra); v(cx, cy, cz, q.s, t3, rc); v(dx, dy, dz, q.s, t2, rd);
+  v(ax, ay, az, p.s, t0, ra); v(bx, by, bz, p.s, t1, rb); if (there) m.use(there); v(cx, cy, cz, q.s, t3, rc);
+  if (here) m.use(here); v(ax, ay, az, p.s, t0, ra); if (there) m.use(there); v(cx, cy, cz, q.s, t3, rc); v(dx, dy, dz, q.s, t2, rd);
 }
 
 /** Runs a profile along the road beside the barrier. uv = (s, distance round the profile). `shape` may change with s if it keeps the same number of points. */

@@ -61,7 +61,7 @@ def build():
     top = cut(top, TOP, [(lid, 'hole'), (hood, 'paint@3')], where=UP); top = push(top, 'hole', (0, -.09, 0), 'gap').retag({'hole': 'gap'})
     top = cut(top, TOP, [(rpoly([(-1, -.83), (.55, -.79), (.55, -.755), (-1, -.795)], .008), 'gap')], where=UP)
     top = cut(top, TOP, [(rpoly([(-1, 1.75), (.64, 1.72), (.70, 1.9), (.72, 2.2), (-1, 2.2)], .01), 'paint@5')], where=UP)
-    parts.append(top)
+    top = shut(top, (door, 'paint@1')); parts.append(top)
     # ── cabin
     Rf = lambda x, z: curve((-.05, 1.283), (.12, 1.308), (.35, 1.318), (.62, 1.305), (.75, 1.285))(z) - .032 * (abs(x) / .52) ** 2.2
     cab = Cabin(base, roof, lambda x, z: H(x, z) - .012, Rf, lambda t: .014 if 2 < t < 3 else .02, lambda t: .03)

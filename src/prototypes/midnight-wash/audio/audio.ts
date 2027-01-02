@@ -1,5 +1,5 @@
 import { createAudio } from '../../../lib/audio';
-import type { PlaceId } from '../core/types';
+import type { CarState, PlaceId } from '../core/types';
 import { weatherNow } from '../core/weather';
 import type { Sim } from '../sim/sim';
 import { type BoxBeat, BoxSound } from './box';
@@ -114,6 +114,13 @@ export class Player {
     this.scene(D.on ? 'duel' : 'drive', spec.place, boss || due, D.on ? D.round : 0); this.back = false;
     this.driven = this.ctx.currentTime; this.road?.update(sim, dt, engine);
   }
+  /** Round a car park: your engine and your tyres, and nothing that's out on the road. `click` is a lever: into another gear, or the handbrake. The music stays what it is. */
+  lot(sim: Sim, car: CarState, dt: number, engine: string, click: 'gear' | 'brake' | null): void {
+    if (this.wreck) return; if (this.yard?.of !== sim) this.yard = { of: sim, sim: Object.create(sim, { car: { value: car, writable: true }, traffic: { value: [] }, events: { value: [] }, rival: { value: null } }) as Sim };
+    (this.yard.sim as { car: CarState }).car = car; this.driven = this.ctx.currentTime; this.road?.update(this.yard.sim, dt, engine);
+    if (click) { this.mix.shot('joint', { gain: click === 'gear' ? 0.16 : 0.24, rate: click === 'gear' ? 1.7 : 1.35 }); if (click === 'brake') for (const k of [0, 1, 2]) this.mix.shot('pen', { gain: 0.16, rate: 1.5 + k * 0.12, at: this.ctx.currentTime + 0.06 + k * 0.045 }); }
+  }
+  private yard: { of: Sim; sim: Sim } | null = null;
   ui(what: UiSound): void {
     const [id, gain] = UI[what]; this.mix.shot(id, { gain, out: this.mix.paper });
   }
@@ -162,6 +169,8 @@ export class Sound {
   /** Per frame while driving: engine, tyres, wind, traffic, and one-shots from sim.events. */
   drive(sim: Sim, dt: number, engine: string): void { this.want = { name: 'drive', place: sim.car.leg.spec.place }; this.player?.drive(sim, dt, engine); }
   /** UI sounds. */
+  /** Every frame while the car's being driven in or out of a rest area. */
+  lot(sim: Sim, car: CarState, dt: number, engine: string, click: 'gear' | 'brake' | null): void { this.player?.lot(sim, car, dt, engine, click); }
   ui(what: UiSound): void { this.player?.ui(what); }
   /** The mystery box. */
   box(what: BoxBeat, n = 0): void { this.player?.box(what, n); }

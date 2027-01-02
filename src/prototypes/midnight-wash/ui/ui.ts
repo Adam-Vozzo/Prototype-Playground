@@ -30,7 +30,7 @@ export class Ui {
   private byKeys = false;
   private page: HTMLElement | null = null; /** Pages on top of it, one over the other, each with what to go back to. */ private overs: { page: HTMLElement; back: Element | null }[] = [];
   private wipe = h('div', { class: 'mw-wipe', 'aria-hidden': 'true' }); private shown = '';
-  private wiping = false; /** Sound is paused with the game, even if the game's been swapped for another. */ private held = false; private pad = { was: 0, hold: 0 };
+  private wiping = false; /** Sound is paused with the game, even if the game's been swapped for another. */ private held = false; private pad = { was: 0, hold: 0 }; /** What's down on the pad. */ private pressed = 0;
   private desk: Desk;
   /** A page that opens under your hands while you're driving takes nothing until they've let go of the wheel and a short beat has passed. */
   private shut = { keys: false, until: 0, tap: 0 }; private down = new Set<string>();
@@ -50,23 +50,27 @@ export class Ui {
   }
 
   constructor(private game: Game, private hands: Hands) {
-    this.guard(hands.signal);
+    this.guard(hands.signal); const first = { capture: true, ...(hands.signal && { signal: hands.signal }) };
+    addEventListener('pointerdown', () => this.skip(true), first); addEventListener('keydown', (e) => { if (!e.repeat && !/^(Escape|KeyP|Tab)$|^(Alt|Control|Meta)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) this.skip(/^(Arrow|Space|Shift|Key[WASDFC]$)/.test(e.code)); }, first);
     const self = this;
     this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true));
     this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: (n) => hands.look?.(n), cue: (w, n) => hands.sound?.box(w, n), get hero() { return hands.hero?.() ?? null; }, box: () => { if (game.phase === 'garage') this.cover(boxPage(this.desk, () => { this.desk.close(); this.page?.dispatchEvent(new Event('turned')); })); else this.sweep(() => { game.go('garage'); this.cover(boxPage(this.desk, () => this.desk.home())); }); }, shot: (w, t) => hands.shot?.(w, t) ?? h('canvas'), mark: (id, broke) => this.row.mark(id, broke),
-      begin: () => this.sweep(() => game.begin()), carryOn: () => this.sweep(() => game.carryOn()), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => this.sweep(() => game.leave()) };
-    game.turn = (f) => this.sweep(f);
+      begin: () => this.sweep(() => game.begin()), carryOn: () => this.sweep(() => game.carryOn()), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => { if (game.films) game.leave(); else this.fade(() => game.leave()); } };
+    game.turn = (f) => this.fade(f);
     this.root.append(this.hudBox.root, this.hudBox.live, this.row.root, this.wipe);
     this.root.addEventListener('keydown', (e) => { this.byKeys = true; this.key(e); }); this.root.addEventListener('pointerdown', () => { this.byKeys = false; });
   }
 
+  /** Nobody has to watch the car park itself: any press gets you there. But a thumb that was steering a moment ago hasn't asked for anything. */
+  private skip(steering: boolean): void { const f = this.game.film; if (f && !f.open && !(steering && f.what === 'in' && f.part === 'road' && f.t < 0.6)) this.game.skip(); }
+
   /** Called whenever game.phase changes. */
   phase(): void {
-    const { game } = this, p = game.phase, driving = p === 'drive'; if (this.desk.hero) { this.desk.hero.want = null; this.desk.hero.covered = false; } this.clear(); if (this.shown === 'drive' && !driving) this.hold(); else if (driving) this.shut.keys = false;
+    const { game } = this, watching = game.phase === 'parking' && !!game.film && !game.film.open, p = watching ? 'film' : game.phase, driving = p === 'drive'; if (this.desk.hero) { this.desk.hero.want = null; this.desk.hero.covered = false; } this.clear(); if ((this.shown === 'drive' || this.shown === 'film') && !driving) this.hold(); else if (driving) this.shut.keys = false;
     if (game.paused || this.held) { game.paused = this.held = false; this.hands.sound?.pause(false); } flag(this.row.root, 'off', game.paused);
     const next = p === 'title' ? titlePage(this.desk, this.hands.art) : p === 'garage' ? garagePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk)
       : p === 'dawn' ? dawnPage(this.desk, () => this.set(endPage(this.desk), true)) : p === 'over' ? endPage(this.desk) : null;
-    flag(this.hudBox.root, 'away', !driving); this.hudBox.root.inert = !driving; flag(this.hudBox.root, 'dim', game.paused); if (driving && this.shown !== 'reward' && this.shown !== 'parking') this.hudBox.reset();
+    flag(this.hudBox.root, 'away', !driving); this.hudBox.root.inert = !driving; flag(this.hudBox.root, 'dim', game.paused); if (driving && this.shown !== 'reward' && this.shown !== 'parking' && this.shown !== 'film') this.hudBox.reset();
     this.shown = p; this.root.dataset.at = p; this.row.mark(''); this.set(next, true);
     if (this.hands.input) { this.hands.input.driving = driving; if (!driving) this.hands.input.clear(); }
   }
@@ -100,14 +104,14 @@ export class Ui {
   box(): void { this.desk.box(); }
   /** Esc and the pad's B: one page back, whatever's on top. */
   escape(): void {
-    const { game } = this;
+    const { game } = this; if (game.film && game.phase === 'parking') { game.skip(); return; }
     if (game.paused && this.overs.length < 2) this.pause(false); else if (this.over) { const way = this.over.querySelector<HTMLElement>('[data-back]:not([inert] *)'); if (way) way.click(); else { this.hands.sound?.ui('back'); this.uncover(); } } else if (game.phase === 'drive') this.pause(true); else if (game.phase === 'garage') { this.hands.sound?.ui('back'); this.desk.home(); }
   }
 
   /** Per frame, whatever's up. */
   hud(dt: number): void {
     for (const m of this.game.hear()) { this.hudBox.hear(m); if (m.t === 'cash' && m.n > 0) this.row.paid(m.why); }
-    if (this.game.phase === 'drive') this.hudBox.update(dt); this.row.update(dt, this.game);
+    if (this.game.phase === 'drive') { this.hudBox.update(dt); flag(this.hudBox.root, 'away', !!this.game.film); } this.row.update(dt, this.game);
   }
   /** Menus with a gamepad. Per frame. */
   menu(dt: number): void {
@@ -115,6 +119,7 @@ export class Ui {
     const b = (i: number): boolean => (pad.buttons[i]?.value ?? 0) > 0.5, x = pad.axes[0] ?? 0, y = pad.axes[1] ?? 0;
     const now = (b(9) ? 1 : 0) | (b(0) ? 2 : 0) | (b(1) ? 4 : 0) | (b(12) || y < -0.6 ? 8 : 0) | (b(13) || y > 0.6 ? 16 : 0) | (b(14) || x < -0.6 ? 32 : 0) | (b(15) || x > 0.6 ? 64 : 0), hit = now & ~this.pad.was; this.pad.was = now;
     if (now) this.byKeys = true;
+    { const all = pad.buttons.reduce((n, x, i) => (i !== 9 && x.value > 0.5 ? n | (1 << i) : n), 0), fresh = all & ~this.pressed; this.pressed = all; if (this.game.film && !this.game.paused) { if (fresh) this.skip(true); if (!this.game.film?.open) return; } }
     if (this.shut.keys) { if (now) this.shut.until = Math.max(this.shut.until, performance.now() + BEAT); if (this.kept && !(hit & 5)) return; }
     if (hit & 1) { if (this.game.phase === 'drive') this.pause(!this.game.paused); return; }
     if (this.game.phase === 'drive' && !this.game.paused) return;
@@ -138,6 +143,12 @@ export class Ui {
     const a = at.getBoundingClientRect(), ax = a.x + a.width / 2, ay = a.y + a.height / 2; let best: HTMLElement | null = null, cost = 1e9;
     for (const e of all) { if (e === at) continue; const r = (e.closest('label') ?? e).getBoundingClientRect(), X = r.x + r.width / 2 - ax, Y = r.y + r.height / 2 - ay, along = X * dx + Y * dy, off = Math.abs(dx ? Y : X); if (along < 6) continue; const k = along + off * 2.2; if (k < cost) { cost = k; best = e; } }
     if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); this.hands.sound?.ui('move'); }
+  }
+  /** With reduced motion, a short fade through the dark instead of the sweep. For going somewhere else, not for turning a page. */
+  calm = false;
+  private fade(change: () => void): void {
+    if (!this.calm) { this.sweep(change); return; } if (this.wiping) return; this.wiping = true; const w = this.wipe, to = (a: number, b: number, duration: number): Animation => w.animate([{ opacity: a }, { opacity: b }], { duration, fill: 'both', easing: 'ease-in-out' });
+    w.style.cssText = 'visibility: visible; background: #0b0e20'; const dark = to(0, 1, 180); setTimeout(() => { this.wiping = false; change(); const light = to(1, 0, 260); dark.cancel(); setTimeout(() => { light.cancel(); if (!this.wiping) w.style.cssText = ''; }, 260); }, 180);
   }
   /** Sweeps wet paint across while something behind it changes. */
   sweep(change: () => void): void {

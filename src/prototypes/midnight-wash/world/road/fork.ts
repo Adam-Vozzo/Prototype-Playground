@@ -2,7 +2,7 @@ import type { Rgb } from '../../core/types';
 import { K } from '../../paint/mesher';
 import type { ChunkCtx } from '../chunk';
 import { signs } from '../signs';
-import { PAINT, TARMAC } from './edges';
+import { PAINT, tarmacAt } from './edges';
 import { board, cut, post, put, tube, type Cut } from './kit';
 
 /** Metres the ground between two branches is filled in for: until they're this far apart. */
@@ -43,7 +43,7 @@ export function wedge(c: ChunkCtx): void {
       const R = { roads: [[s, p.half * p.k, 0], [s, p.half * p.k + 1, 0], [s + step, q.half * q.k + 1, 0], [s + step, q.half * q.k, 0]] as [number, number, number][] };
       m.use(far ? CONC : PAINT.grass); m.quad(up(a), M, Q, up(f), { uv: [30, s, 30 + gap / 2, s + step], ...R }); m.use(far ? PAINT.grass : CONC); m.quad(M, up(b), up(e), Q, { uv: [30 + gap / 2, s, 30 + gap, s + step], ...R });
     };
-    if (s < 40) m.use({ color: TARMAC[leg.spec.place], kind: K.ASPHALT, glow: 0, seed: 0.4 }); else m.use(wild ? PAINT.grass : CONC);
+    if (s < 40) m.use({ color: tarmacAt(leg, s), kind: K.ASPHALT, glow: 0, seed: 0.4 }); else m.use(wild ? PAINT.grass : CONC);
     if (s >= 40 && wild !== isWild(B)) halves(isWild(B)); else lay(0.01, 0.01);
     if (gap > APART) { // the deck stops here: close it off down to the ground
       m.use(wild ? PAINT.dirt : PAINT.concrete); m.quad([f[0], f[1] - (wild ? 6 : 2.4), f[2]], [e[0], e[1] - (wild ? 6 : 2.4), e[2]], e, f, { roads: [[s, 99, 0], [s, 99, 0], [s, 99, 1], [s, 99, 1]] });

@@ -275,6 +275,7 @@ export class Road {
         const land = t + (e.in ? LEAP : 0.9); M.shot('swish', { gain: e.in ? 0.3 : 0.36, rate: e.in ? 0.8 : 1.15 }); M.shot('thud', { gain: e.in ? 0.5 : 0.22, rate: 1.25, at: land, pan: e.in ? 0 : -0.5 }); M.shot('joint', { gain: e.in ? 0.3 : 0.14, rate: 1.5, at: land + 0.02, pan: e.in ? 0 : -0.5 });
         if (e.in) { M.shot('thud', { gain: 0.16, rate: 1.7, at: land + 0.16 }); M.shot('chime', { note: home + 12, gain: 0.08, at: land }); M.shot('chime', { note: home + 19, gain: 0.09, at: land + 0.09 }); } else if (e.health > 5) this.sting('win', home); else this.sting('lose', home); break;
       }
+      case 'charm': for (const [k, n] of [0, 7, 12].entries()) M.shot(k ? 'chime' : 'bell', { note: home + 12 + [0, 2, 4][Math.min(2, e.n - 1)]! + n, gain: 0.13 - k * 0.02, at: t + k * 0.07 }); M.shot('swish', { gain: 0.14, rate: 1.5 }); break; // the little bell on its cord; each one on the same road rings higher
       case 'guard': M.shot('bell', { note: home + 7, gain: 0.12 }); M.shot('wall', { gain: 0.25, rate: 1.4 }); break;
       case 'saved': M.shot('boom', { gain: 0.5 }); for (const [k, n] of [0, 4, 7].entries()) M.shot('bell', { note: home + 12 + n, gain: 0.16, at: t + 0.1 + k * 0.1 }); break;
       case 'cargo': M.shot('vibes', { note: home + 24, gain: 0.05 + 0.08 * e.power, rate: 1.03 }); M.shot('bell', { note: home + 23, gain: 0.05 + 0.08 * e.power, at: t + 0.05 }); break;

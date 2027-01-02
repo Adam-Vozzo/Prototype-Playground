@@ -126,6 +126,11 @@ export class Fx {
       case 'guard': this.light.add(this.q.at(L, c.s + 0.4, c.d, 0.7).go(c.vs, c.vd, 0).look(S.STAR, 1.5 * size, 0.7, 0.18).tint(0.35, 0.9, 1.5)); break;
       case 'round': this.dare = 0.6; break; // their lights, and that's all: only winning may look like winning
       case 'parcel': if (!e.in && e.health > 5) { this.blot.t = 0; this.blot.win = true; this.blot.seed = R(); this.splash(c, size * 0.8); } break; // paid: as good as a race won
+      case 'charm': { // a gold star where it hung, and flecks of brocade thrown back past you
+        this.gold = Math.max(this.gold, 0.45); this.light.add(this.q.at(L, c.s + 1, c.d, 1).go(c.vs * 0.96, c.vd, 0.4).look(S.STAR, 1.5 * size, 0.7, 0.22).tint(1.7, 1.15, 0.4));
+        for (let i = 0, n = this.calm ? 6 : 14; i < n; i++) this.solid.add(this.q.at(L, c.s + 1.4, c.d + spread(0.5), 1 + spread(0.4)).go(c.vs * (0.82 + R() * 0.2), spread(4.5), 1 + R() * 3).look(S.CHIP, 0.03 + R() * 0.045, 1, 0.45 + R() * 0.4).tint(i % 3 ? 1 : 0.86, i % 3 ? 0.72 : 0.14, i % 3 ? 0.2 : 0.1).feel(0.6, 9, 0.3));
+        break;
+      }
       case 'saved': this.gold = 1; this.light.add(this.q.at(L, c.s + 0.4, c.d, 0.8).go(c.vs, c.vd, 0).look(S.STAR, 2.6 * size, 0.8, 0.3).tint(1.7, 1.2, 0.5)); this.rush = 1; break;
       case 'cooled': for (let i = 0; i < 4; i++) this.vapour(c, 0.95, 0.95, 0.9 * size, 0.5, i * 0.04); break;
       case 'knock': { // a light crack: a white star where it was hit, and flecks of its own orange
