@@ -26,7 +26,9 @@ export const shared = {
   uLamps: { value: new THREE.Vector4(40, 0.4, 9, 1) },
   /** No street lamp stands beyond this s (near a fork), nor at s = 0. Set per stretch by world.ts. */
   uLampEnd: { value: 1e9 },
-  /** 0–1: how much cars and spray feel the street lamps. Goes down to 0 where two roads join, so nobody sees one place's lamps swapped for the next's. */
+  /** Where two roads join, both are lit alike: how brightly at s = 0, how brightly at the other end, and where that is (1e9: no join). Set per stretch by world.ts. */
+  uLampJoin: { value: new THREE.Vector3(0, 0, 1e9) }, uLampFrom: { value: -1e9 },
+  /** 0–1: the lamps' own switch, for a rest area. */
   uLampOn: { value: 1 }, uLampsOut: { value: 0 },
   /** Half width of the road at the car. */
   uHalf: { value: 7 },
@@ -97,7 +99,7 @@ void emit(vec3 c, float bleed, vec3 n, float id, float cls) { if (any(isnan(c)) 
 export const LIGHT = /* glsl */ `
 uniform vec3 uHaze, uAmbUp, uAmbDown, uKey, uKeyDir, uLamp, uBeamAt, uBeamDir;
 uniform float uFog, uRush, uTime, uHazeDensity, uElectric, uWindows, uWet, uRain, uHalf, uTunnel, uBeam;
-uniform vec4 uLamps; uniform float uLampEnd, uLampOn, uLampsOut;
+uniform vec4 uLamps; uniform vec3 uLampJoin; uniform float uLampEnd, uLampOn, uLampsOut, uLampFrom;
 #ifndef SMEAR
 #define SMEAR 0.82
 #endif
@@ -117,9 +119,13 @@ float lampRow(vec3 road, vec3 up, float gap, float top, float both, float end) {
   }
   s /= top * 1.2; return l * exp(-s * s) * lampLit(road.x, gap, end); // hoods keep each pool to itself: dark lies between them, and slides over the cars
 }
+/** How much of the light is this road's own lamps: none where it joins another, all of it a few seconds' drive away. */
+float lampOwn(float s) { return smoothstep(12.0, 170.0, min(s - uLampFrom, uLampJoin.z - s)); }
+/** The even light two roads share where they join. */
+float lampShared(vec3 road, vec3 up) { return (road.x - uLampFrom < uLampJoin.z - road.x ? uLampJoin.x : uLampJoin.y) * (1.0 - clamp(uLampsOut, 0.0, 1.0)) * (0.55 + 0.45 * up.y) * clamp(1.15 - road.z / 8.0, 0.0, 1.0) * exp(-road.y * road.y / 260.0); }
 vec3 lampLight(vec3 road, vec3 up) { // in the mouth of a tunnel, some of each
   float l = 0.0;
-  if (uTunnel < 0.99) l += (1.0 - uTunnel) * lampRow(road, up, uLamps.x, uLamps.z, uLamps.w, uLampEnd);
+  if (uTunnel < 0.99) { float own = lampOwn(road.x); l = lampRow(road, up, uLamps.x, uLamps.z, uLamps.w, uLampEnd) * own; if (own < 1.0) l += lampShared(road, up) * (1.0 - own); l *= 1.0 - uTunnel; }
   if (uTunnel > 0.01) l += uTunnel * lampRow(road, up, 14.0, 5.2, 1.0, 1e9);
   return uLamp * l * uElectric * uLampOn;
 }
@@ -397,7 +403,7 @@ float lampBlob(vec3 r) {
   s = lampAlong(s, gap, mix(uLampEnd, 1e9, step(0.5, uTunnel)));
   for (int i = 0; i < 2; i++) { if (i == 1 && uLamps.w < 0.5 && uTunnel < 0.5) break;
     b = max(b, 1.0 - cut(length(vec2(s * 0.34, vRoad.y + r.x * t - (i == 0 ? -side : side))), 1.0)); }
-  return b * step(t, 60.0) * uLampOn * lit;
+  return b * step(t, 60.0) * uLampOn * lampOwn(vRoad.x) * lit;
 }
 void main() {
   float flip = gl_FrontFacing ? 1.0 : -1.0;

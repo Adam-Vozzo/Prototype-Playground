@@ -1,7 +1,7 @@
 import { LAMPS, type Leg } from '../../core/leg';
 import { hash } from '../../core/rng';
 import type { Rgb } from '../../core/types';
-import { lampTurn } from '../../paint/materials';
+import { lampTurn, shared } from '../../paint/materials';
 import { K, type Brush } from '../../paint/mesher';
 import type { ChunkCtx } from '../chunk';
 import { cut, post, put, tube, type Vec } from './kit';
@@ -14,6 +14,17 @@ const LIT: Record<string, Rgb> = { bayshore: [1, 0.6, 0.27], inner: [1, 0.55, 0.
 
 /** The last place a lamp may stand: its light mustn't be cut off where the road hands over to the next one. */
 export const lampEnd = (leg: Leg): number => leg.length - Math.max(22, LAMPS[leg.spec.place].gap * 0.5);
+
+/** How brightly a place's lamps light the middle of the road as they stream past: the sum in lampRow() (paint/materials.ts), for a whole row smeared into one. */
+const steady = (p: keyof typeof LAMPS): number => { const L = LAMPS[p], side = 6, s = L.gap * 0.21, r2 = s * s + side * side + L.h * L.h, k = s / (L.h * 1.2); return ((L.h * L.h) / r2) * ((1.75 * L.h * L.h) / (r2 + 14)) * Math.exp(-k * k) * (L.both ? 2 : 1); };
+const STEADY = Object.fromEntries(Object.keys(LAMPS).map((p) => [p, steady(p as keyof typeof LAMPS)])) as Record<keyof typeof LAMPS, number>;
+/** What a road and everything it leads to agree on where they meet. */
+const shares = (leg: Leg): number => { let next = 0; for (let i = 0; i < leg.next.length; i++) next += STEADY[leg.next[i]!.spec.place] / leg.next.length; return (STEADY[leg.spec.place] + next) / 2; };
+/** Light a stretch of this road so that it runs into the ones before and after it without a step. */
+export function lampJoin(leg: Leg): void {
+  const from = leg.from, on = leg.next.length > 0;
+  shared.uLampFrom.value = from ? 0 : -1e9; shared.uLampJoin.value.set(from ? shares(from) : 0, on ? shares(leg) : 0, on ? leg.length : 1e9);
+}
 
 /** Street lamps, standing exactly where the shader believes them to be (LAMPS in core/leg.ts). */
 export function lamps(c: ChunkCtx): void {
