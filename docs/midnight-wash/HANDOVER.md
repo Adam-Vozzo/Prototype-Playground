@@ -30,6 +30,7 @@ npx vite --config scripts/midnight-wash/vite.config.mjs     dev server for the s
 node scripts/midnight-wash/shots.mjs <folder>               sixteen fixed pictures, to compare before and after
 node scripts/midnight-wash/test-sim.mjs                     duels, traffic, forks, patrol
 node scripts/midnight-wash/test-motion.mjs                  even movement at 60 to 240 Hz
+node scripts/midnight-wash/test-lamps.mjs                   every tail-lamp trail leaves from the middle of its lamp
 node scripts/midnight-wash/test-ground.mjs                  ground and roads at every kind of fork
 node scripts/midnight-wash/test-parcel.mjs                  deliveries: picked up once from any lane at any speed, thrown out once, paid for as they are
 node scripts/midnight-wash/test-roads.mjs                   whole nights of road: branches never meet again, no road under the sea, nothing in the lanes, no cliffs

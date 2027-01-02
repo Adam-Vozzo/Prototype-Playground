@@ -25,6 +25,10 @@ export interface CarModel {
   scoot?: boolean;
   /** What leans and bounces on the springs, for things carried in it; where they'd stand behind the back window, [x, y, z, size]; how high the roof is. */
   readonly inside?: THREE.Object3D; readonly shelf?: readonly number[]; readonly tall: number;
+  /** The middle of a tail lamp's glass, 0 left and 1 right, in the world, where it's drawn this frame: leaning, squatting, knocked in. Answers how much life is left in it, 0–1. */
+  lamp(side: 0 | 1, out: THREE.Vector3): number;
+  /** The same for any point of its body, e.g. one of `points`. */
+  spot(p: THREE.Vector3, out: THREE.Vector3): THREE.Vector3;
   /** Something lands in the back of it. */
   thump?(power: number): void;
   /** Points in the car's own space: tail lamps, headlamps, exhaust, tyre contact patches. For glows, smoke and skids. */
