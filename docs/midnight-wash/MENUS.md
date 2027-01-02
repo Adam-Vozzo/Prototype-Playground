@@ -29,13 +29,13 @@ The small car in the corner while driving is a gauge, and stays a drawing.
 
 - Words: page names in `heading()` (34 px, 27 on short glass, a red line under). Names of things in the brush face,
   everything else in the pencil face. Five sizes, `--f1` to `--f5`; nothing under 12 px. Sentence case, no full stop
-  on a label. One name for a thing everywhere: Points, Money, Condition (how whole the car is),
+  on a label. One name for a thing everywhere: Street cred, Charms, Money, Condition (how whole the car is),
   Toughness (how much it can take), Progress, Boost, Part, Rest area, Garage, Race, Boss race, Delivery, Police, Quiet road.
 - Every line of a menu has a Lucide icon and a word. At most five lines.
-- Cream on ink, ink on paper. Gold (`--gold`) is for points, prices and what's chosen. Green (`--sea`) better, red
+- Cream on ink, ink on paper. Gold (`--gold`) is for street cred, prices and what's chosen. Green (`--sea`) better, red
   (`--red-deep`) worse, always with an arrow or a sign as well.
 - Parts sit on a wash in the colour of where they go (`TINT`), the same wherever they turn up.
 - A chosen card has a gold ring; so has a focused one. A pressed one sinks to 97%. A mouse lifts it 4 px.
 - Pages come in once, 260 ms or so, ink from its side and cards dealt after it. Nothing loops except a cue to scroll.
-- Money and points are always written the same way: `price()` for what a thing costs, `stat()` for what you have.
+- Money, street cred and charms are always written the same way: `price()` for what a thing costs, `stat()` for what you have.
 - Targets 44 px or more. Check 820x577 (insets 84 right, 34 bottom), 844x390, 667x375, 390x844, 320x568, 1280x720.

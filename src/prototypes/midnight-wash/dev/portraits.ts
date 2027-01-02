@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { loadCars, makeCar, type CarLook } from '../cars/cars';
+import { fetchCar, loadCars, makeCar, type CarLook } from '../cars/cars';
+import { liveriesReady } from '../cars/liveries';
 import { styleOf } from '../cars/looks';
 import type { CarState } from '../core/types';
 import { applyMood, shared } from '../paint/materials';
 import { Night } from '../paint/mood';
 import { Painter } from '../paint/painter';
 import { RIVALS } from '../run/rivals';
-import { asLight, CARS } from '../run/save';
+import { asLight, CARS, wears } from '../run/cars';
 
 /**
  * The cars on their own, with nothing round them, for the menus (ui/portraits.ts). Only scripts/midnight-wash/portraits.mjs loads this.
@@ -20,7 +21,7 @@ export interface View { /** Picture, in CSS pixels. */ width: number; height: nu
 
 export const bodies = (): string[] => [...new Set(everyone().map((l) => styleOf(l.look.who, l.look.id).body))];
 export const everyone = (): { name: string; look: CarLook }[] => [
-  ...CARS.flatMap((c) => c.paints.map((p, i) => ({ name: `${c.id}-${i}`, look: { id: c.id, paint: asLight(p.rgb) } }))),
+  ...CARS.flatMap((c) => c.paints.map((_, i) => ({ name: `${c.id}-${i}`, look: wears(c.id, i) }))),
   ...RIVALS.map((r) => ({ name: `rival-${r.id}`, look: { id: r.car, paint: asLight(r.paint), crew: r.crew, who: r.id } })),
 ];
 
@@ -40,7 +41,7 @@ function cutOut(src: string): string {
 }
 
 export async function studio(v: View): Promise<(look: CarLook, shadow?: boolean) => Uint8ClampedArray> {
-  await loadCars();
+  await Promise.all([loadCars(), liveriesReady()]); await Promise.all(everyone().map((l) => fetchCar(l.look)));
   const painter = new Painter(document.createElement('canvas')), P = painter as unknown as { picture: THREE.ShaderMaterial; scene: THREE.WebGLRenderTarget; go(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null): void };
   painter.scale = v.scale; painter.smooth = false; painter.resize(v.width, v.height);
   const W = Math.round(v.width * v.scale), H = Math.round(v.height * v.scale), out = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType, depthBuffer: false });

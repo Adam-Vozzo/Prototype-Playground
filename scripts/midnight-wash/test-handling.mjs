@@ -4,7 +4,7 @@ const K = await load(), { Leg, newCar, Rig, drive, neutral, BASE_STATS, DT } = K
 const R = (n, d = 2) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).padStart(7);
 // The five cars in the garage, as run/save.ts has them. --with '{"raijin":{"mass":1.4}}' tries other multipliers on top.
 const extra = process.argv.includes('--with') ? JSON.parse(process.argv[process.argv.indexOf('--with') + 1]) : {};
-const NAMES = ['hachi', 'hako', 'kitsune', 'raijin', 'suisei'], CARS = {}, MODS = {};
+const NAMES = Object.keys(K.CAR_STATS), CARS = {}, MODS = {};
 for (const n of NAMES) {
   const c = K.CAR_STATS[n] ?? {}, by = { ...c.stats, ...extra[n] }; CARS[n] = {}; MODS[n] = neutral();
   for (const [k, v] of Object.entries(by)) CARS[n][k] = BASE_STATS[k] * v;

@@ -9,12 +9,14 @@ All of it is drawn on the right and mirrored: the left side is the one that has 
 """
 import numpy as np
 from kit import *
+from boxed import particular
 from shapely import affinity
 from extras import hit
 from stance import split
 
 #       top of the rear bumper, front edge of the boot lid (None: no lid)
 TAIL = {'hachi': (.613, 1.66), 'kitsune': (.548, 1.60), 'suisei': (.630, 1.48), 'raijin': (.572, 1.62), 'hako': (.436, None), 'shiro': (.610, 1.56), 'oukan': (.57, 1.62), 'kaku': (.57, 1.62)}
+TAIL.update(particular('TAIL'))
 name = lambda t: t.split('@')[0]
 LAMP = ('red', 'reddark', 'amber', 'clear', 'gap')
 
@@ -44,7 +46,10 @@ def wreck(cid, c):
     plate_ = [name(t) in ('plate', 'plateK') or name(t).startswith('ink') for t in one.tag]; m = one.P.mean(1); at = m[[bool(p and q[2] > 0) for p, q in zip(plate_, m)]].mean(0); mine = np.array([at[1] < yb and abs(q[0]) < .24 and abs(q[1] - at[1]) < .14 and q[2] > at[2] - .06 and name(t) not in ('pipe', 'soot', 'chrome') for q, t in zip(m, one.tag)])   # the number plate, if it's on the bumper
     pick = lambda s, k: Soup(s.P[k], s.N[k], [t for t, f in zip(s.tag, k) if f])
     g['bumper'] = (low, True); g['bumper1'] = (pick(one, mine), False); g['one'] = (pick(one, ~mine), g['one'][1])
-    g['body'] = (total(near, high, flat(sbox(0, .37, w / 2 - .12, yb + .01), (0, 0, zr - .07), 'under')), True)      # what's behind it: dark
+    # what's behind it: dark, a hand's width in, and bent round the corner as the bumper is, or it shows through a round tail
+    xs = np.linspace(0, w / 2 - .12, 7); deep = [min([h[0][2] for y in np.linspace(.42, yb - .01, 5) for h in [hit(low, max(x, .01), y, 1)] if h and h[0][2] > zc] or [zr]) - .05 for x in xs]; deep = [min(deep[i:i + 2]) for i in range(7)]; B = []
+    for (xa, za), (xb, zb) in zip(zip(xs[:-1], deep[:-1]), zip(xs[1:], deep[1:])): n = np.array([za - zb, 0, xb - xa]); n /= np.linalg.norm(n); p = [[xa, .37, za], [xb, .37, zb], [xb, yb + .01, zb], [xa, yb + .01, za]]; B += [[p[0], p[1], p[2]], [p[0], p[2], p[3]]]
+    B = np.array(B); N = np.cross(B[:, 1] - B[:, 0], B[:, 2] - B[:, 0]); N = np.repeat((N / np.linalg.norm(N, axis=1, keepdims=True))[:, None], 3, 1); g['body'] = (total(near, high, Soup(B, N, 'under')), True)
     info['hang'] = [round(w / 2 - .12, 3), yb]
     skin_ = total(high, low); see = lambda c_, n, t: n[2] > .12 and name(t) not in ('under', *LAMP)
     lampy = high.pick(lambda t: name(t) in ('red',))[0]; L = lampy.P.reshape(-1, 3); x0, x1, y0, y1 = L[:, 0].min(), L[:, 0].max(), L[:, 1].min(), L[:, 1].max(); xo = w / 2
@@ -90,4 +95,4 @@ def wreck(cid, c):
             T = [(x, up(x, z1 - .10) + .008, z1 - .10), (x, up(x, z1) + .008, z1 + .004), (x + .01, up(x, z1) - .035, z1 + .022), (x + .025, low_(.1, z1) - .06, zr + .022), (x + .03, max(yb + .03, .62), zr + .024)]
             for p, q in zip(T[:-1], T[1:]): d = np.array([.032, 0, 0]); p, q = np.array(p), np.array(q); A += [tri(p - d, p + d, q + d, 'tape'), tri(p - d, q + d, q - d, 'tape')]
     else: A += [strip(sk, (.40, 1.02), (.16, yb + .02), .07, 'tape', 9), strip(sk, (-.42, 1.03), (-.10, yb + .03), .07, 'tape', 9), strip(sk, (-.50, .82), (.48, .90), .07, 'tape', 11, out=.019)]
-    g['ajar'] = (total(*A), False); return c
+    g.setdefault('ajar', (total(*A), False)); return c     # a module may bring its own

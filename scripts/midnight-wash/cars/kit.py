@@ -388,14 +388,14 @@ class Shell:
         c[1] = s.H(c[0], c[2]); e = 0.004; c2 = np.array([c[0] + n[0] * e, 0, c[2] + n[1] * e]); sl = (s.H(c2[0], c2[2]) - c[1]) / e
         b[1] = c[1] + sl * float(np.hypot(b[0] - c[0], b[2] - c[2])); b[1] = max(b[1], y1 + 0.1 * (c[1] - y1))
         return a * (1 - w) ** 2 + b * 2 * w * (1 - w) + c * w * w
-    def sides(s, ts, vs, tag='paint'): return grid(s.at, ts, vs, tag, urange=(0, 5), vrange=(-1, 2), flip=True)
+    def sides(s, ts, vs, tag='paint'): s.ts = list(ts); return grid(s.at, ts, vs, tag, urange=(0, 5), vrange=(-1, 2), flip=True)
     def edge(s, n=8, grow=0.002):
         """Plan polygon of the shoulder's inner edge."""
         ts = s.o.ts(8, n, np.linspace(s.o.zf, s.o.zr, 40), n, 8); pts = []
         for t in ts: p = s.at(t, 2); m = s.o.nrm(t); pts.append((max(0, p[0] + m[0] * grow), p[2] + m[1] * grow))
         return Polygon([(-0.0, pts[0][1]), *pts, (-0.0, pts[-1][1])]).buffer(0)
     def top(s, xs, zs, tag='paint', hole=None):
-        g = field(s.H, xs, zs, tag); e = s.edge(); return cut(g, TOP, [(hole, None)] if hole is not None else [], keep=e)
+        g = field(s.H, xs, zs, tag); e, line = rim(s, s.edge); return hem(cut(g, TOP, [(hole, None)] if hole is not None else [], keep=e), line)
 
 def field(H, xs, zs, tag='paint'):
     """Height field y = H(x, z)."""
@@ -404,24 +404,62 @@ def field(H, xs, zs, tag='paint'):
 class Cabin:
     """Greenhouse: ruled from a base outline up to a roof outline, bulged a little, rounded into the roof. v 0–1 side, 1–2 shoulder."""
     def __init__(s, base, top, ybase, R, bulge=0.012, rs=0.04, power=1.0):
-        s.b, s.t, s.y, s.R, s.k, s.r, s.pw = base, top, ybase, R, bulge if callable(bulge) else (lambda t: bulge), rs if callable(rs) else (lambda t: rs), power
+        s.b, s.t, s.y, s.R, s.k, s.r, s.pw = base, top, ybase, R, s._even(bulge), s._even(rs), power
+    @staticmethod
+    def _even(f):
+        """One value for the screen, one for the side, one for the back, eased into each other round the pillars. A step there tears the pillar open: its normals turn inside out, and the lining pokes through."""
+        if not callable(f): return lambda t: f
+        a, b, c = f(.5), f(2.5), f(4.5); return lambda t: lerp(a, b, smooth(1, 2, t)) if t < 2.5 else lerp(b, c, smooth(3, 4, t))
     def at(s, t, v, inset=0.0):
         a, b = s.b.pos(t), s.t.pos(t); n = s.b.nrm(t) + s.t.nrm(t); n /= np.hypot(*n); r = s.r(t); ya = s.y(a[0], a[1]); q = b - s.t.nrm(t) * r; yb = s.R(q[0], q[1])
         def ruled(w): p = a + (b - a) * w + n * s.k(t) * 4 * w * (1 - w); return np.array([p[0], lerp(ya, yb, w), p[1]])
         L = max(0.05, np.linalg.norm(ruled(1) - ruled(0))); w1 = 1 - r / L
         if v <= 1: p = ruled(v * w1)
         else:
-            w = v - 1; A = ruled(w1); d = ruled(w1) - ruled(w1 - 0.01); B = A + d / np.linalg.norm(d) * r * 0.75; C = np.array([q[0], yb, q[1]])
+            w = v - 1; A = ruled(w1); d = ruled(w1) - ruled(w1 - 0.01); d = d / np.linalg.norm(d); C = np.array([q[0], yb, q[1]]); e = 2e-3
+            gx, gz = (s.R(q[0] + e, q[1]) - s.R(q[0] - e, q[1])) / (2 * e), (s.R(q[0], q[1] + e) - s.R(q[0], q[1] - e)) / (2 * e); run = d[1] - gx * d[0] - gz * d[2]     # where the line of the side meets the plane of the roof: bend there, and there's no crease on either side
+            B = A + d * min(2.5 * r, max(0.3 * r, (yb + gx * (A[0] - C[0]) + gz * (A[2] - C[2]) - A[1]) / (run if abs(run) > 0.05 else 0.05)))
             p = A * (1 - w) ** 2 + B * 2 * w * (1 - w) + C * w * w
         if inset:
             e = 1e-3; du = s.at(min(5, t + e), v) - s.at(max(0, t - e), v); dv = s.at(t, min(2, v + e)) - s.at(t, max(0, v - e)); m = np.cross(du, dv); m /= max(1e-9, np.linalg.norm(m)); p = p + m * inset
         return p
-    def sides(s, ts, vs, tag='paint'): return grid(s.at, ts, vs, tag, urange=(0, 5), vrange=(0, 2), flip=True)
+    def sides(s, ts, vs, tag='paint'): s.ts = list(ts); return grid(s.at, ts, vs, tag, urange=(0, 5), vrange=(0, 2), flip=True)
     def edge(s, grow=0.002):
         ts = s.t.ts(8, 8, np.linspace(s.t.zf, s.t.zr, 20), 8, 8); pts = []
         for t in ts: p = s.at(t, 2); m = s.t.nrm(t); pts.append((max(0, p[0] + m[0] * grow), p[2] + m[1] * grow))
         return Polygon([(0, pts[0][1]), *pts, (0, pts[-1][1])]).buffer(0)
-    def roof(s, xs, zs, tag='paint'): return cut(field(s.R, xs, zs, tag), TOP, [], keep=s.edge())
+    def roof(s, xs, zs, tag='paint'): e, line = rim(s, s.edge); return hem(cut(field(s.R, xs, zs, tag), TOP, [], keep=e), line)
+
+def rim(surf, plan):
+    """Where a top (bonnet, roof) ends: on the very edge of the sides last drawn from `surf`, so the two meet point for point. Returns (polygon, points)."""
+    if not getattr(surf, 'ts', None): return plan(), None
+    L = [surf.at(t, 2) for t in surf.ts]; L = np.array([p for k, p in enumerate(L) if not k or np.abs(p - L[k - 1]).max() > 1e-6]); L[:, 0] = np.maximum(0, L[:, 0]); e = Polygon([(0, L[0][2]), *[(p[0], p[2]) for p in L], (0, L[-1][2])])
+    return (e, L) if e.is_valid else (plan(), None)
+def hem(top, line):
+    """Bring the edge of a top to the height of the line it was cut to."""
+    if line is None or not len(top): return top
+    V = top.P.reshape(-1, 3).copy(); A, B = line[:-1], line[1:]; d = (B - A)[:, [0, 2]]; k = np.clip(np.einsum('vsi,si->vs', V[:, None, [0, 2]] - A[None, :, [0, 2]], d) / np.maximum(1e-12, (d * d).sum(1)), 0, 1); q = A[None] + (B - A)[None] * k[..., None]; r = np.hypot(q[..., 0] - V[:, None, 0], q[..., 2] - V[:, None, 2]); i = r.argmin(1); j = np.arange(len(V)); near = r[j, i] < 2e-4; V[near] = q[j, i][near]
+    return Soup(V.reshape(-1, 3, 3), top.N, top.tag)
+def seal(soup, eps=3e-4):
+    """Where the edge of one panel runs past the corner of another, give it a corner there too: with no point left lying on the middle of an edge there's nothing for daylight to show through, and slim() can thin both together."""
+    for _ in range(3):
+        ids = _weld(soup.P); pos = {}; seen = {}
+        for k in range(len(ids)):
+            for a in range(3): pos.setdefault(ids[k, a], soup.P[k, a]); i, j = ids[k, a], ids[k, (a + 1) % 3]; seen.setdefault((min(i, j), max(i, j)), []).append((k, a))
+        loose = [(e, f[0]) for e, f in seen.items() if len(f) == 1 and e[0] != e[1]]; pts = sorted({i for e, _ in loose for i in e}); V = np.array([pos[i] for i in pts]); more = {}
+        for (i, j), (k, a) in loose:
+            p, q = pos[i], pos[j]; d = q - p; l = d @ d; t = (V - p) @ d / l; on = np.nonzero((t > 1e-6) & (t < 1 - 1e-6))[0]; on = [n for n in on if np.linalg.norm(p + d * t[n] - V[n]) < eps and pts[n] not in (i, j)]
+            if on and k not in more: more[k] = (a, [V[n] for n in sorted(on, key=lambda n: t[n])] if ids[k, a] == i else [V[n] for n in sorted(on, key=lambda n: -t[n])])
+        if not more: break
+        P, N, T = [], [], []
+        for k in range(len(soup)):
+            if k not in more: P.append(soup.P[k]); N.append(soup.N[k]); T.append(soup.tag[k]); continue
+            a, ins = more[k]; p, n = np.roll(soup.P[k], -a, 0), np.roll(soup.N[k], -a, 0); l = np.linalg.norm(p[1] - p[0]); row = [(p[0], n[0])]
+            for v in ins: t = np.linalg.norm(v - p[0]) / l; m = n[0] * (1 - t) + n[1] * t; row.append((v, m / max(1e-9, np.linalg.norm(m))))
+            row.append((p[1], n[1]))
+            for u, v in zip(row[:-1], row[1:]): P.append([u[0], v[0], p[2]]); N.append([u[1], v[1], n[2]]); T.append(soup.tag[k])
+        soup = Soup(P, N, T)
+    return soup
 
 def poly(*pts): return Polygon(pts)
 def rpoly(pts, r):

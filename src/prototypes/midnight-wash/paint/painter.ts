@@ -52,6 +52,8 @@ void main() {
 const PICTURE = HEAD + /* glsl */ `
 uniform sampler2D tWash, tGuide, tDepth, tSoft0, tSoft1, tPaint; uniform vec2 uPx; uniform float uUnit, uTime, uRain, uLod, uBoost;
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.56, 0.14)); }
+/** Two dots of one surface, as far as the pen can tell. */
+bool like(vec4 p, vec4 q) { return abs(p.a - q.a) < 0.08 && abs(p.b - q.b) < 0.006 && length(p.rg - q.rg) < 0.3; }
 /** Ink from five dots in a row, this one in the middle. Every step between two of them (an outline, a seam, a fold) leaves ink for its share of the edge it's part of: the scene's smoothing splits an edge over the dots it crosses, so the line lands between dots, not on them. w: half its width. */
 float strokes(vec4 a, vec4 b, vec4 m, vec4 p, vec4 q, float w, float inner) {
   a.a = max(a.a, 0.6); b.a = max(b.a, 0.6); m.a = max(m.a, 0.6); p.a = max(p.a, 0.6); q.a = max(q.a, 0.6); // sky, world and road are all one to the pen
@@ -109,7 +111,14 @@ void main() {
     vec2 dx = vec2(uPx.x, 0.0), dy = vec2(0.0, uPx.y); float z = 0.2 / (1.00005 - min(texture(tDepth, vUv).r, min(min(texture(tDepth, vUv - dx).r, texture(tDepth, vUv + dx).r), min(texture(tDepth, vUv - dy).r, texture(tDepth, vUv + dy).r))));
     float inner = smoothstep(46.0, 16.0, z); // far off only the outline is left
     float w = max(uUnit, 1.0) * mix(0.78, 0.36, smoothstep(9.0, 70.0, z)) * mix(1.25, 0.6, smoothstep(0.1, 0.75, lum(near)));
-    vec2 ink = vec2(strokes(xa, texture(tGuide, vUv - dx), g0, texture(tGuide, vUv + dx), xe, w, inner), strokes(ya, texture(tGuide, vUv - dy), g0, texture(tGuide, vUv + dy), ye, w, inner));
+    // One odd dot on its own (a hair's breadth between two triangles) isn't a thing to draw round: the pen takes it for its neighbours.
+    vec4 L = texture(tGuide, vUv - dx), R = texture(tGuide, vUv + dx), D = texture(tGuide, vUv - dy), U = texture(tGuide, vUv + dy), sw = texture(tGuide, vUv - uPx), ne = texture(tGuide, vUv + uPx), nw = texture(tGuide, vUv + vec2(-uPx.x, uPx.y)), se = texture(tGuide, vUv + vec2(uPx.x, -uPx.y));
+    if (like(L, R) && like(D, U) && like(L, D)) g0 = L;
+    if (like(g0, xa) && like(g0, sw) && like(g0, nw)) L = g0;
+    if (like(g0, xe) && like(g0, se) && like(g0, ne)) R = g0;
+    if (like(g0, ya) && like(g0, sw) && like(g0, se)) D = g0;
+    if (like(g0, ye) && like(g0, nw) && like(g0, ne)) U = g0;
+    vec2 ink = vec2(strokes(xa, L, g0, R, xe, w, inner), strokes(ya, D, g0, U, ye, w, inner));
     float line = min(1.0, length(ink)) * mix(0.92, 0.6, smoothstep(14.0, 80.0, z));
     c = mix(c, c * vec3(0.34, 0.24, 0.42) + vec3(0.03, 0.015, 0.05), line);
   }

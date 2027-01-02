@@ -6,6 +6,7 @@ import { type Part, partById } from './run/parts';
 import { type Kept, Run, type Moment, type Worn } from './run/run';
 import { type GarageCar, load, type Save, catchUp, gloveGrade, moved, stash, stashed, stashedWorn, stashWorn, store, unlock } from './run/save';
 import { Sim } from './sim/sim';
+import { before, Film, merge, TURN } from './world/parking/film';
 
 export type Phase = 'title' | 'garage' | 'drive' | 'reward' | 'parking' | 'over' | 'dawn';
 const COAST: DriveInput = { steer: 0, throttle: 0, brake: 0, slide: false, boost: false, flash: false, lookBack: false };
@@ -29,7 +30,10 @@ export class Game {
   onRoad: () => void = () => {};
   /** A change of scene: the UI sweeps paint across and calls back while it's covered. */
   turn: (change: () => void) => void = (f) => f();
-  private turning = false;
+  /** Whether you get to see the car pull into a rest area and out again. Off, it's a plain change of scene, as with reduced motion and in tests without a picture. */
+  films = false;
+  /** The one that's on. */
+  film: Film | null = null;
   private auto = new Auto();
   /** Seconds until the page that's coming (the choice after a duel, the end) opens. */
   private due = 0; private logged = false; /** Which road tonight was last written down on, and how long ago the car died. */ private noted = ''; private dead = 0;
@@ -47,7 +51,7 @@ export class Game {
   /** The very first leg is announced before anyone's listening. */
   private hello(): void { for (const e of this.sim.events) this.run.handle(this.sim, e); }
   /** Put another run under the wheels, e.g. a fixed one for tests. */
-  use(run: Run): void { this.run = run; this.sim = this.drive(); this.due = 0; this.logged = false; this.noted = run.leg.id; this.dead = 0; this.pace = 1; this.paused = false; this.hello(); this.onRoad(); }
+  use(run: Run): void { this.run = run; this.sim = this.drive(); this.due = 0; this.logged = false; this.noted = run.leg.id; this.dead = 0; this.pace = 1; this.paused = false; this.film = null; this.hello(); this.onRoad(); }
   go(phase: Phase): void { this.phase = phase; this.onPhase(); }
 
   /** A quiet road to look at behind the title. */
@@ -86,12 +90,13 @@ export class Game {
     if (w) { run.cash = Math.min(run.cash, w.cash); if (w.saved) run.saved = true; if (w.id) run.sore = { id: w.id, you: Math.max(1, w.you) }; }
     this.run = run; this.sim = new Sim(run.plan, run.stats(), (id) => run.rival(id), run.seed + run.legsDone, { mods: run.mods(), nerve: k.nerve, body: Math.max(1, Math.min(k.body, w?.body ?? k.body)), heat: k.heat, lives: run.lives });
     if (w && w.leg === k.leg && this.sim.pickup) this.sim.pickupHealth = Math.min(100, Math.max(0, w.cargo));
-    this.due = 0; this.logged = false; this.noted = run.leg.id; this.dead = 0; this.pace = 1; this.paused = false; this.hello(); this.onRoad(); this.go('drive');
+    this.due = 0; this.logged = false; this.noted = run.leg.id; this.dead = 0; this.pace = 1; this.paused = false; this.film = null; this.hello(); this.onRoad(); this.go('drive');
   }
 
   /** One frame of the evening. The driver has the wheel only while driving. */
   step(dt: number, input: DriveInput): void {
     const run = this.run, sim = this.sim, open = this.phase === 'reward' || this.phase === 'parking';
+    if (this.phase === 'parking' && this.film) this.reel(dt);
     if (this.paused || open || this.phase === 'garage') { this.pace = 0; return; }
     this.pace = Math.min(1, this.pace + dt / 0.9); this.rate = 1;
     const t = dt * (0.12 + 0.88 * this.pace * this.pace);
@@ -106,7 +111,10 @@ export class Game {
     if (old && now && old.skill.id !== now && (old.mood === 'gone' || old.mood === 'done') && c.s > 60) { const gap = Sim.along(old.car) - Sim.along(c); if (gap > 130 || gap < -45) sim.foe = null; else if (old.mood === 'gone') old.car.s += 14 * dt; }
     if (this.dead || (run.ended?.how === 'wrecked' && sim.over)) { this.tumble(dt); this.after(dt); return; }
     if (run.ended && !sim.over) input = run.ended.how === 'dawn' ? input : { ...COAST, steer: input.steer, throttle: 0.3 };
+    // While it's pulling in or out it drives itself, and nobody can hurt it.
+    const F = this.film, S = c.stats, frail = S.fragile; if (F) { input = F.drive(sim, dt, input); S.fragile = 0; }
     const wait = this.greet > 0 && !input.throttle && !input.brake; sim.advance(t, wait ? { ...input, throttle: sim.car.speed < 27 ? 0.3 : 0.12 } : input); this.rate = dt > 0 ? t / dt : 1; if (this.greet > 0) this.hold(t, input);
+    if (F) { S.fragile = frail; if (F.over) this.film = null; }
     for (let i = 0; i < sim.events.length; i++) run.handle(sim, sim.events[i]!);
     run.update(sim, t);
     run.clock = this.clock;
@@ -138,7 +146,7 @@ export class Game {
       if (!this.logged) this.finish();
       if (this.wait(dt, run.ended.how === 'dawn' ? 2.5 : run.ended.how === 'wrecked' ? 3.1 : 3.4)) this.go(run.ended.how === 'dawn' ? 'dawn' : 'over');
     } else if (run.reward) { if (this.wait(dt, 2.1)) this.go('reward'); }
-    else if (run.shop && this.sim.car.s > 420) { if (!this.turning) { this.turning = true; this.turn(() => { this.turning = false; if (this.phase === 'drive' && run === this.run) this.go('parking'); }); } }
+    else if (run.shop) { const c = this.sim.car; if (!this.films) { if (c.s > 420) this.turn(this.pullIn); } else if (!this.film) { if (c.s > TURN - before(c.speed)) this.film = new Film('in'); } else if (this.film.cut) this.turn(this.pullIn); }
     else if (this.sim.over) this.go('over');
   }
   private finish(): void {
@@ -147,10 +155,21 @@ export class Game {
   }
 
   /** Called off half way: what you did tonight still counts in the garage. */
-  quit(): void { for (const x of this.run.points()) this.save.points += x.n; this.tonight(null); store(this.save); }
+  quit(): void { for (const x of this.run.points()) this.save.cred += x.n; this.save.charms += this.run.charms; this.tonight(null); store(this.save); }
 
   choose(part: Part | null): void { this.run.choose(part, this.sim); this.go('drive'); }
-  leave(): void { this.run.leaveShop(this.sim); this.go('drive'); }
+  leave(): void {
+    if (!this.run.shop) return; this.run.leaveShop(this.sim); if (!this.films) { this.film = null; this.go('drive'); return; }
+    this.film = new Film('out'); this.go('parking');
+  }
+  /** Off the road and into the lot, as soon as there's paint over the picture. Asked for until it happens, so a pause in between does no harm. */
+  private pullIn = (): void => { if (this.phase !== 'drive' || this.paused || !this.run.shop) return; if (this.film) { this.film.part = 'lot'; this.film.t = 0; } this.go('parking'); };
+  private pullOut = (): void => { const F = this.film; if (this.phase !== 'parking' || F?.what !== 'out') return; F.part = 'road'; F.t = 0; this.rejoin(true); };
+  private rejoin(watched: boolean): void { merge(this.sim, watched); this.go('drive'); this.pace = 1; }
+  /** In the lot, where there's no road to drive. */
+  private reel(dt: number): void { const F = this.film!, shut = !F.open; F.t += dt; if (F.cut) this.turn(this.pullOut); else if (shut && F.open) this.onPhase(); if (this.film === F && F.part === 'lot' && F.over) this.film = null; }
+  /** Nobody has to watch: straight to the page, or back to the road with the wheel in your hands. */
+  skip(): void { const F = this.film; if (!F || F.open || this.paused) return; this.film = null; if (F.what === 'in') this.go('parking'); else if (F.part === 'lot') this.rejoin(false); }
   /** Empties what the run has to say. */
   *hear(): Generator<Moment> { while (this.run.said.length) yield this.run.said.shift()!; }
   keep(): void { store(this.save); }

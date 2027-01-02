@@ -43,7 +43,7 @@ export function furniture(c: ChunkCtx): void {
     m.use(LIT(glow)); board(m, q, d - w / 2, low, d + w / 2, low + h, flip ? [u1, v0, u0, v1] : [u0, v0, u1, v1], -0.02);
   };
 
-  // ── The fork: told two kilometres out, then at one, at 500 m, again at 250, then over the split itself.
+  // ── The fork: told at 500 m, again at 250, then over the split itself. No sooner: news of a place you won't see for a minute is clutter.
   if (leg.next.length > 1) {
     const [a, b] = leg.next as [Leg, Leg];
     for (const { s, tag, d, low, w } of panels(leg)) {

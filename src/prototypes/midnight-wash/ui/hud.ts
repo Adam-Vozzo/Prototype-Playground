@@ -9,6 +9,7 @@ import { inFog, legNo, LEGS, PLACES } from '../run/night';
 import { type Moment, yen } from '../run/run';
 import { rivalById } from '../run/rivals';
 import { carById } from '../run/save';
+import { CHARMS } from '../run/charms';
 import { Sim } from '../sim/sim';
 import { button, el, flag, press, rivalSeal, text, Words } from './bits';
 import { Pedals } from './pedals';
@@ -29,15 +30,15 @@ type Cue = 'go' | 'near' | 'look' | 'boost' | 'flash' | 'slide' | 'fork' | 'duel
 /** On touch these are painted on the controls themselves (ui/pedals.ts). */
 const PAINTED: readonly Cue[] = ['go', 'boost', 'flash', 'look', 'slide'];
 
-/** Metres before a fork that its roads are on show; that they're spelled out again; and how far you go before they fold up the first time. */
-const ROADS = { from: 2000, full: 700, say: 260 };
+/** Metres before a fork that its roads are on show: about ten seconds, much as the signs on the road. In the middle of a race they're small until you have to choose. */
+const ROADS = { from: 600, race: 320 };
 
 /** What you see while driving: the run on the left (how far, how much money), your car on the right (how fast, what shape it's in), what's fitted in the middle. Everything else comes when it matters and goes again, and nothing needs reading to drive. */
 export class Hud {
   readonly root = el('mw-hud');
   readonly pause: HTMLButtonElement;
   private digits = [0, 1, 2].map(() => h('i')); private was = [-1, -1, -1];
-  private night: HTMLElement[] = []; private purse = new Words(h('b')); private cashWas = -1; private notes = el('mw-notes');
+  private night: HTMLElement[] = []; private purse = new Words(h('b')); private cashWas = -1; private luck = h('b'); private luckBox = el('mw-luck off', partSketch('charm', 30), this.luck); private luckWas = -1; private notes = el('mw-notes');
   private car = h('canvas', { 'aria-hidden': 'true' }); private body = el('mw-body', this.car); private share = h('b', { 'aria-hidden': 'true' }); private shareWas = -1; private carKey = ''; private bodyWas = 0; private bodySaid = -1;
   private nerve = h('i', { class: 'mw-fill' }); private nerveBox = el('mw-nerve', text('span', '', 'Boost'), el('mw-track', this.nerve));
   private heat = el('mw-heat'); private dabs: HTMLElement[] = [];
@@ -65,7 +66,7 @@ export class Hud {
     this.body.setAttribute('role', 'img'); this.heat.setAttribute('role', 'img'); this.heat.setAttribute('aria-label', 'Engine hot'); this.job.setAttribute('role', 'img');
     this.duel = el('mw-duel', el('mw-side', text('span', 'mw-label', 'You'), el('mw-track mw-you', this.you)), el('mw-side', this.theirName, el('mw-track mw-them', this.them)), this.seal); this.duel.setAttribute('role', 'img');
     this.slot.append(this.cue);
-    this.root.append(this.lamps, this.tag, el('mw-tonight', text('span', 'mw-label', 'Progress'), dots, this.here, el('mw-cash', this.purse.node, this.notes)), this.duel,
+    this.root.append(this.lamps, this.tag, el('mw-tonight', text('span', 'mw-label', 'Progress'), dots, this.here, el('mw-cash', this.purse.node, this.notes), this.luckBox), this.duel,
       el('mw-mine', el('mw-speed', el('mw-digits', ...this.digits), h('span', { class: 'mw-unit' }, 'km/h')), this.pause, el('mw-kit', text('span', 'mw-label', 'Condition'), this.heat, this.body, this.share, this.nerveBox), this.job), this.slot, this.near, this.banner);
     this.pedals = input && new Pedals(game, input); if (this.pedals) this.root.insertBefore(this.pedals.root, this.slot);
     for (const e of this.passing) flag(e, 'off', true);
@@ -76,7 +77,7 @@ export class Hud {
   /** A new road under the wheels: forget what was on screen. */
   reset(): void {
     this.pedals?.reset();
-    this.fork?.remove(); this.fork = null; this.nearFor = this.cueFor = this.bannerFor = this.lampsGo = 0; this.cueNow = ''; this.notes.replaceChildren(); this.duelFor = ''; this.cashWas = -1; this.crashed = false; this.missed = this.steered = 0; this.bodyWas = this.game.sim.car.body; flag(this.root, 'wrecked', false);
+    this.fork?.remove(); this.fork = null; this.nearFor = this.cueFor = this.bannerFor = this.lampsGo = 0; this.cueNow = ''; this.notes.replaceChildren(); this.duelFor = ''; this.cashWas = this.luckWas = -1; this.crashed = false; this.missed = this.steered = 0; this.bodyWas = this.game.sim.car.body; flag(this.root, 'wrecked', false);
     for (const e of this.passing) flag(e, 'off', true); this.shown = { nerve: 0, body: this.bodyWas / this.game.sim.car.stats.bodyMax, you: 1, them: 1 };
   }
 
@@ -97,6 +98,7 @@ export class Hud {
     for (const e of sim.events) if (e.t === 'police' && e.phase === 'lost') this.shout('is-plain', 1.8, 'You got away from the police.', icon(Siren, 22), text('span', '', 'You got away')); else if (e.t === 'round') restart(this.seal, 'mad'); else if (e.t === 'near') { this.near.textContent = `+¥${yen(this.nearCash)}`; this.near.style.setProperty('--side', String(e.side)); this.near.style.setProperty('--chain', String(Math.min(6, e.chain - 1))); this.nearFor = 1.1; restart(this.near); restart(this.nerveBox, 'fed'); }
     if (this.nearFor > 0) { this.nearFor -= dt; flag(this.near, 'off', this.nearFor <= 0); }
     // What you have is always there: it's half of which road to take.
+    if (this.luckWas !== run.charms) { const more = this.luckWas < 0 ? 0 : run.charms - this.luckWas; this.luckWas = run.charms; this.luck.textContent = String(run.charms); flag(this.luckBox, 'off', !run.charms); if (more > 0 && !run.ended) { restart(this.luckBox, 'paid'); this.live.textContent = `${more} ${more === 1 ? 'charm' : 'charms'}. ${run.charms} tonight.`; } }
     if (this.cashWas !== run.cash) { if (this.cashWas >= 0 && run.cash > this.cashWas) restart(this.purse.node, 'paid'); this.cashWas = run.cash; this.purse.set(`¥${yen(run.cash)}`); }
   }
 
@@ -150,7 +152,7 @@ export class Hud {
   /** Won: their seal comes down like a stamp. Lost: it goes off with what was yours. */
   private verdict(m: Extract<Moment, { t: 'verdict' }>): void {
     const n = shortName(m.who.name);
-    if (m.won) { this.lampsGo = 1.6; this.shout('is-won', 1.9, `You beat ${n}.`, rivalSeal(m.who, 76), text('b', '', m.who.boss === 3 ? 'Last boss beaten' : m.who.boss ? 'Boss beaten' : 'You won')); return; }
+    if (m.won) { this.lampsGo = 1.6; this.shout('is-won', 1.9, `You beat ${n}.`, rivalSeal(m.who, 76), text('b', '', m.who.boss === 3 ? 'Last boss beaten' : m.who.boss ? 'Boss beaten' : 'You won'), ...(m.who.boss ? [el('mw-won-luck', partSketch('charm', 40), text('b', '', `+${CHARMS.boss}`))] : [])); return; }
     const c = m.lost, sum = m.cash ? `¥${yen(m.cash)}` : ''; if (c?.off) { this.shout('is-lost is-taken', 5.5, `You lost. ${n} takes a part. ${spoken(c).replace('Replaces', 'You lose')}`, text('b', 'mw-taken-say', 'You lost this part'), turns(c, 88, 0, rivalSeal(m.who, 50)), changes(c)); return; }
     this.shout('is-lost', 2.8, sum ? `You lost. ${n} takes ${sum}.` : `You lost to ${n}.`, rivalSeal(m.who, 44), text('span', '', sum ? `You lost ${sum}` : 'You lost'));
   }
@@ -179,14 +181,14 @@ export class Hud {
     if (this.job.ariaLabel !== say) this.job.ariaLabel = say;
   }
 
-  /** Which place each side goes to, and what for: from the first gantry on, two kilometres out. Said in full as it comes up and again for the last stretch; small in between, while you're racing, and on a short screen while there's a banner under them. */
-  private told = false; private forkAt = 0;
+  /** Which place each side goes to, and what for: for the last stretch only. Small while you're racing, until it's time to choose, and on a short screen while there's a banner under them. */
+  private told = false;
   private roads(): void {
     const { sim, run } = this.game, L = sim.leg, left = L.length - sim.car.s, fork = L.next.length > 1, near = fork && left < ROADS.from, up = near && left > 78;
     if (near && !this.told) { this.told = true; this.live.textContent = L.next.map((n, i) => { const w = run.worth(n.spec); return `${i ? 'Right' : 'Left'}: ${placeName(n.spec)}, ${w.what}, ${w.get}.`; }).join(' '); } else if (!near) this.told = false;
-    if (up && !this.fork) { this.forkSides = L.next.map((n, i) => this.road(n.spec, i)); this.fork = el('mw-fork', ...this.forkSides); this.forkAt = left; this.slot.append(this.fork); }
+    if (up && !this.fork) { this.forkSides = L.next.map((n, i) => this.road(n.spec, i)); this.fork = el('mw-fork', ...this.forkSides); this.slot.append(this.fork); }
     else if (!up && this.fork) { const f = this.fork; this.fork = null; f.classList.add('off'); setTimeout(() => f.remove(), 250); }
-    if (this.fork) { flag(this.fork, 'small', (left > ROADS.full && (sim.duel.on || left < this.forkAt - ROADS.say)) || (this.bannerFor > 0 && innerHeight <= 480)); const at = sim.heading(); this.forkSides.forEach((s, i) => { flag(s, 'on', i === at); }); }
+    if (this.fork) { flag(this.fork, 'small', (left > ROADS.race && sim.duel.on) || (this.bannerFor > 0 && innerHeight <= 480)); const at = sim.heading(); this.forkSides.forEach((s, i) => { flag(s, 'on', i === at); }); }
   }
   private road(s: LegSpec, i: number): HTMLElement {
     const who = s.rival && rivalById(s.rival), pay = s.kind === 'courier' ? this.game.run.worth(s).pay : '';
@@ -218,7 +220,7 @@ export class Hud {
     // Nobody's paid for the one they hit.
     if (sim.events.some((e) => (e.t === 'bump' || e.t === 'wall') && e.power > 0.08)) { this.nearFor = 0; flag(this.near, 'off', true); }
     if (c.boosting) learnt('boost'); if (c.slide > 0.5) { this.slideHint += dt; if (this.slideHint > 0.6) learnt('slide'); } if (this.input?.state.lookBack) learnt('look');
-    const wait = !!sim.rival?.waiting && Math.abs(Sim.along(c) - Sim.along(sim.rival)) < 70, close = !!this.fork && !this.fork.classList.contains('small') && sim.leg.length - c.s < ROADS.full, calm = !close && !D.on && this.bannerFor <= 0, can = (q: Cue): boolean => new_(q) && !(mode === 'touch' && PAINTED.includes(q));
+    const wait = !!sim.rival?.waiting && Math.abs(Sim.along(c) - Sim.along(sim.rival)) < 70, close = !!this.fork && !this.fork.classList.contains('small') && sim.leg.length - c.s < ROADS.from, calm = !close && !D.on && this.bannerFor <= 0, can = (q: Cue): boolean => new_(q) && !(mode === 'touch' && PAINTED.includes(q));
     let q: Cue | '' = '';
     if (wait && mode !== 'touch') q = 'flash'; else if (close && !D.on && can('fork')) q = 'fork'; else if (can('look') && D.on && D.gap > 12 && !close && (D.time > 6.5 || !new_('duel'))) q = 'look'; else if (D.on && D.time < 12 && D.time > 1.5 && can('duel')) q = 'duel';
     else if (can('go') && sim.time > 0.25) q = 'go'; else if (calm && !this.missed && can('near') && sim.time > 11 && sim.traffic.some((t) => { const g = Sim.along(t) - Sim.along(c); return g > 20 && g < 130; })) q = 'near';

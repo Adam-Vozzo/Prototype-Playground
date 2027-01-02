@@ -6,7 +6,9 @@ import { type Change, change, type Rig } from './change';
 import { actOf, CARGO, type Cargo, inFog, legNo, LEGS, Night } from './night';
 import { HABITS, type Part, partById, PARTS, type Perks, PERKS, PRICE, type Slot, SLOTS, type Tag } from './parts';
 import { type Rival, rivalById, RIVALS } from './rivals';
-import { CAR_STATS, CARS, type Save } from './save';
+import { CAR_STATS, CARS } from './cars';
+import { CHARMS } from './charms';
+import type { Save } from './save';
 import { MEND, POCKET, score, type Scored, UPGRADES, type Ups, WELD } from './upgrades';
 import { type Blow, blow } from './wreck';
 
@@ -40,7 +42,7 @@ export interface Loadout { car: string; /** How often you've beaten each person,
 /** A night put down at a fork or a rest stop, to be picked up later. Plain data: it goes in storage. */
 export interface Kept {
   v: 1; seed: number; with: Loadout; leg: string; /** That road's rival has been dealt with, one way or the other. */ raced: boolean; clock: number; body: number; nerve: number; heat: number; cash: number; parts: string[]; got: string[]; beaten: string[]; lostTo: string[]; metNow: string[]; weak: string[];
-  row: number; near: number; bestChain: number; hits: number; km: number; delivered: number; earned: number; legsDone: number; seconds: number; buffs: { stats?: Partial<CarStats>; mods?: Partial<Mods> }[]; trail: { id: string; pts: [number, number][]; mark?: Trail['mark'] }[]; /** The second chance is used up. */ saved?: boolean;
+  row: number; near: number; bestChain: number; hits: number; km: number; delivered: number; earned: number; legsDone: number; seconds: number; buffs: { stats?: Partial<CarStats>; mods?: Partial<Mods> }[]; trail: { id: string; pts: [number, number][]; mark?: Trail['mark'] }[]; /** The second chance is used up. */ saved?: boolean; /** Omamori so far. */ picked?: number;
 }
 
 /** What's gone wrong since the night was last written down. It sticks: putting the game away mustn't mend a car or win back a race. */
@@ -224,6 +226,7 @@ export class Run {
         this.earn((110 + Math.min(e.chain, 8) * 45) * perks.nearCash * (leg.kind === 'patrol' ? 3 : 1) * (inFog(leg) ? 2 : 1), 'near');
         break;
       }
+      case 'charm': this.picked++; break;
       case 'wall': case 'bump': this.struck = blow(sim, e, this.speedWas); if (e.power > 0.08) { this.hits++; this.legHits++; if (perks.hitCash) this.earn(perks.hitCash, 'invoice'); } break;
       case 'duel': {
         const r = rivalById(e.rival);
@@ -314,7 +317,7 @@ export class Run {
     const c = sim.car;
     return {
       v: 1, seed: this.seed, with: this.with_, leg: this.leg.id, raced: !!this.leg.rival && this.raced === this.leg.rival, clock: this.leg.clock, body: c.body, nerve: c.nerve, heat: c.heat, cash: this.cash, parts: this.parts, got: this.got, beaten: this.beaten, lostTo: this.lostTo, metNow: this.metNow, weak: [...this.weak],
-      row: this.row, near: this.near, bestChain: this.bestChain, hits: this.hits, km: this.km, delivered: this.delivered, earned: this.earned, legsDone: this.legsDone, seconds: this.seconds, buffs: this.buffs, trail: this.trail.map((t) => ({ id: t.spec.id, pts: t.pts.map(([x, z]) => [Math.round(x), Math.round(z)]), ...(t.mark && { mark: t.mark }) })), ...(this.saved && { saved: true }),
+      row: this.row, near: this.near, bestChain: this.bestChain, hits: this.hits, km: this.km, delivered: this.delivered, earned: this.earned, legsDone: this.legsDone, seconds: this.seconds, buffs: this.buffs, trail: this.trail.map((t) => ({ id: t.spec.id, pts: t.pts.map(([x, z]) => [Math.round(x), Math.round(z)]), ...(t.mark && { mark: t.mark }) })), ...(this.saved && { saved: true }), ...(this.picked && { picked: this.picked }),
     };
   }
   worn(sim: Sim): Worn { const D = sim.duel; return { leg: this.leg.id, body: Math.max(1, Math.floor(sim.car.body)), cash: this.cash, cargo: Math.floor(sim.cargo.on ? sim.cargo.health : sim.pickupHealth), id: D.on ? this.racing : '', you: D.on ? Math.ceil(D.you / 5) * 5 : 100, ...(this.saved && { saved: true }) }; }
@@ -328,7 +331,7 @@ export class Run {
       for (const id of [...k.beaten, ...k.lostTo, ...k.metNow, ...k.weak]) if (!RIVALS.some((r) => r.id === id)) return null;
       run.parts = [...k.parts]; run.got = [...k.got]; run.beaten = [...k.beaten]; run.lostTo = [...k.lostTo]; run.metNow = [...k.metNow]; run.weak = new Set(k.weak); run.buffs = [...k.buffs];
       run.cash = k.cash; run.row = k.row; run.near = k.near; run.bestChain = k.bestChain; run.hits = k.hits; run.km = k.km; run.delivered = k.delivered; run.earned = k.earned; run.legsDone = k.legsDone; run.seconds = k.seconds; run.trail = trail;
-      run.saved = k.saved === true;
+      run.saved = k.saved === true; run.picked = Math.max(0, Math.min(60, Math.floor(Number(k.picked) || 0)));
       if (![...Object.values(run.stats()), ...Object.values(run.mods())].every((v) => typeof v !== 'number' || Number.isFinite(v))) return null;
       if (k.raced) run.raced = here.rival ?? '';
       run.plan = { first: k.raced ? { ...here, rival: undefined } : here, after: (id) => run.night.after(id) };
@@ -402,12 +405,15 @@ export class Run {
     if (part) { this.fit(part); sim.fit(this.stats(), this.mods()); } else this.earn(6000 + this.act * 2000, 'deal');
   }
 
+  /** Omamori you've driven through tonight, and with what bosses and the sunrise give. */
+  picked = 0;
+  get charms(): number { return this.picked + this.beaten.filter((id) => rivalById(id).boss).length * CHARMS.boss + (this.ended?.how === 'dawn' ? CHARMS.sunrise : 0); }
   /** What tonight is worth in the garage. */
   points(): Scored[] { const bosses = this.beaten.filter((id) => rivalById(id).boss).length; return score({ km: this.km, rivals: this.beaten.length - bosses, bosses, delivered: this.delivered, dawn: this.ended?.how === 'dawn' }); }
   /** Write tonight into the book. */
   log(s: Save): void {
     const e = this.ended; if (!e) return;
-    s.nights++; for (const x of this.points()) s.points += x.n; s.km += this.km; s.nearBest = Math.max(s.nearBest, this.bestChain); s.delivered += this.delivered; if (e.how === 'dawn') s.dawns++;
+    s.nights++; for (const x of this.points()) s.cred += x.n; s.charms += this.charms; s.km += this.km; s.nearBest = Math.max(s.nearBest, this.bestChain); s.delivered += this.delivered; if (e.how === 'dawn') s.dawns++;
     const m = (id: string): { met: number; beaten: number; lost: number } => (s.met[id] ??= { met: 0, beaten: 0, lost: 0 });
     for (const id of this.metNow) m(id).met++; for (const id of this.beaten) m(id).beaten++; for (const id of this.lostTo) m(id).lost++;
     s.found = [...new Set([...s.found, ...this.got])];
