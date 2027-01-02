@@ -125,7 +125,7 @@ export class View {
     applyMood(this.night.mood(150, 'touge', W, dt), 'touge'); V.tall = cam.aspect < 1; shared.uMoonAt.value.set(V.tall ? -5 : -13, V.tall ? 19 : 20.5, 1); shared.uElectric.value *= V.lamps; shared.uTime.value += dt; shared.uWet.value = 0.62; shared.uRain.value = 0; shared.uTunnel.value = 0;
     const pose = (m: CarModel, P: Pose, on: number, brake: boolean, rev: number): CarState => {
       m.root.position.set(P.x, 0, P.z); m.root.rotation.set(0, -P.heading, 0, 'YXZ'); m.cat = null; m.blink = 0; m.power = Math.max(0.001, on);
-      const s: CarState = { ...c, s: R.playerSpot.s + P.x, d: P.z, speed: Math.abs(P.v), vs: P.v, vd: 0, yaw: 0, steer: P.steer / 0.42, throttle: P.v * P.ax > 0 ? 0.6 : 0, braking: brake, boosting: false, slide: 0, ax: P.ax, ay: P.ay, rev, heave: 0, scrape: 0, bite: 0, flash: 0, draft: 0 }; m.update(s, dt); return s;
+      const s: CarState = { ...c, body: c.stats.bodyMax, /* whatever the last night did to yours */ s: R.playerSpot.s + P.x, d: P.z, speed: Math.abs(P.v), vs: P.v, vd: 0, yaw: 0, steer: P.steer / 0.42, throttle: P.v * P.ax > 0 ? 0.6 : 0, braking: brake, boosting: false, slide: 0, ax: P.ax, ay: P.ay, rev, heave: 0, scrape: 0, bite: 0, flash: 0, draft: 0 }; m.update(s, dt); return s;
     };
     const P = V.yours({ front: T[0]!.z, rear: T[2]!.z }), coming = V.part === 'in', stopping = coming && P.ax < -1, lamps = coming ? 1 : V.part === 'idle' ? 1 - smooth(0.15, 0.5, V.t) : 0, mine = pose(you, P, lamps, stopping, coming ? clamp(0.14 + Math.abs(P.v) * 0.04, 0.12, 0.8) : 0.12); let from = P;
     this.rolling = coming ? { ...mine, s: c.s, d: 0 } : null; this.engine = V.came; this.click = null;
@@ -160,7 +160,7 @@ export class View {
     const brake = slowing || (F && (F.what === 'in' ? Math.abs(t - ARRIVE.turn) < 0.14 || (t >= ARRIVE.end && t < ARRIVE.end + 0.3) : t < LEAVE.go)) ? 1 : 0, garage = this.game.phase === 'garage';
     // The cat waits for the engine to stop; and when it starts, it's off the bonnet before the car is out of the bay.
     you.hop = !F ? 1 : F.what === 'in' ? clamp((t - ARRIVE.end - 0.25) / 0.42, 0, 1) : 1 - clamp(t / 0.34, 0, 1); you.cat = garage || !you.hop ? null : 'bonnet'; you.blink = 0;
-    const car: CarState = { ...c, s: S.s + P.x, d: S.d + P.z, speed: Math.abs(P.v), vs: P.v, vd: 0, yaw: 0, steer: F ? P.steer / 0.42 : 0.3 * smooth(0, 1, this.parkTime), throttle: P.v * P.ax > 0 ? 0.6 : 0, braking: !!brake, boosting: false, slide: 0, ax: P.ax, ay: P.ay, rev: moving ? clamp(0.14 + Math.abs(P.v) * 0.042 + (P.v * P.ax > 0 ? 0.12 : 0), 0.12, 0.8) : 0.12, heave: 0, scrape: 0, bite: 0, flash: this.hero.wink, draft: 0 }; you.update(car, dt);
+    const car: CarState = { ...c, ...(garage && { body: c.stats.bodyMax }), s: S.s + P.x, d: S.d + P.z, speed: Math.abs(P.v), vs: P.v, vd: 0, yaw: 0, steer: F ? P.steer / 0.42 : 0.3 * smooth(0, 1, this.parkTime), throttle: P.v * P.ax > 0 ? 0.6 : 0, braking: !!brake, boosting: false, slide: 0, ax: P.ax, ay: P.ay, rev: moving ? clamp(0.14 + Math.abs(P.v) * 0.042 + (P.v * P.ax > 0 ? 0.12 : 0), 0.12, 0.8) : 0.12, heave: 0, scrape: 0, bite: 0, flash: this.hero.wink, draft: 0 }; you.update(car, dt);
     this.click = F?.what === 'in' && t >= ARRIVE.turn && t - dt < ARRIVE.turn ? 'gear' : !this.sat && F?.done ? 'brake' : null; this.rolling = moving || this.click ? { ...car, s: c.s, d: 0 } : null;
     if (!this.sat && F?.done) { this.sat = true; you.thump?.(0.3); } R.shine(you, lamps, brake, reverse, cam.position);
     { const a = P.heading, x = Math.sin(a), z = -Math.cos(a); shared.uBeam.value = lamps * 0.5; shared.uBeamAt.value.set(you.root.position.x + x * 2, 0.65, you.root.position.z + z * 2); shared.uBeamDir.value.set(x, -0.055, z).normalize(); }
@@ -203,7 +203,7 @@ export class View {
     if (sim.time !== this.heard) { this.heard = sim.time; for (const e of sim.events) if (e.t === 'knock') this.world.knock(e); } this.world.toss(dt * this.game.rate);
     this.charms.calm = this.fx.calm; this.charms.root.visible = phase === 'drive' || phase === 'reward'; this.charms.update(sim, this.you, this.there, dt * this.game.rate);
     this.parcels.calm = this.fx.calm; if (this.parcels.update(sim, this.you, this.there, dt * this.game.rate)) { this.you.thump?.(0.55); this.chase.land(); }
-    this.chase.events(sim.events); this.chase.update(sim, dt, lookBack);
+    this.chase.events(sim.events); this.chase.over = Math.max(0, this.you.tall - 1.42); this.chase.update(sim, dt, lookBack);
     this.override?.(this.chase.camera);
     const f = c.leg.at(c.s, this.f), a = f.heading + c.yaw;
     shared.uBeamAt.value.set(this.you.root.position.x + Math.sin(a) * 2, this.you.root.position.y + 0.65, this.you.root.position.z - Math.cos(a) * 2);
