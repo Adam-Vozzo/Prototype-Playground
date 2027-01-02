@@ -1,19 +1,8 @@
-# Round 8: the brief
+# The cars
 
-What the player asked for, in short: new cars out of a mystery box, skins, a second currency (shrine charms), street cred instead of points, dearer upgrades, a rest area you drive into and out of, fork signs much later, and mended roads, trees, roof edges and cat.
+Thirty: five you earn on the road (hachi, kitsune, suisei, raijin, hako), three rivals' own (shiro, kaku, oukan) and the 22 below, 25 in the mystery box in all. Names, strengths, costs, stats and skins are in `run/cars.ts`.
 
-Shared code is already in place. Don't rename or restructure it without telling the lead:
-
-- `run/cars.ts`: all fourteen cars, their traits, stats and skins. `wears(car, skin)` is what `makeCar()` gets.
-- `run/charms.ts`: what charms buy. `openBox(save)`, `boxCost`, `canOpen`, `inBox`, `ownsSkin`, `buySkin`.
-- `run/save.ts` v2: `cred`, `spent`, `charms`, `skins`.
-- `cars/cars.ts`: `CarLook.livery` names graphics in `cars/liveries.ts`.
-- `cars/looks.ts`: `STYLES` for the new cars, with borrowed bodies marked STAND-IN.
-- `ui/pages/common.ts`: `cred(n)` and `charms(n)` write the two currencies, the same everywhere.
-
-## The new cars
-
-Homages, never copies: no badge, name or logo of a real maker. Each has to be told apart from the others by its outline alone, and belong beside the five that exist (same kit, same line weight, same amount of detail, same scale).
+Homages, never copies: no real badge, maker, logo, sponsor, team or character, and no rising sun. Each has to be told apart by its outline alone from behind, which is how it's seen all night, and belong beside the others: same kit, same line weight, same amount of detail, same scale.
 
 | id | What it is | Think of |
 | --- | --- | --- |
@@ -23,13 +12,6 @@ Homages, never copies: no badge, name or logo of a real maker. Each has to be to
 | oni 鬼 | A square 1970 coupé: flat boot, upright grille, four round lamps, bolted arches | Hakosuka |
 | mame 豆 | A tiny open two-seater: pop-up lamps, oval tail lamps, hoop behind the seats | NA roadster |
 | tento 天道 | A kei mid-engined coupé, smaller than anything: bubble glass, round lamps, scoop, stub tail | AZ-1 |
-
-## Sixteen more
-
-The player asked for "way more unlockable cars, iconic from JDM culture, and pop culture, like Tokyo Drift". Same rules: homages, never copies, no real badge, name, logo, sponsor or character, and each told apart by its outline alone from behind, which is how it's seen all night. Names, traits, skins and stats are in `run/cars.ts`. Bodies are STAND-INs in `cars/looks.ts` until built.
-
-| id | What it is | Think of |
-| --- | --- | --- |
 | nagare 流 | A rotary coupé under a huge smooth wide body: swollen hips, one-piece ducktail, full-width dark tail | The orange and black star of Tokyo Drift (wide-body FD) |
 | kage 影 | A short, heavy-hipped two-seater: arching roof, upright slanted tail lamps, low wing | The drift king's car (Z33) |
 | akuma 悪魔 | A four-door rally saloon: three-box, huge grille mouth, vented bonnet, big carbon wing, round-ish double tail lamps | Evo IX |
@@ -47,6 +29,11 @@ The player asked for "way more unlockable cars, iconic from JDM culture, and pop
 | nezumi 鼠 | The smallest: a round 1957 bubble with a folding roof and a rack, its engine lid propped open | The gentleman thief's yellow car |
 | momo 桃 | A long-nosed open roadster with a big wing and wide kit: sharp lamps, flat boot, hoops behind two seats | The pink one in the second film (S2000) |
 
-Each mystery car is its own module (`scripts/midnight-wash/cars/<id>.py`, ids already listed in `boxed.py`) and its own file in the game (`cars/box/<id>.bin`, about 90 KB, never over 110). `build.py <id>` builds only that one. Nothing car-specific goes in shared scripts if it can be said at the top of the car's module (STANCE, TAIL, OWN).
+## Adding one
 
-Traps already found: roof parts need a roof (open cars: see mame.py); no bonnet means the cat's spot needs saying (hako); `measure()` in cars/liveries.ts reads the body itself, so mark tail lamps, paint and glass with the same slots as the others.
+1. A module of its own, `scripts/midnight-wash/cars/<id>.py`, and its id in `boxed.py`, which says what goes at the top of the module (STANCE, TAIL, OWN, OPEN, `dress`). Nothing about one car goes in shared scripts.
+2. `python3 scripts/midnight-wash/cars/build.py <id>` writes `cars/box/<id>.bin`: about 95 KB, never over 110.
+3. Its line in `cars/looks.ts`, `run/cars.ts` (stats, `good`, `bad`) and `cars/liveries.ts`. Add skins at the end only: saves remember them by number.
+4. `test-cat.mjs <id>`, `test-lamps.mjs <id>`, `test-run.mjs --cars 20 decent hachi <id>` (10 to 14 is even), then `portraits.mjs` for its pictures and `fonts.mjs` if its name has a new character.
+
+Traps: roof parts need a roof (OPEN cars: see mame.py and momo.py); no bonnet means the cat's spot needs saying (hako); `measure()` in cars/liveries.ts reads the body itself, so mark tail lamps, paint and glass with the same slots as the others.
