@@ -12,6 +12,8 @@ import { spur } from '../spur.ts';
 import { enamel } from './panels.ts';
 import { paved,sources,summitRail } from './ramp.ts';
 import { steam } from '../waysides/steam.ts';
+import { telescope,lookout } from './lookout.ts';
+import { seaRail } from './gallery.ts';
 import { teaRoom } from './tea-room.ts';
 
 const vary=/* glsl */`
@@ -94,6 +96,7 @@ void main(){
       float stall=band(abs(q.x)-3.36,.072)*band(q.y+9.2,1.64);
       line=max(stall,band(abs(q.y+9.2)-1.58,.069)*band(q.x,3.42));
       line=max(line,band(q.y+16.8,.08));
+      line=max(line,band(q.x-11.,1.42)*band(mod(q.y+.45,.9)-.45,.221)*smoothstep(-12.4,-12.21,q.y));
       contact=.4+.6*smoothstep(0.,1.2,q.y+19.56);
       c*=1.-.4*band(mod(q.x+2.,5.)-2.5,.018);
     }
@@ -158,6 +161,14 @@ void main(){
       c*=.182;
     }
     else if(k==24.)rough=.22;
+    else if(k==26.){
+      // Hammered powder coat around the public viewer.
+      vec2 peen=texture2D(noise,uv*4.618).rg-.5;
+      metal=.39;
+      rough=clamp(.355+.184*peen.x+.14*low.z,.25,.63);
+      n=normalize(n+basis*vec3(peen.x,peen.y,fine.x)*.048);
+      c*=.84+.28*peen.x+.24*low.x;
+    }else if(k==27.){metal=.36;rough=.079;}
     else if(k==22.)lit=c*(.17+optic.r*2.3);
     contact=.46+.54*smoothstep(0.,.31,abs(plot.y));
   }
@@ -220,6 +231,67 @@ void main(){
     if(room.y<.99&&room.z<.11)contact*=.56+.44*smoothstep(.0,.26,.996-room.y);
     contact*=mix(1.,.67+.33*openSide,smoothstep(-.51,1.32,-room.z));
   }
+  if(count==5&&plot.z>4.9){
+    // The shielded lamps face inward. Find the nearest fitting on each
+    // handrail, including the run over the slope and the two flat sections.
+    vec3 p=plot-vec3(11.,0.,0.);
+    float side=sign(p.x),stair=clamp(floor((p.z-8.)/1.288+.5),0.,4.);
+    float rail=1.57;
+    vec3 bulb=vec3(1.472, .511+.648*stair, 8.+1.288*stair);
+    if(p.z>15.43){
+      float z=p.z<20.?17.62667:22.40667;
+      if(p.z>25.2||abs(p.x)>3.44){
+        z=p.z<29.82?27.33333:32.33333;
+        rail=6.2;
+      }
+      bulb=vec3(rail-.098,3.751,z);
+    }
+    vec3 mirror=reflect(-localV,localN);
+    for(int j=0;j<2;j++){
+      vec3 delta=bulb-p;
+      float q=max(1.e-5,dot(delta,delta));
+      vec3 l=delta*inversesqrt(q);
+      float wash=(.13+.87*smoothstep(-.24,.41,l.y))*(1.-smoothstep(6.,20.,q));
+      vec3 tint=vec3(1.,.553,.259)*(wash*1.22/(.37+q));
+      diffuse+=tint*max(0.,dot(l,localN));
+      shine+=tint*f*pow(max(0.,dot(l,mirror)),18.+74.*(1.-rough))*11.;
+      bulb.x=-bulb.x;
+    }
+    // Cool reflected light on the cast body, a brass rim from the rail.
+    vec2 foot=p.xz-vec2(${ -telescope.z-lookout.s },${telescope.x});
+    float reach=length(foot);
+    float upright=smoothstep(3.372,4.21,p.y)*(1.-smoothstep(.25,1.4,reach));
+    diffuse+=vec3(.26,.335,.39)*upright*clamp(.55-.47*localN.z+.4*localN.y,.12,1.);
+    shine+=f*upright*vec3(.32,.45,.49)*smoothstep(.78,.99,-mirror.z);
+    shine+=f*upright*vec3(.96,.53,.239)*smoothstep(.26,.96,mirror.x)*.69;
+    if(k==27.){
+      vec3 lampRay=normalize(vec3(.47,.15,-.84));
+      float band=exp(-112.*(mirror.y-.024)*(mirror.y-.024));
+      float amber=pow(max(.0,dot(mirror,lampRay)),187.);
+      float other=pow(max(.0,dot(mirror,vec3(-.663,.07,-.745))),149.);
+      shine+=vec3(.264,.5,.52)*band*.13+vec3(1.,.699,.284)*amber*1.96+vec3(.286,.489,.67)*other*1.27;
+      shine+=vec3(.114,.063,.248)*(.63+.37*sin(nv*38.))*smoothstep(.0,.43,1.-nv);
+    }
+    if(reach<.54&&p.y>3.43){
+      float underYoke=1.-smoothstep(.0,.181,abs(p.y-4.481));
+      float socket=1.-smoothstep(.0,.079,abs(p.y-3.47));
+      contact*=1.-.45*underYoke-.35*socket;
+      shine+=vec3(.61,.747,.82)*f*upright*pow(max(0.,dot(mirror,normalize(vec3(-.74,.41,-.56)))),29.);
+    }
+    float deck=smoothstep(2.9,3.38,p.y)*(1.-smoothstep(3.38,3.54,p.y));
+    if(k==1.){
+      float gap=abs(fract((p.z-24.)*(p.z>24.?4.7:45./9.56))-.5);
+      float gloss=rain*(.53+.32*low.z+.18*low.x);
+      shine+=sky*gloss*pow(1.-nv,2.)*.37;
+      float edge=abs(abs(p.x)-rail);
+      contact*=.66+.34*smoothstep(0.,.42,edge);
+      contact*=1.-.19*deck*smoothstep(.414,.5,gap);
+    }
+    contact*=1.-deck*(1.-smoothstep(.22,.59,reach))*.74;
+    float dotLight=length(p.xz-vec2(side*1.026,5.31));
+    float amber=1.-smoothstep(.0,1.9,dotLight);
+    diffuse+=vec3(1.,.644,.318)*(.51*amber*amber+.028)*(.69+.29*localN.y);
+  }
   vec3 rgb=(lit+max(c,vec3(0.))*diffuse*(1.-metal*.8)+shine)*contact;
   gl_FragColor=vec4(freewayFog(rgb,world),1.);
 }`;
@@ -244,12 +316,12 @@ export function approach(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTexture)
     const at=top?spur.stop:0;
     const yard=new Yard();
     paved(yard,top);
-    if(top){summitRail(yard);teaRoom(yard);}
+    if(top){summitRail(yard);seaRail(yard);teaRoom(yard);}
     const far=yard.indices.length;
     yard.fine=true;
     paved(yard,top);
     if(top){
-      summitRail(yard);
+      summitRail(yard);seaRail(yard);
       const first=yard.indices.length;
       const last=teaRoom(yard);
       shared.shade.value=teaLight(yard,first,last);

@@ -16,6 +16,7 @@ import { nightDensity,nightFog,type FreewayView } from '../view.ts';
 import { spur } from '../spur.ts';
 import type { Emitter } from '../surface/plan.ts';
 import { approach } from './approach.ts';
+import { fishingPort } from './inlet.ts';
 
 export async function prepareMountain(){
   await Promise.all([prepareShoulder(),prepareForest(),prepareLand(),prepareHamlet()]);
@@ -34,6 +35,7 @@ export function createMountain(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTe
   const forest=createForest(root,air);
   const land=createLand(root,air,{map:forestShade(),glsl:forestShadeGLSL});
   const houses=createHamlet(root,air);
+  const shore=fishingPort(root);
   const surface=createPavement(root,air,grain,survey());
   const glaze=createGlaze(surface.mesh.geometry,grain,u.rWet,undefined,toCity);
   const paint=steel(air,grain,surface.lights);
@@ -73,6 +75,7 @@ export function createMountain(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTe
     forest.update(state,eye,camera);
     land.update(state,eye);
     houses.update(state,eye,camera);
+    shore.update(eye.position,view.seconds*view.motion);
     edge.update(s);
     const at=current?localPass(view.s):-apron;
     surface.update(view.drive,ridge,at,current);
@@ -81,7 +84,7 @@ export function createMountain(scene:T.Scene,grain:T.Texture,stock:T.DataArrayTe
     lights.sort((a,b)=>a.position.distanceToSquared(car)-b.position.distanceToSquared(car));
   }
   return {update,glaze,lights,dispose(){
-    root.removeFromParent();
+    shore.dispose();root.removeFromParent();
     ends.dispose();glaze.dispose();
     signs.dispose();edge.dispose();span.dispose();paint.dispose();
     surface.dispose();forest.dispose();land.dispose();houses.dispose();

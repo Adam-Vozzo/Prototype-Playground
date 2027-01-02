@@ -80,7 +80,13 @@ Road pavement(){
  white=max(white,dash*.9);
  float grooves=stripe(cell(x,.038),.004,px.x)*arc*vTurn.w;
  float cross=mix(min(abs(y),abs(y-6000.)),1000.,rEstuary);
- if(rEstuary>.5 && x<0. && y>=5979.)white*=step(4.,mod(y,6.));
+ if(rEstuary>.5 && y>=5979.){
+   if(x<0.)white*=step(4.,mod(y,6.));
+   // Foot crossing to the sea rail, aligned to the gap at 6016..6020.
+   float walk=stripe(y-6018.,1.42,px.y);
+   white=max(white,walk*stripe(cell(x,.9),.221,px.x));
+   orange*=1.-walk;
+ }
  white=max(white,stripe(cross,.17,px.y)*(1.-bank));
  float variation=.83+.71*(fine.r-.5)+.49*(stone.r-.5)+.22*(shift.g-.5)+.37*(fine.g-.5);
  float seam=stripe(cell(y-3.,107.),.029,px.y);

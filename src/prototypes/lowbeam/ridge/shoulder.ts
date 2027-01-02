@@ -29,7 +29,7 @@ function shoulder(start:number,end:number,night=false){
    m.panel(g,d,e,j,tint,1,k);
  }
  for(const side of [-1,1])for(let s=start;s<end;s+=4){
-   if(night&&((side<0&&s>=5976)||s>=6028))continue;
+   if(night&&((side<0&&s>=5976)||s>=6028||s===6016))continue;
    const kind=edgeAt(s,side);
    if(kind===bridgeEdge)continue;
    const x=side*5.16,b=s+4;

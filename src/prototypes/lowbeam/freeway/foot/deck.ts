@@ -1,3 +1,4 @@
+import {lookoutFloor,onSummit,telescope,toCrossing,type HarbourGlass} from '../mountain/lookout.ts';
 import {Counter} from './counter.ts';
 import {counters,plaza} from '../../parking-area/plan.ts';
 import {Promenade,reflect} from '../../parking-area/walk.ts';
@@ -18,7 +19,7 @@ export interface Reach extends Point {
   distance:number;
 }
 // Relative to the painted Nami Pass stop, between the two tapered ends.
-const terrace={left:-18.7,right:-6.3,front:-16,back:17};
+const terrace={right:-6.3,front:-16,back:17};
 
 // A parked car on the deck is safe to leave. The fast lane isn't a footpath.
 // No hidden adjustment to vehicle heading, station, speed or steering.
@@ -52,6 +53,7 @@ export class Deck {
   fixtures:Fixture[];
   plaza?:Promenade;
   counter?:Counter;
+  viewer?:HarbourGlass;
   constructor(d:Drive,site:Roadside){
     this.site=site;
     if(site.kind==='rest'||site.id===teaHouse.id)this.counter=new Counter(site);
@@ -65,7 +67,8 @@ export class Deck {
     const peer=p.x>plaza.median&&this.plaza?.peer;
     const {link,s}=peer||this.site;
     const q=peer?reflect(p):p;
-    return {link:this.links[link],at:s-q.z,x:q.x,height:this.plaza?.floor(p)??0,turn:peer?Math.PI:0};
+    const height=this.site.id===teaHouse.id?lookoutFloor(p.x):this.plaza?.floor(p)??0;
+    return {link:this.links[link],at:s-q.z,x:q.x,height,turn:peer?Math.PI:0};
   }
   resolve(p:Point){
     if(this.plaza)return this.plaza.resolve(p,this.fixtures);
@@ -75,8 +78,7 @@ export class Deck {
         p.x=clamp(x,-14.37,-7.04);
         p.z=clamp(z,-19.94,19.94);
       }else if(this.site.id===teaHouse.id){
-        p.x=clamp(x,terrace.left,terrace.right);
-        p.z=clamp(z,terrace.front,terrace.back);
+        onSummit(p);
       }else{
         p.x=clamp(x,-11.1,-5.66);p.z=clamp(z,-30,30);
       }
@@ -142,7 +144,10 @@ export class Deck {
       // reach marker of a toolbox, facing away from the actual cabinet.
       if((tool.x< -10?-1:1)*p.facingX>-.3)consider(tool.key,tool.title,tool,2.38);
     }
-    if(this.site.id===teaHouse.id)consider('break','A cup of roasted tea',{x:-19.52,z:0},3.15);
+    if(this.site.id===teaHouse.id){
+      consider('break','A cup of roasted tea',{x:-19.52,z:0},3.15);
+      consider('scope','Look across the harbour',telescope,2.19);
+    }
     if(this.plaza){
       const q={x:-36.43,z:0};
       consider('break',counters[this.site.id%34][1],p.x>plaza.median?reflect(q):q,3.34);
@@ -152,7 +157,7 @@ export class Deck {
   guide(p:Walker,id:Car){
     const v=this.vehicles.find(c=>c.car===id)??this.vehicles[0];
     const outside=this.exit(v)??place(driverDoors[v.car].handle,v);
-    const via=this.plaza?.route(p,outside);
+    const via=this.site.id===teaHouse.id?toCrossing(p,outside):this.plaza?.route(p,outside);
     const goal=via??outside;
     const dx=goal.x-p.x,dz=goal.z-p.z;
     const angle=Math.atan2(dx,-dz)-p.yaw;

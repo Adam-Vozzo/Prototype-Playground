@@ -77,3 +77,38 @@
   .lb-game .lb-workorder div[data-chips=true] button{font-size:12px;padding-inline:3px;gap:3px}
   .lb-game .lb-workorder div[data-chips=true] button i{flex-basis:20px;height:23px}
 }
+
+/* A single merged exit pupil, with a scale engraved on the ground glass. */
+.lb-deckwalk[data-optics] :is(nav,.lb-compass,.lb-dot,.lb-stick){display:none}
+.lb-deckwalk[data-optics]{cursor:grab}
+.lb-deckwalk[data-optics]:active{cursor:grabbing}
+.lb-deckwalk .lb-eyepiece{
+  position:absolute;inset:0;pointer-events:none;color:#fff1c7ad;
+  background:radial-gradient(ellipse min(51cqw,78cqh) 59cqh at center,
+    transparent 52%,#10131215 70%,#1518184d 81%,#071012aa 88%,
+    #24332f91 90%,#6857476e 91%,#0d0f11 92%,#030507 94%,#030407 100%)
+}
+.lb-eyepiece::before,.lb-eyepiece::after,.lb-eyepiece i,.lb-eyepiece b{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);content:""
+}
+.lb-eyepiece::before{
+  width:22cqh;height:1px;background:linear-gradient(90deg,currentColor 42%,transparent 42% 58%,currentColor 58%);
+  filter:drop-shadow(0 1px 1px #010200)
+}
+.lb-eyepiece::after{
+  width:22cqh;height:.67cqh;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 2cqh);
+  mask-image:linear-gradient(90deg,#000 42%,transparent 42% 58%,#000 58%)
+}
+.lb-eyepiece i{
+  width:1px;height:7cqh;background:linear-gradient(180deg,currentColor 23%,transparent 23% 77%,currentColor 77%);
+}
+.lb-eyepiece b{
+  top:85%;letter-spacing:.12em;font:600 clamp(12px,1.86cqh,24px) ui-monospace,monospace;
+  opacity:.87;font-variant-numeric:tabular-nums
+}
+.lb-deckwalk[data-optics][data-control] .lb-spot{
+  right:3cqw;bottom:4cqh;transform:none;left:auto;background:transparent;
+  border:none;color:#d0cbb4;font-size:14px
+}
+.lb-deckwalk[data-optics] .lb-spot kbd{background:#fff1c724;color:#fbe9c6;border:1px solid #fff1c751}
+.lb-deckwalk[data-optics] .lb-footnote{color:#f4e4ccba;font-weight:500;bottom:4cqh}

@@ -472,7 +472,7 @@ export function createWorld(canvas:HTMLCanvasElement,profile:Profile,opt:Options
      park?0:photo?.shutter??(dt>0?opt.motion:0),park?undefined:d.rivalAngles);
    let view=camera;
    if(feet&&d.freeway){
-     const p=feet.player;
+     const p=feet.deck?.viewer??feet.player;
      const {link,at,x,height:rise,turn}=feet.deck?.ground(p)??{link:d.freeway.link,at:feet.s-p.z,x:p.x,height:0,turn:0};
      const f=link.frame(at),yaw=p.yaw+turn;
      link.at(at,x,p.eye+rise,walkCamera.position);

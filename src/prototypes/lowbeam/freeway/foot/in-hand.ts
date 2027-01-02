@@ -153,7 +153,7 @@ export function refreshments(scene:T.Scene,grain:T.Texture){
   let tray:ReturnType<typeof hand>|undefined;
   return {
     update(camera:T.PerspectiveCamera,walk:Walk|undefined,clock:number,motion:number){
-      if(walk?.deck?.counter?.held)(tray??=hand(scene,grain)).update(camera,walk,clock,motion);
+      if(walk?.deck?.counter?.held&&!walk.deck.viewer)(tray??=hand(scene,grain)).update(camera,walk,clock,motion);
       else if(tray)tray.root.visible=false;
     },
     dispose(){tray?.dispose();}

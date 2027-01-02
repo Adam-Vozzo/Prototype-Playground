@@ -12,6 +12,7 @@ import type { BayCue } from '../../bay-audio/index.ts';
 import { place,relative,type Vehicle } from '../parking.ts';
 import type { Roadside } from '../service-sites.ts';
 import { roadsideListener } from './listen.ts';
+import { HarbourGlass } from '../mountain/lookout.ts';
 import { Deck } from './deck.ts';
 import { workOrder } from './work.ts';
 
@@ -40,7 +41,7 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   frame.tabIndex=-1;
   frame.setAttribute('aria-label','On foot at '+site.name);
   frame.innerHTML='<nav class="lb-left" aria-label="Navigation">'+html('phone','Q6')+html('map','Map')+'<b class="lb-name"></b></nav>'+
-    '<nav class="lb-right" aria-label="On foot">'+(garage?html('find','Keys')+html('build','Workshop'):deck.plaza?html('find','Find car'):'')+html('low','Crouch')+'</nav>'+
+    '<nav class="lb-right" aria-label="On foot">'+(garage?html('find','Keys')+html('build','Workshop'):html('find','Find car'))+html('low','Crouch')+'</nav>'+
     '<div class="lb-compass"><strong></strong><small></small></div>'+
     '<div class="lb-dot"></div><div class="lb-stick" aria-label="Walk"><span></span></div>'+
     '<button type="button" data-foot="use" class="lb-spot"><kbd></kbd><span></span></button>'+
@@ -54,12 +55,35 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     button.title+=' ('+shortcut+')';
   }
   get('[data-foot="low"]').setAttribute('aria-pressed','false');
-  if(deck.plaza)get('[data-foot="find"]').setAttribute('aria-pressed','false');
+  if(!garage)get('[data-foot="find"]').setAttribute('aria-pressed','false');
   get('.lb-name').textContent=site.name;
   const stick=get('.lb-stick'),knob=get('.lb-stick span'),spot=get('.lb-spot'),hint=get('.lb-footnote');
   const caption=get('.lb-spot span'),buttonKey=get('.lb-spot kbd'),shade=get('.lb-seat-fade');
   const guide=get('.lb-compass'),needle=icon(Navigation2,21),bearing=get('.lb-compass small');
   const carName=get('.lb-compass strong');
+  let optics:HTMLElement|undefined;
+  function eyepiece(){
+    clear();
+    if(deck.viewer){
+      deck.viewer=undefined;
+      optics?.remove();optics=undefined;
+      delete frame.dataset.optics;
+      indicate(host.clientWidth/Math.max(1,host.clientHeight));
+    }else{
+      deck.viewer=new HarbourGlass();
+      frame.dataset.optics='';
+      optics=document.createElement('div');
+      optics.className='lb-eyepiece';
+      optics.setAttribute('aria-hidden','true');
+      optics.innerHTML='<i></i><b></b>';
+      frame.prepend(optics);
+      spot.hidden=false;
+      caption.textContent='Step back';
+      frame.focus({preventScroll:true});
+    }
+    change(mode);
+    a.cue('catch');
+  }
   guide.prepend(needle);
   host.append(frame);host.classList.add('lb-visit');
   frame.focus({preventScroll:true});
@@ -79,8 +103,10 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   function change(kind:Input){
     mode=kind;a.input(kind);
     frame.dataset.control=kind;
-    stick.hidden=kind!=='touch';
-    hint.textContent=kind==='touch'?(deck.plaza?'Drag to look   /   Visit the counter':'Drag to look   /   Walk up to a door'):kind==='pad'?
+    stick.hidden=kind!=='touch'||!!deck.viewer;
+    if(deck.viewer)hint.textContent=kind==='pad'?'Right stick   Aim     /     Left stick   Zoom':
+      kind==='touch'?'Drag to aim':'Drag or arrows   Aim     /     Wheel or W S   Zoom';
+    else hint.textContent=kind==='touch'?(deck.plaza?'Drag to look   /   Visit the counter':'Drag to look   /   Walk up to a door'):kind==='pad'?
       'Left stick   Walk     /     Right stick   Look     /     A   Use     /     Menu   Q6':
       'WASD   Walk     /     Drag or arrows   Look     /     E   Use     /     Shift   Run     /     Esc   Q6';
     buttonKey.textContent=kind==='pad'?'A':'E';
@@ -136,8 +162,13 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     if(order.active){order.select();return;}
     if(boarding){boarding.skip();return;}
     target=deck.closest(p,host.clientWidth>host.clientHeight);
-    if(!target){active=true;return;}
+    if(!target){
+      active=true;
+      if(!garage)get('[data-foot="find"]').setAttribute('aria-pressed','true');
+      return;
+    }
     if(target.car!==undefined)switchTo(target.car);
+    if(target.key==='scope'){eyepiece();return;}
     if(target.key==='drive'){door(true);return;}
     clear();
     if(target.key==='engine'){glance=undefined;lift.lift(p,d.car,a.cue);}
@@ -146,6 +177,10 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
   function act(k:string){
     if(locked)return;
     a.wake();
+    if(deck.viewer){
+      if(k==='use'||k==='back'||k==='phone')eyepiece();
+      return;
+    }
     if(k==='back'||k==='phone'){
       if(order.active)order.back();
       else if(boarding)boarding.skip();
@@ -223,10 +258,18 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     if(e.pointerId===move)joystick(e);
     if(e.pointerId===look){
       const scale=1/Math.max(136,frame.clientHeight*.49);
-      p.turn((e.clientX-mx)*scale,(my-e.clientY)*scale);
+      if(deck.viewer){
+        const a=deck.viewer.fov*Math.PI/(180*Math.max(1,frame.clientHeight));
+        deck.viewer.turn((e.clientX-mx)*a,(my-e.clientY)*a);
+      }else p.turn((e.clientX-mx)*scale,(my-e.clientY)*scale);
       mx=e.clientX;my=e.clientY;
     }
   },{signal});
+  frame.addEventListener('wheel',e=>{
+    if(!deck.viewer||locked||e.ctrlKey||e.metaKey)return;
+    e.preventDefault();
+    deck.viewer.zoom(clamp(e.deltaY*(e.deltaMode?.043:.0017),-.25,.25));
+  },{signal,passive:false});
   for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)
     frame.addEventListener(event,e=>{
       if(e.pointerId===move){move=-1;sx=sy=0;knob.style.transform='';}
@@ -271,6 +314,12 @@ export function streetWalk(host:HTMLElement,d:Drive,site:Roadside,opt:Options,a:
     if(locked)return;
     const input=controls();
     if(locked||signal.aborted)return;
+    if(deck.viewer){
+      deck.viewer.update(dt,input,opt.motion);
+      const text=deck.viewer.power.toFixed(1)+'×';
+      if(optics&&optics.lastChild!.textContent!==text)optics.lastChild!.textContent=text;
+      return;
+    }
     if(boarding&&seat){
       const event=boarding.advance(seat,dt*1.55,aspect,opt.motion,a.cue);
       if(garage&&!boarding.reversing)j.visit.shutter=clamp(j.visit.shutter+dt*1.16);

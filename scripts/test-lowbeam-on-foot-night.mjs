@@ -5,6 +5,7 @@ import {Journey} from '../src/prototypes/lowbeam/freeway/journey.ts';
 import {Deck,walkSite} from '../src/prototypes/lowbeam/freeway/foot/deck.ts';
 import {cruiseLinks} from '../src/prototypes/lowbeam/freeway/layout/pass.ts';
 import {placeSite} from '../src/prototypes/lowbeam/freeway/service-sites.ts';
+import {HarbourGlass,crown,lookout,telescope} from '../src/prototypes/lowbeam/freeway/mountain/lookout.ts';
 import {teaHouse} from '../src/prototypes/lowbeam/freeway/spur.ts';
 import {plaza} from '../src/prototypes/lowbeam/parking-area/plan.ts';
 import {reflect} from '../src/prototypes/lowbeam/parking-area/walk.ts';
@@ -40,6 +41,59 @@ test('Nami terrace follows the pass survey, limits walking to the rail and keeps
     j.s=teaHouse.s;d.x=-4;assert.equal(walkSite(d),undefined);
     const corner=parked(teaHouse.link,-7.35,-16,Math.PI*.75,car);
     assert.equal(corner.deck.closest(corner.p)?.key,'drive');
+  }
+});
+
+test('a summit walk can cross the road, climb the sea rail, use the optics and follow the compass back',()=>{
+  const {d,deck,p}=parked(teaHouse.link,-9.2);
+  const stride={turn:0,look:0,side:0,quick:true,forward:1};
+  Object.assign(p,{x:-15,z:-lookout.s,yaw:Math.PI/2});
+  let prev=0;
+  for(let steps=0;p.x<28&&steps<800;steps++){
+    p.stepOn(deck,0,stride,1/60,0,1.76);
+    const y=deck.ground(p).height;
+    assert.ok(y>=prev&&y-prev<.046);
+    prev=y;
+    assert.equal(deck.closest(p),undefined);
+  }
+  assert.equal(prev,crown);
+  for(let i=0;i<150;i++){
+    p.yaw=Math.atan2(telescope.x-p.x,p.z-telescope.z);
+    p.stepOn(deck,0,stride,1/60,0,1.76);
+  }
+  assert.ok(Math.hypot(p.x-telescope.x,p.z-telescope.z)>=.529);
+  assert.equal(deck.closest(p).key,'scope');
+  const scope=new HarbourGlass();
+  for(let i=0;i<=40;i++)for(const dir of [-1,1]){
+    scope.turn(-10,dir*10);
+    scope.turn(i*.015,0);
+    scope.zoom(10);
+    scope.update(.01,{...stride,forward:0},0);
+    assert.ok(scope.fov>8&&scope.fov<30&&scope.yaw>0&&scope.yaw<1.1);
+    const railX=lookout.front-scope.x,railZ=scope.z+lookout.s+lookout.half;
+    const range=Math.min(railX/Math.sin(scope.yaw),railZ/Math.cos(scope.yaw));
+    const drop=range*Math.tan(Math.abs(scope.pitch)+scope.fov*Math.PI/360);
+    assert.ok(scope.eye-drop>1.11,'the bottom ray should clear the handrail');
+    assert.equal(deck.ground(scope).height,crown);
+  }
+  for(let i=0;i<1200;i++){
+    const g=deck.guide(p,d.car);
+    if(g.metres<.34)break;
+    p.yaw+=g.angle;
+    p.stepOn(deck,0,stride,1/60,0,1.76);
+  }
+  assert.equal(deck.closest(p)?.key,'drive');
+  assert.equal(d.x,-9.2);
+});
+
+test('the telescope pedestal never pushes a walker through the seaward railing',()=>{
+  const {deck}=parked(teaHouse.link,-9.2);
+  for(let i=0;i<=180;i++){
+    const a=i*Math.PI/90;
+    const p={x:telescope.x+Math.cos(a)*.284,z:telescope.z+Math.sin(a)*.284};
+    assert.ok(deck.resolve(p));
+    assert.ok(p.x<=lookout.front-.35&&p.z>=-lookout.s-lookout.half+.35);
+    assert.ok(Math.hypot(p.x-telescope.x,p.z-telescope.z)>=.52999);
   }
 });
 

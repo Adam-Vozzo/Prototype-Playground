@@ -7,9 +7,9 @@ export const signs={
   house:[8,328,1008,192],end:[1032,328,640,164],open:[1688,328,352,164],
   specials:[8,536,424,480],window:[448,536,552,144],
   card:[448,696,360,320],cloth:[824,696,184,320],pass:[1024,536,1008,336],
-  notice:[1024,888,1008,128],
+  optics:[1375,1191,143,132],notice:[1024,888,1008,128],
   turn:[8,1040,1008,304],till:[1032,1040,488,118],tin:[1536,1040,124,218],
-  short:[1676,1208,163,142],icer:[1676,1040,352,154],slip:[1032,1174,124,172],coins:[1172,1174,328,152],
+  lookout:[1856,1208,184,142],short:[1676,1208,163,142],icer:[1676,1040,352,154],slip:[1032,1174,124,172],coins:[1172,1174,188,152],
 } satisfies Record<string,Rect>;
 const cream='#ffefd3',midnight='#183145',cinnabar='#912314',gold='#fbb441';
 
@@ -132,6 +132,22 @@ export function enamel(){
     line(0,0,w,16,'#a92822');line(0,h-11,w,11,'#a92822');
     text(jp?'夜間営業中':'OPEN LATE',w/2,57,43,288,midnight);
     text('NAMI  •  06',w/2,116,25,240,cinnabar);
+  });
+  atlas(signs.optics,'#13282b',(w,h)=>{
+    line(6,5,w-12,6,gold);line(6,h-11,w-12,6,gold);
+    text('N A M I',w/2,33,33,127);
+    text('08 × 40',w/2,65,27,128,gold);
+    text(jp?'ご自由にどうぞ':'FREE TO USE',w/2,99,22,130);
+  });
+  atlas(signs.lookout,'#0f3c4c',(w,h)=>{
+    for(const s of [-1,1]){
+      c.fillStyle=cream;c.beginPath();
+      c.arc(92+21*s,51,20,0,Math.PI*2);c.moveTo(92+18*s,52);
+      c.arc(92+15*s,29,13,0,Math.PI*2);c.fill();
+      c.fillStyle=midnight;c.beginPath();c.arc(92+21*s,51,13,0,Math.PI*2);c.fill();
+    }
+    text(jp?'展 望 台':'LOOKOUT',w/2,96,30,146);
+    text('H A R B O U R',w/2,h-16,15,150,'#ffd599');
   });
   const print=new T.CanvasTexture(sheet);
   print.colorSpace=T.SRGBColorSpace;
