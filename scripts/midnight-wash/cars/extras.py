@@ -61,6 +61,7 @@ def fitout(cid, c):
         for k, t in CREWS.items():
             s = glyphs(' '.join(t) if len(t) < 3 else t, size, bold=.006); at_ = p + n * .016 - up * .012; out['crew_' + k] = (swap(flat(affinity.scale(fit(s, half_ * 1.5), 1, tall_, origin=(0, 0)), at_, 'decal', n, up), flat(affinity.scale(MARKS[k], size * 2, size * 2 * min(tall_, 1.4), origin=(0, 0)), at_, 'decal', n, up), 14 if van else 11), False)
     info['cat'] = perch(cid, body, glass, info)
+    if cid == 'tento': z = -1.05; y = [deck(body, .07, z + d) for d in (-.12, .12)]; info['cat'][0] = [-.05, round((y[0] + y[1]) / 2, 3), z, round(math.atan2(y[0] - y[1], .24), 3)]     # hardly any bonnet: nearer the nose
     front = [y for y in np.arange(.7, 2, .01) if hit(glass, .02, y, -1)]
     if front:
         p, _ = hit(glass, .02, front[-1], -1); y, z = p[1] - .10, p[2] + .13; parts = []
