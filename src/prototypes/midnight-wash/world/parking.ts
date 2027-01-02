@@ -22,7 +22,7 @@ export interface Parking {
   /** Where the player's car stands: put the car's root here. `heading` as in road space (0 looks down -Z). s and d are its place under the lamps: give them to CarModel.update. */
   readonly playerSpot: { position: THREE.Vector3; heading: number; s: number; d: number };
   /** Light from the player's own lamps, 0–1 each: on the ground ahead of it, off its glass, and behind it. Call after the car's update. */
-  shine(you: CarModel, head: number, brake: number, reverse: number): void;
+  shine(you: CarModel, head: number, brake: number, reverse: number, eye: THREE.Vector3): void;
   update(dt: number): void;
   dispose(): void;
 }
@@ -125,10 +125,10 @@ export function* makeParking(place: PlaceId, beside: string, paints: RestPaints)
       const a = Math.sin(t * 0.045), b = Math.sin(t * 0.031 + 1), tall = aspect < 1, [x, y, z, X, Y, Z, fov] = tall ? site.camera.tall : site.camera.wide, k = tall ? 0.55 : 1;
       out.position.set(x + a * 0.9 * k, y + b * 0.18 * k, z + b * 0.4 * k); out.look.set(X + a * 0.5 * k, Y, Z); out.fov = fov; return out;
     },
-    shine(you, head, brake, reverse) {
-      if (!(lamps.visible = head + brake + reverse > 0.01)) return; const facing = Math.cos(you.root.rotation.y); // what points away from you has no glare
+    shine(you, head, brake, reverse, eye) {
+      if (!(lamps.visible = head + brake + reverse > 0.01)) return; const a = -you.root.rotation.y, dx = eye.x - you.root.position.x, dz = eye.z - you.root.position.z, facing = (dz * Math.cos(a) - dx * Math.sin(a)) / (Math.hypot(dx, dz) || 1); // what points away from you has no glare
       for (let i = 0; i < 6; i++) { const back = i > 1, q = (back ? you.points.tail : you.points.head)[i & 1]!; you.spot(q, lamp); if (i > 3) lamp.y -= 0.1;
-        const k = (back ? (i > 3 ? reverse * 0.5 : brake * 1.1 + head * 0.25) : head * 1.2) * clamp(0.35 + (back ? facing : -facing) * 0.8, 0, 1), c = !back ? HEAD : i > 3 ? WHITE : RED; lampAt.setXYZ(i, lamp.x, lamp.y, lamp.z); lampC.setXYZ(i, c[0] * k, c[1] * k, c[2] * k); }
+        const k = (back ? (i > 3 ? reverse * 0.5 : brake * 1.1 + head * 0.25) : head * 1.2) * clamp(0.5 + (back ? facing : -facing) * 0.7, 0, 1), c = !back ? HEAD : i > 3 ? WHITE : RED; lampAt.setXYZ(i, lamp.x, lamp.y, lamp.z); lampC.setXYZ(i, c[0] * k, c[1] * k, c[2] * k); }
       lampAt.needsUpdate = lampC.needsUpdate = true;
     },
     update() {

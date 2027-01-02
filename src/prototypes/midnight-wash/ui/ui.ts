@@ -60,11 +60,11 @@ export class Ui {
   }
 
   /** Nobody has to watch the car park itself: any press gets you there. But a thumb that was steering a moment ago hasn't asked for anything. */
-  private skip(steering: boolean): void { const f = this.game.film; if (f && !f.done && !(steering && f.what === 'in' && f.part === 'road' && f.t < 0.6)) this.game.skip(); }
+  private skip(steering: boolean): void { const f = this.game.film; if (f && !f.open && !(steering && f.what === 'in' && f.part === 'road' && f.t < 0.6)) this.game.skip(); }
 
   /** Called whenever game.phase changes. */
   phase(): void {
-    const { game } = this, watching = game.phase === 'parking' && !!game.film && !game.film.done, p = watching ? 'film' : game.phase, driving = p === 'drive'; this.clear(); if ((this.shown === 'drive' || this.shown === 'film') && !driving) this.hold(); else if (driving) this.shut.keys = false;
+    const { game } = this, watching = game.phase === 'parking' && !!game.film && !game.film.open, p = watching ? 'film' : game.phase, driving = p === 'drive'; this.clear(); if ((this.shown === 'drive' || this.shown === 'film') && !driving) this.hold(); else if (driving) this.shut.keys = false;
     if (game.paused || this.held) { game.paused = this.held = false; this.hands.sound?.pause(false); } flag(this.row.root, 'off', game.paused);
     const next = p === 'title' ? titlePage(this.desk, this.hands.art) : p === 'garage' ? garagePage(this.desk) : p === 'reward' && game.run.reward ? rewardPage(this.desk) : p === 'parking' && game.run.shop ? parkingPage(this.desk)
       : p === 'dawn' ? dawnPage(this.desk, () => this.set(endPage(this.desk), true)) : p === 'over' ? endPage(this.desk) : null;
@@ -115,7 +115,7 @@ export class Ui {
     const b = (i: number): boolean => (pad.buttons[i]?.value ?? 0) > 0.5, x = pad.axes[0] ?? 0, y = pad.axes[1] ?? 0;
     const now = (b(9) ? 1 : 0) | (b(0) ? 2 : 0) | (b(1) ? 4 : 0) | (b(12) || y < -0.6 ? 8 : 0) | (b(13) || y > 0.6 ? 16 : 0) | (b(14) || x < -0.6 ? 32 : 0) | (b(15) || x > 0.6 ? 64 : 0), hit = now & ~this.pad.was; this.pad.was = now;
     if (now) this.byKeys = true;
-    { const all = pad.buttons.reduce((n, x, i) => (i !== 9 && x.value > 0.5 ? n | (1 << i) : n), 0), fresh = all & ~this.pressed; this.pressed = all; if (this.game.film && !this.game.paused) { if (fresh) this.skip(true); if (!this.game.film?.done) return; } }
+    { const all = pad.buttons.reduce((n, x, i) => (i !== 9 && x.value > 0.5 ? n | (1 << i) : n), 0), fresh = all & ~this.pressed; this.pressed = all; if (this.game.film && !this.game.paused) { if (fresh) this.skip(true); if (!this.game.film?.open) return; } }
     if (this.shut.keys) { if (now) this.shut.until = Math.max(this.shut.until, performance.now() + BEAT); if (this.kept && !(hit & 5)) return; }
     if (hit & 1) { if (this.game.phase === 'drive') this.pause(!this.game.paused); return; }
     if (this.game.phase === 'drive' && !this.game.paused) return;

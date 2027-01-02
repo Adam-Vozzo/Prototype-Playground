@@ -1,6 +1,7 @@
 import { clamp, lerp } from '../../core/rng';
 import type { DriveInput } from '../../core/types';
 import { Auto } from '../../run/auto';
+import { Rig } from '../../sim/car';
 import type { Sim } from '../../sim/sim';
 import { ARRIVE, LEAVE } from './way';
 
@@ -9,7 +10,7 @@ export const TURN = 480, BACK = TURN + 35;
 /** Seconds of road before the scene changes, and after. The paint takes the last third of a second of each (Ui.sweep). */
 const ROAD = { in: 1.0, out: 1.15 }, PAINT = 0.34;
 /** The gear it's driven in from, and where it's let go to. */
-const SLOW = 15, GONE = 24, BRAKE = 15;
+const SLOW = 15, OUT = 18, GONE = 24, BRAKE = 15;
 
 /**
  * Pulling into a rest area, and out of it: nobody has the wheel. It's on the road first and in the lot after, or the other way round.
@@ -17,8 +18,10 @@ const SLOW = 15, GONE = 24, BRAKE = 15;
  */
 export class Film {
   part: 'road' | 'lot'; t = 0;
-  /** Standing in its bay: the page may open. Springs and cat take a moment longer. */
+  /** Standing in its bay. Springs and cat take a moment longer. */
   get done(): boolean { return this.what === 'in' && this.part === 'lot' && this.t >= ARRIVE.end; }
+  /** So nearly in that the page may start to open. */
+  get open(): boolean { return this.what === 'in' && this.part === 'lot' && this.t >= ARRIVE.end - 0.3; }
   /** It's all over. */
   get over(): boolean { return this.part === 'road' ? this.what === 'out' && this.t >= ROAD.out : this.what === 'in' && this.t >= ARRIVE.end + 0.9; }
   /** Time for the paint to come across. */
@@ -42,6 +45,7 @@ export const before = (v: number): number => { const w = Math.max(SLOW, v - BRAK
 
 /** Back on the road after the bay: at the kerb and gathering speed, or already in the slow lane if nobody wanted to watch. Whoever would be in the way then has gone by. */
 export function merge(sim: Sim, watched: boolean): void {
-  const c = sim.car, L = c.leg; c.s = Math.max(c.s, BACK); c.d = watched ? -L.at(c.s).half + 1.7 : L.lane(0); c.yaw = c.vd = c.yawRate = c.slide = c.steer = 0; c.vs = c.speed = watched ? SLOW : GONE;
+  Object.assign(sim.rig, new Rig()); // whatever it was doing as it left the road, sliding say, it's long done with
+  const c = sim.car, L = c.leg; c.gear = 2; c.s = Math.max(c.s, BACK); c.d = watched ? -L.at(c.s).half + 1.7 : L.lane(0); c.yaw = c.vd = c.yawRate = c.slide = c.steer = c.ax = c.ay = 0; c.braking = false; c.vs = c.speed = watched ? OUT : GONE;
   sim.traffic = sim.traffic.filter((t) => { const g = t.leg === L ? t.s - c.s : 1e9; return g > 130 || g < -140 || (t.dir < 0 && Math.abs(t.d - L.lane(0)) > 2.6); });
 }

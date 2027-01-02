@@ -167,9 +167,9 @@ export class Game {
   private pullOut = (): void => { const F = this.film; if (this.phase !== 'parking' || F?.what !== 'out') return; F.part = 'road'; F.t = 0; this.rejoin(true); };
   private rejoin(watched: boolean): void { merge(this.sim, watched); this.go('drive'); this.pace = 1; }
   /** In the lot, where there's no road to drive. */
-  private reel(dt: number): void { const F = this.film!, shut = !F.done; F.t += dt; if (F.cut) this.turn(this.pullOut); else if (shut && F.done) this.onPhase(); if (this.film === F && F.part === 'lot' && F.over) this.film = null; }
+  private reel(dt: number): void { const F = this.film!, shut = !F.open; F.t += dt; if (F.cut) this.turn(this.pullOut); else if (shut && F.open) this.onPhase(); if (this.film === F && F.part === 'lot' && F.over) this.film = null; }
   /** Nobody has to watch: straight to the page, or back to the road with the wheel in your hands. */
-  skip(): void { const F = this.film; if (!F || F.done || this.paused) return; this.film = null; if (F.what === 'in') this.go('parking'); else if (F.part === 'lot') this.rejoin(false); }
+  skip(): void { const F = this.film; if (!F || F.open || this.paused) return; this.film = null; if (F.what === 'in') this.go('parking'); else if (F.part === 'lot') this.rejoin(false); }
   /** Empties what the run has to say. */
   *hear(): Generator<Moment> { while (this.run.said.length) yield this.run.said.shift()!; }
   keep(): void { store(this.save); }

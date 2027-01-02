@@ -34,7 +34,7 @@ export class View {
   private traffic = grounded(makeTraffic()); private seen: TrafficCar[] = [];
   private p = [0, 0, 0]; private f = roadFrame();
   /** The rest area for this kind of road, made as you pull in. Shown instead of the road while `parked`. */
-  private way: Way | null = null; private sat = false; private rest: Parking | null = null; private paints = restPaints(); private next: { key: string; steps: Generator<void, Parking> } | null = null; private parked = false; private parkTime = 0;
+  private way: Way | null = null; private sat = false; /** How far the page pushes your car to the right, in widths of the window. */ private aside = 0; private rest: Parking | null = null; private paints = restPaints(); private next: { key: string; steps: Generator<void, Parking> } | null = null; private parked = false; private parkTime = 0;
   /** Tests can put the camera anywhere: called after the chase camera each frame. */
   override: ((c: THREE.PerspectiveCamera) => void) | null = null;
 
@@ -62,6 +62,8 @@ export class View {
     m.root.rotation.set(Math.atan(f.slope * cy - f.bank * sy), -(f.heading + c.yaw), -(f.bank * cy + f.slope * sy), 'YXZ'); m.update(c, dt);
   }
 
+  /** Your car as it's driven round the rest area, or null when it isn't; and the lever that was pulled this very frame. For the sound. */
+  rolling: CarState | null = null; click: 'gear' | 'brake' | null = null;
   /** Pull into (or out of) the parking area. */
   park(on: boolean): void {
     if (on === this.parked) return; this.sat = !this.game.film;
@@ -71,7 +73,7 @@ export class View {
     if (this.rest) this.rest.root.visible = on;
     this.world.park(on); if (this.post) this.post.root.visible = !on; this.traffic.root.visible = this.fx.root.visible = this.parcels.root.visible = !on; if (on) shared.uBeacon.value.x = 0; if (this.rival) this.rival.root.visible = !on;
     if (on) this.rider = this.game.phase === 'parking'; // it was asleep on your bonnet. You could hardly leave it there
-    if (!on) { shared.uLampOn.value = 1; this.you.root.rotation.set(0, 0, 0); this.you.hop = 1; this.chase.camera.clearViewOffset(); this.chase.snap(); }
+    if (!on) { this.rolling = null; shared.uLampOn.value = 1; this.you.root.rotation.set(0, 0, 0); this.you.hop = 1; this.chase.camera.clearViewOffset(); this.chase.snap(); }
   }
   /** The sign you turn in at, on roads that have a rest area. */
   private post: { leg: Leg; root: THREE.Group } | null = null; private quad = new THREE.PlaneGeometry(2, 2);
@@ -98,15 +100,18 @@ export class View {
     const brake = slowing || (F && (F.what === 'in' ? Math.abs(t - ARRIVE.turn) < 0.14 || (t >= ARRIVE.end && t < ARRIVE.end + 0.3) : t < LEAVE.go)) ? 1 : 0, garage = this.game.phase === 'garage';
     // The cat waits for the engine to stop; and when it starts, it's off the bonnet before the car is out of the bay.
     you.hop = !F ? 1 : F.what === 'in' ? clamp((t - ARRIVE.end - 0.25) / 0.42, 0, 1) : 1 - clamp(t / 0.34, 0, 1); you.cat = garage || !you.hop ? null : 'bonnet'; you.blink = 0;
-    you.update({ ...c, s: S.s + P.x, d: S.d + P.z, speed: Math.abs(P.v), vs: P.v, vd: 0, yaw: 0, steer: F ? P.steer / 0.42 : 0.3 * smooth(0, 1, this.parkTime), throttle: P.v * P.ax > 0 ? 0.6 : 0, braking: !!brake, boosting: false, slide: 0, ax: P.ax, ay: P.ay, rev: 0.12, heave: 0, scrape: 0, bite: 0, flash: 0 }, dt);
-    if (!this.sat && F?.done) { this.sat = true; you.thump?.(0.3); } R.shine(you, lamps, brake, reverse);
-    { const a = P.heading, x = Math.sin(a), z = -Math.cos(a); shared.uBeam.value = lamps; shared.uBeamAt.value.set(you.root.position.x + x * 2, 0.65, you.root.position.z + z * 2); shared.uBeamDir.value.set(x, -0.055, z).normalize(); }
+    const car: CarState = { ...c, s: S.s + P.x, d: S.d + P.z, speed: Math.abs(P.v), vs: P.v, vd: 0, yaw: 0, steer: F ? P.steer / 0.42 : 0.3 * smooth(0, 1, this.parkTime), throttle: P.v * P.ax > 0 ? 0.6 : 0, braking: !!brake, boosting: false, slide: 0, ax: P.ax, ay: P.ay, rev: moving ? clamp(0.14 + Math.abs(P.v) * 0.042 + (P.v * P.ax > 0 ? 0.12 : 0), 0.12, 0.8) : 0.12, heave: 0, scrape: 0, bite: 0, flash: 0, draft: 0 }; you.update(car, dt);
+    this.click = F?.what === 'in' && t >= ARRIVE.turn && t - dt < ARRIVE.turn ? 'gear' : !this.sat && F?.done ? 'brake' : null; this.rolling = moving || this.click ? { ...car, s: c.s, d: 0 } : null;
+    if (!this.sat && F?.done) { this.sat = true; you.thump?.(0.3); } R.shine(you, lamps, brake, reverse, cam.position);
+    { const a = P.heading, x = Math.sin(a), z = -Math.cos(a); shared.uBeam.value = lamps * 0.75; shared.uBeamAt.value.set(you.root.position.x + x * 2, 0.65, you.root.position.z + z * 2); shared.uBeamDir.value.set(x, -0.055, z).normalize(); }
     // The camera waits further back, and has come to where the page wants it by the time the car's in its bay. Leaving, it turns its head after you.
-    if (!F || F.over) this.parkTime += dt; const v = R.camera(this.parkTime, cam.aspect), tall = cam.aspect < 1, off = F ? (F.what === 'in' ? 1 - smooth(0.25, ARRIVE.end, t) : smooth(0, LEAVE.end + 0.5, t)) : 0; let up = cam.aspect < 0.8 ? 300 : 0;
+    if (!F || F.over) this.parkTime += dt; const v = R.camera(this.parkTime, cam.aspect), tall = cam.aspect < 1, off = F ? (F.what === 'in' ? 1 - smooth(0.8, ARRIVE.end, t) : smooth(0, LEAVE.end + 0.5, t)) : 0; let up = cam.aspect < 0.8 ? 300 : 0, over = garage || tall ? 0 : this.aside;
     if (F && off > 0) { const to = F.what === 'in' ? (tall ? IN_TALL : IN_WIDE) : tall ? OUT_TALL : OUT_WIDE; v.position.x += to[0]! * off; v.position.y += to[1]! * off; v.position.z += to[2]! * off; v.look.x += to[3]! * off; v.look.y += to[4]! * off; v.look.z += to[5]! * off; up *= 1 - (F.what === 'in' ? 0.6 : 0.4) * off; }
+    if (F && off > 0) { const k = F.what === 'in' ? (tall ? 0.95 : 0.8) * (1 - smooth(1.5, ARRIVE.end, t)) : 0.5 * off, q = you.root.position; v.look.x += (q.x - v.look.x) * k; v.look.z += (q.z - v.look.z) * k; }
+    if (F) over *= F.what === 'in' ? smooth(ARRIVE.end - 0.7, ARRIVE.end + 0.3, t) : 1 - off;
     cam.position.copy(v.position); cam.up.set(0, 1, 0); cam.lookAt(v.look); cam.fov = lerp(v.fov, v.fov + 3, off);
-    // On a phone the page covers the bottom: look at the same thing, higher up.
-    if (up) cam.setViewOffset(1000 * cam.aspect, 1000, 0, up, 1000 * cam.aspect, 1000); else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    // On a phone the page covers the bottom: look at the same thing, higher up. In a narrow window it covers the left: further right.
+    if (up || over) cam.setViewOffset(1000 * cam.aspect, 1000, -over * 1000 * cam.aspect, up, 1000 * cam.aspect, 1000); else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     this.override?.(cam); R.update(dt);
   }
 
@@ -145,7 +150,7 @@ export class View {
     this.fx.update(sim, this.you, sim.rival ? this.rival : null, this.chase.camera, dt, this.game.rate);
     this.world.frame(sim.leg, c.s, this.night.at, c.speed, this.chase.camera);
   }
-  size(w: number, h: number): void { this.painter.resize(w, h); shared.uTall.value = h; this.chase.camera.aspect = w / h; }
+  size(w: number, h: number): void { this.aside = clamp((1 + Math.min(0.56 + 62 / w, 532 / w)) / 2 - 0.67, 0, 0.17); this.painter.resize(w, h); shared.uTall.value = h; this.chase.camera.aspect = w / h; }
   draw(): void { this.painter.render(this.scene, this.chase.camera); }
   /** A picture of your car as it is this moment, where it is: its dents, its paint and everything bolted to it. `w` by `h` CSS pixels. */
   shot(w: number, h: number): HTMLCanvasElement {
@@ -167,7 +172,7 @@ export class View {
 /** Backed in and going nowhere. */
 const STOOD: Pose = { x: 0, z: 0, heading: PARKED, v: 0, ax: 0, ay: 0, steer: 0 };
 /** Where the camera starts as you come in, and ends as you go, from where the page has it: its place, then what it looks at. */
-const IN_WIDE = [-2.2, 0.35, 3.4, -0.6, -1.1, 6], IN_TALL = [-0.6, 0.4, 1, -0.4, -0.8, 6], OUT_WIDE = [-0.8, 0.3, 1.6, 5.5, -0.9, 5], OUT_TALL = [-0.6, 0.4, 0.8, 5, -0.6, 5];
+const IN_WIDE = [0.6, 0.3, 3.2, 0, -1, 0], IN_TALL = [0.4, 0.3, 0.6, 0, -0.8, 0], OUT_WIDE = [-0.4, 0.25, 1.4, 3, -0.9, 2], OUT_TALL = [-0.4, 0.3, 0.6, 3, -0.6, 2];
 
 /** What the wet road's mirror can do without (layer 1 is drawn in the picture only): shadows, and on your car and a rival's the glass and wheels too. */
 const grounded = <T extends { root: THREE.Object3D }>(m: T, whole = false): T => { m.root.traverse((o) => { if (o instanceof THREE.Mesh && (o.renderOrder === 1 || (whole && (o.renderOrder === 5 || o instanceof THREE.InstancedMesh)))) o.layers.set(1); }); return m; };

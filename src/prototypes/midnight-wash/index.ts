@@ -122,7 +122,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   const tick = (dt: number): void => {
     const i = input.poll(dt), driving = game.phase === 'drive' && !game.paused;
     game.step(dt, i); input.done();
-    if (driving) sound.drive(game.sim, dt, game.run.car);
+    if (driving) sound.drive(game.sim, dt, game.run.car); else if (view.rolling) sound.lot(game.sim, view.rolling, dt, game.run.car, view.click);
     ui.hud(dt); drift += dt;
     view.update(game.paused ? 0 : dt * (game.phase === 'reward' ? 0 : 1), i.lookBack); if (driving) mark();
   };
