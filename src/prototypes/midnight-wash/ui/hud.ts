@@ -6,7 +6,6 @@ import { clamp, damp } from '../core/rng';
 import type { LegKind, LegSpec } from '../core/types';
 import type { Game } from '../game';
 import { inFog, legNo, LEGS, PLACES } from '../run/night';
-import type { Page } from '../run/pager';
 import { type Moment, yen } from '../run/run';
 import { rivalById } from '../run/rivals';
 import { carById } from '../run/save';
@@ -14,13 +13,13 @@ import { Sim } from '../sim/sim';
 import { button, el, flag, press, rivalSeal, text, Words } from './bits';
 import { Pedals } from './pedals';
 import { carSticker } from './sketch';
-import { losses, spoken } from './swap';
+import { changes, spoken, turns } from './swap';
 
 /** What you'd call them to their face. */
 export const shortName = (n: string): string => (/^(Madam|Mr|DJ) /.test(n) ? n : n.split(' ')[0]!);
 export const KIND: Record<LegKind, { icon: IconNode; word: string }> = {
-  cruise: { icon: Moon, word: 'Quiet' }, duel: { icon: Flag, word: 'Duel' }, courier: { icon: Package, word: 'Delivery' },
-  patrol: { icon: Siren, word: 'Police' }, parking: { icon: CircleParking, word: 'Rest' }, boss: { icon: Crown, word: 'Boss' },
+  cruise: { icon: Moon, word: 'Quiet road' }, duel: { icon: Flag, word: 'Race' }, courier: { icon: Package, word: 'Delivery' },
+  patrol: { icon: Siren, word: 'Police' }, parking: { icon: CircleParking, word: 'Shop' }, boss: { icon: Crown, word: 'Boss race' },
 };
 export const placeName = (s: LegSpec): string => PLACES[s.place].sign[1].toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 type Cue = 'go' | 'near' | 'look' | 'boost' | 'flash' | 'slide' | 'fork' | 'duel';
@@ -145,9 +144,9 @@ export class Hud {
   /** Won: their seal comes down like a stamp. Lost: it goes off with what was yours. */
   private verdict(m: Extract<Moment, { t: 'verdict' }>): void {
     const n = shortName(m.who.name);
-    if (m.won) { this.lampsGo = 1.6; this.shout('is-won', 1.9, `You beat ${n}.`, rivalSeal(m.who, 76)); return; }
-const c = m.lost, sum = m.cash ? `¥${yen(m.cash)}` : ''; if (c?.off) { this.shout('is-lost is-taken', 5.5, `${n} wins. ${spoken(c).replace('Replaces', 'Takes')}`, rivalSeal(m.who, 44), losses(c)!); return; }
-    this.shout('is-lost', 2.8, sum ? `${n} wins, and takes ${sum}.` : `${n} wins.`, rivalSeal(m.who, 44), text('span', '', sum ? `– ${sum}` : 'Lost'));
+    if (m.won) { this.lampsGo = 1.6; this.shout('is-won', 1.9, `You beat ${n}.`, rivalSeal(m.who, 76), text('b', '', 'You won')); return; }
+    const c = m.lost, sum = m.cash ? `¥${yen(m.cash)}` : ''; if (c?.off) { this.shout('is-lost is-taken', 5.5, `You lost. ${n} takes a part. ${spoken(c).replace('Replaces', 'You lose')}`, text('b', 'mw-taken-say', 'You lost this part'), turns(c, 88, 0, rivalSeal(m.who, 50)), changes(c)); return; }
+    this.shout('is-lost', 2.8, sum ? `You lost. ${n} takes ${sum}.` : `You lost to ${n}.`, rivalSeal(m.who, 44), text('span', '', sum ? `You lost ${sum}` : 'You lost'));
   }
 
   /** The seat beside you, or the lights behind you: a picture and how it's doing. */
@@ -174,7 +173,7 @@ const c = m.lost, sum = m.cash ? `¥${yen(m.cash)}` : ''; if (c?.off) { this.sho
   private note(t: string, bad = false): void { const n = el(`mw-note${bad ? ' is-bad' : ''}`, t); this.notes.replaceChildren(n); setTimeout(() => { n.classList.add('off'); setTimeout(() => n.remove(), 260); }, 2400); }
   /** What the run has to say. */
   hear(m: Moment): void {
-    if (m.t === 'stakes') this.live.textContent = `${m.stakes.rival.name} is on this road.`;
+    if (m.t === 'stakes') this.live.textContent = `Rival on this road: ${m.stakes.rival.name}.`;
     else if (m.t === 'verdict') this.verdict(m);
     else if (m.t === 'goal') this.shout('is-goal', 2.6, 'Be driving when the sun comes up.', h('i', { 'aria-hidden': 'true' }), 'Drive till sunrise');
     else if (m.t === 'news') this.live.textContent = m.text;
@@ -211,19 +210,16 @@ const c = m.lost, sum = m.cash ? `¥${yen(m.cash)}` : ''; if (c?.off) { this.sho
     const P = (a: Parameters<typeof press>[1]): HTMLElement => press(m, a);
     switch (q) {
       case 'go': return [P('go'), 'drive', P('steer'), 'steer'];
-      case 'near': return ['Close passes fill Boost'];
+      case 'near': return ['Pass cars closely to fill Boost'];
       case 'look': return [P('look'), 'look back'];
       case 'boost': return [P('boost'), 'boost'];
-      case 'flash': return [P('flash'), 'to race'];
+      case 'flash': return [P('flash'), 'to race them'];
       case 'slide': return [P('slide'), 'slide'];
-      case 'fork': return ['Steer to choose'];
-      case 'duel': return ['Stay in front'];
+      case 'fork': return ['Steer to pick a road'];
+      case 'duel': return ['Stay ahead to win'];
     }
   }
 }
-
-/** The little screen, whoever's holding it. */
-export const pagerFace = (p: Page): HTMLElement => el('mw-pager', text('b', '', p.code), text('span', '', p.means));
 
 const fill = (e: HTMLElement, v: number): void => { e.style.clipPath = `inset(-10% ${((1 - clamp(v, 0, 1)) * 100).toFixed(1)}% -10% 0)`; };
 /** Plays an element's entrance again. */

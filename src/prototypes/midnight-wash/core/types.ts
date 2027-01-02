@@ -281,6 +281,8 @@ export type SimEvent =
   | { t: 'fork'; options: LegSpec[] }
   /** Drove onto a new leg. */
   | { t: 'leg'; leg: LegSpec }
+  /** A car ran into something light that stood on the road: the `i`th of looseOf(leg). `vs`, `vd`: how fast it was hit. */
+  | { t: 'knock'; you: boolean; leg: Leg; i: number; board: boolean; side: -1 | 1; s: number; d: number; vs: number; vd: number }
   | { t: 'wrecked' }
   | { t: 'police'; phase: 'spotted' | 'lost' | 'caught' };
 

@@ -1,9 +1,8 @@
-The four fonts here are subsets (only the glyphs the game uses, made by scripts/midnight-wash/fonts.mjs) of:
+The three fonts here are subsets (only the glyphs the game uses, made by scripts/midnight-wash/fonts.mjs) of:
 
 reggae.woff2  Reggae One    Copyright 2020 The Reggae Project Authors (https://github.com/fontworks-fonts/Reggae)
 klee.woff2    Klee One      Copyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)
 boku.woff2    Yuji Boku     Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
-dot.woff2     DotGothic16   Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16)
 
 They are licensed under the SIL Open Font License, Version 1.1, which follows and is also at https://openfontlicense.org
 

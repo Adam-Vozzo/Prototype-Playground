@@ -22,16 +22,17 @@ const SEA = [0, 2.2, 5.5, 8, 10.5, 13, 17, 22, 28, 36];
 const TILES: Rgb[] = [[0.11, 0.135, 0.18], [0.14, 0.15, 0.17], [0.09, 0.14, 0.17], [0.2, 0.11, 0.09]];
 
 const useAt = (p: Shore, s: number): Use => (p.uses.find((u) => s < u.to) ?? p.uses[p.uses.length - 1]!).use;
-/** How much of each kind of land is here, blending over 24 m. */
-function share(p: Shore, s: number, want: Use): number { let v = 0; for (const u of p.uses) if (u.use === want) v = Math.max(v, smooth(u.from - 12, u.from + 12, s) * (1 - smooth(u.to - 12, u.to + 12, s))); return v; }
+/** How much of each kind of land is here, blending over 24 m, or `e` either way. */
+function share(p: Shore, s: number, want: Use, e = 12): number { let v = 0; for (const u of p.uses) if (u.use === want) v = Math.max(v, smooth(u.from - e, u.from + e, s) * (1 - smooth(u.to - e, u.to + e, s))); return v; }
 
 function profileOf(leg: Leg, p: Shore): Profile {
   return (side, o, s, x, z) => {
     const n = lay(x * 0.012, z * 0.012), f = lay(x * 0.07 + 9, z * 0.07);
     if (side === p.sea) { const under = -5.6 - Math.max(0, o - 12.5) * (0.75 + f * 0.7), k = bankAt(p, s); return k ? lerp(under, Math.max(under, -0.25 + 0.5 * smooth(1.5, 5, o) + (f - 0.5) * 0.7 * smooth(1.5, 4, o) - Math.max(0, o - 8.5) * 0.95), k) : under; }
-    const ends = smooth(0, 200, s) * smooth(0, 260, leg.length - s), v = share(p, s, 'village'), w = share(p, s, 'wood');
+    // A wood stands on a bank, and the hill behind it is everybody's: a slope that went on climbing would end in a cliff where the fields begin.
+    const ends = smooth(0, 200, s) * smooth(0, 260, leg.length - s), v = share(p, s, 'village'), w = share(p, s, 'wood', 12 + 0.35 * Math.max(0, o - 12));
     let steps = 0; for (const a of STEPS) steps += smooth(a - 0.46, a, o + 0.3) * 1.5;
-    const hill = (30 * smooth(46, 150, o) * (1 - 0.8 * smooth(140, 210, o)) * (0.4 + n) + (f - 0.5) * 3 * smooth(50, 80, o)) * lerp(0.35, 1, ends), slope = 0.34 * Math.max(0, o - 2) * (0.7 + n * 0.6);
+    const hill = (30 * smooth(46, 150, o) * (1 - 0.8 * smooth(140, 210, o)) * (0.4 + n) + (f - 0.5) * 3 * smooth(50, 80, o)) * lerp(0.35, 1, ends), slope = 13 * (1 - Math.exp(-0.026 * Math.max(0, o - 2))) * (0.7 + n * 0.6);
     const flat = steps * (0.35 + 0.65 * ends) * (1 - v * 0.55);
     return -0.32 * smooth(1.2, 2.4, o) * (1 - smooth(3.5, 4.8, o)) + lerp(flat, slope * lerp(0.3, 1, ends), w) + hill;
   };

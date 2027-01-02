@@ -12,7 +12,7 @@ import type { TrackId } from './tracks';
 
 export interface Volumes { music: number; sound: number }
 export type Scene = 'title' | 'garage' | 'drive' | 'duel' | 'parking' | 'over' | 'dawn';
-export type UiSound = 'move' | 'pick' | 'back' | 'buy' | 'deny' | 'page' | 'pager';
+export type UiSound = 'move' | 'pick' | 'back' | 'buy' | 'deny' | 'page';
 
 const TRACK: Record<PlaceId, TrackId> = { bayshore: 'bay', inner: 'inner', coast: 'coast', touge: 'pass' };
 const BOSS = ['bay', 'boss1', 'boss2', 'boss3'] as const satisfies readonly TrackId[];
@@ -20,7 +20,7 @@ const BOSS = ['bay', 'boss1', 'boss2', 'boss3'] as const satisfies readonly Trac
 const RISE = 2;
 /** Minutes after 21:00 when the last road begins and it isn't night any more. */
 const MORNING = 480;
-const UI: Record<UiSound, [InstrumentId, number]> = { move: ['pen', 0.3], pick: ['stamp', 0.5], back: ['slide', 0.36], buy: ['cassette', 0.7], deny: ['deny', 0.45], page: ['page', 0.42], pager: ['pager', 0.09] };
+const UI: Record<UiSound, [InstrumentId, number]> = { move: ['pen', 0.3], pick: ['stamp', 0.5], back: ['slide', 0.36], buy: ['cassette', 0.7], deny: ['deny', 0.45], page: ['page', 0.42] };
 /** What's in the air when the engine's off: [loop, level, pan]. */
 const AIR: Partial<Record<Scene, [InstrumentId, number, number][]>> = {
   title: [['rain', 0.11, 0], ['roar', 0.016, 0]], garage: [['hum', 0.05, 0.2], ['rain', 0.05, 0]], parking: [['hum', 0.035, 0.5], ['night', 0.034, 0], ['roar', 0.028, -0.4]], over: [['rain', 0.05, 0]], dawn: [['birds', 0.09, 0], ['waves', 0.1, -0.3]],
@@ -114,8 +114,7 @@ export class Player {
     this.driven = this.ctx.currentTime; this.road?.update(sim, dt, engine);
   }
   ui(what: UiSound): void {
-    const [id, gain] = UI[what]; if (what !== 'pager') { this.mix.shot(id, { gain, out: this.mix.paper }); return; }
-    const t = this.ctx.currentTime, n = 4 + Math.floor(Math.random() * 3); for (let k = 0; k < n; k++) this.mix.shot(id, { take: Math.floor(Math.random() * 16), gain, at: t + 0.02 + k * 0.1, pan: 0.25, out: this.mix.paper });
+    const [id, gain] = UI[what]; this.mix.shot(id, { gain, out: this.mix.paper });
   }
   private driven = 0; private lastSim: Sim | null = null;
   private dawnAsked = false;

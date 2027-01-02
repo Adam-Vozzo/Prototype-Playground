@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { roadFrame } from '../core/fractions';
 import { LAMPS, type Leg } from '../core/leg';
 import { clamp, Rng, smooth } from '../core/rng';
-import type { PlaceId } from '../core/types';
+import { looseOf } from '../core/loose';
+import type { PlaceId, SimEvent } from '../core/types';
 import { glowMaterial, shared, worldMaterial } from '../paint/materials';
 import { Glows, Mesher } from '../paint/mesher';
 import type { PlaceMix } from '../paint/mood';
@@ -14,6 +15,7 @@ import { CoastLive } from './places/coast-live';
 import { roadJobs } from './road';
 import { lampEnd } from './road/lamps';
 import { BLOOM, FADE, Lights } from './road/lights';
+import { Standing } from './road/loose';
 import { Oncoming } from './road/oncoming';
 import { Sight, survey, type Hull } from './road/sight';
 import { disposeSigns, signs } from './signs';
@@ -25,7 +27,7 @@ const HOLD = 160;
 /** Milliseconds a frame may spend building. */
 const SLICE = 3;
 /** `gone`: when it began to sink back into the paper; Infinity while it's wanted. */
-interface Built { key: string; root: THREE.Group; hulls: Hull[]; place: PlaceId; gone: number; dispose(): void }
+interface Built { key: string; leg: Leg; from: number; root: THREE.Group; hulls: Hull[]; place: PlaceId; gone: number; /** Posts and boards a car can send flying. */ loose: Standing | null; dispose(): void }
 interface Job { key: string; ctx: ChunkCtx; steps: (() => void)[]; origin: THREE.Vector3; inside: Mesher; fresh: boolean; geos: THREE.BufferGeometry[] }
 /** What an attribute holds once the graphics card has it. */
 const GONE = new Float32Array(0);
@@ -142,14 +144,16 @@ export class World {
       yield; const order = new THREE.BufferAttribute(index, 1); geo.setIndex(order); this.send(geo); order.array = GONE;
       const mesh = new THREE.Mesh(geo, this.paint); mesh.frustumCulled = false; mesh.name = m === inside ? 'inside' : ''; meshes.push(mesh);
     }
-    yield; this.place(job, meshes, hulls, mirrored); this.tidy(job);
+    // All of a leg's loose things go with its second stretch, where most of them stand.
+    let loose: Standing | null = null; if (ctx.from === CHUNK && looseOf(ctx.leg).length) { yield; loose = new Standing(ctx.leg, origin, ctx.glows); geos.push(loose.geo); }
+    yield; this.place(job, meshes, hulls, mirrored, loose); this.tidy(job);
   }
 
-  private place({ key, ctx, origin, fresh, geos }: Job, meshes: THREE.Mesh[], hulls: Hull[], mirrored: number[]): void {
+  private place({ key, ctx, origin, fresh, geos }: Job, meshes: THREE.Mesh[], hulls: Hull[], mirrored: number[], loose: Standing | null): void {
     const root = new THREE.Group(), leg = ctx.leg, born = fresh ? shared.uTime.value : -1e9, l = LAMPS[leg.spec.place];
     root.position.copy(origin);
     // Each stretch is lit by its own lamps, whatever road the car is on: the shared uniforms are swapped round its draw and put back.
-    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, end: 0, on: 0, haze: new THREE.Vector3() }, last = lampEnd(leg), me: Built = { key, root, hulls, place: leg.spec.place, gone: Infinity, dispose: () => { for (const g of geos) g.dispose(); } };
+    const lamps = new THREE.Vector4(l.gap, l.d, l.h, l.both ? 1 : 0), was = { lamps: new THREE.Vector4(), half: 0, tunnel: 0, density: 0, end: 0, on: 0, haze: new THREE.Vector3() }, last = lampEnd(leg), me: Built = { key, leg, from: ctx.from, root, hulls, place: leg.spec.place, gone: Infinity, loose, dispose: () => { for (const g of geos) g.dispose(); } };
     const own = (mesh: THREE.Mesh, tunnel: number, mirrored: number): void => {
       mesh.onBeforeRender = (_r, _s, _c, geo, material) => {
         geo.setDrawRange(0, shared.uMirror.value > 1.5 ? mirrored : Infinity);
@@ -163,6 +167,7 @@ export class World {
       mesh.onAfterRender = () => { shared.uLamps.value.copy(was.lamps); shared.uHalf.value = was.half; shared.uTunnel.value = was.tunnel; shared.uBorn.value = 1; shared.uLampEnd.value = was.end; shared.uLampOn.value = was.on; shared.uHazeDensity.value = was.density; shared.uHaze.value.copy(was.haze); };
     };
     meshes.forEach((m, i) => { own(m, m.name === 'inside' ? 1 : 0, mirrored[i]!); root.add(m); });
+    if (loose) { const m = new THREE.Mesh(loose.geo, this.paint); m.frustumCulled = false; own(m, 0, Infinity); root.add(m); }
     this.lights.add(key, ctx.glows, leg.spec.place, born);
     root.visible = !this.parked; this.root.add(root); root.updateMatrixWorld(true);
     this.built.set(key, me); this.row.push(me);
@@ -178,6 +183,12 @@ export class World {
     this.lights.frame(camera.position, at, this.moving);
   }
   private moving = (base: THREE.Vector3, at: Float32Array, color: Float32Array, size: Float32Array): number => this.oncoming.lights(base, at, color, size);
+  /** Something light was run into: send it flying. */
+  knock(e: Extract<SimEvent, { t: 'knock' }>): void { const key = `${e.leg.spec.id}:${CHUNK}`; this.built.get(key)?.loose?.hit(e, (first, n) => this.lights.douse(key, first, n)); }
+  /** Move whatever is still in the air. */
+  toss(dt: number): void { for (let i = 0; i < this.row.length; i++) this.row[i]!.loose?.step(dt); }
+  /** Is that stretch of road there to be seen? */
+  there(leg: Leg, s: number): boolean { for (let i = 0; i < this.row.length; i++) { const b = this.row[i]!; if (b.leg === leg && b.from <= s && s < b.from + CHUNK && b.gone === Infinity) return true; } return false; }
   /** Put the road away and leave the sky, while something else (the rest area) stands in its place. */
   park(on: boolean): void { this.parked = on; for (const b of this.built.values()) b.root.visible = !on; this.oncoming.root.visible = this.lights.mesh.visible = !on; this.coast.root.visible = !on; if (on) this.bay.clear(); this.sky.snap(); }
   /** Forget everything, for a new night. */

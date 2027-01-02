@@ -32,6 +32,8 @@ export class Lights {
     const n = g.size.length / 2; if (!n) return;
     this.parts.set(key, { n, at: new Float32Array(g.at), color: new Float32Array(g.color), size: new Float32Array(g.size), seed: new Float32Array(g.seed), origin: g.origin, place, born, gone: Infinity, start: 0, shown: -1 }); this.stale = true;
   }
+  /** Put some of a stretch's lights out for good. */
+  douse(key: string, first: number, n: number): void { const p = this.parts.get(key); if (p) { p.color.fill(0, first * 3, (first + n) * 3); p.shown = -1; } }
   remove(key: string): void { if (this.parts.delete(key)) this.stale = true; }
   /** Let these go out, from now. */
   fade(key: string, gone: number): void { const p = this.parts.get(key); if (p) p.gone = gone; }

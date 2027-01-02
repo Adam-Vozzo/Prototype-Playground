@@ -147,4 +147,4 @@ export class Mix {
 /** Overall trim of each side, from the listening tests. */
 const MUSIC = 0.78, SOUND = 0.78;
 /** How many versions of a one-shot get made. */
-export const TAKES: Partial<Record<InstrumentId, number>> = { hit: 4, wall: 4, swish: 3, joint: 4, pen: 4, stamp: 3, slide: 3, page: 3, deny: 2, cassette: 2, pager: 16, smash: 4, glass: 4, tink: 6, passby: 4 };
+export const TAKES: Partial<Record<InstrumentId, number>> = { hit: 4, wall: 4, swish: 3, joint: 4, pen: 4, stamp: 3, slide: 3, page: 3, deny: 2, cassette: 2, smash: 4, glass: 4, tink: 6, passby: 4 };

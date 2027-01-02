@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makeCar, makeTraffic, type CarLook, type CarModel } from './cars/cars';
 import { roadFrame } from './core/fractions';
-import type { CarState, PlaceId } from './core/types';
+import type { CarState, PlaceId, TrafficCar } from './core/types';
 import { weatherNow } from './core/weather';
 import { ChaseCamera } from './fx/camera';
 import { Fx } from './fx/fx';
@@ -26,7 +26,7 @@ export class View {
   private rivalId = ''; private mine = 'hachi';
   /** The cat from the last rest area is behind your back window. It gets down at the next one. */
   private rider = false;
-  private traffic = grounded(makeTraffic());
+  private traffic = grounded(makeTraffic()); private seen: TrafficCar[] = [];
   private p = [0, 0, 0]; private f = roadFrame();
   /** The rest area for this kind of road, made as you pull in. Shown instead of the road while `parked`. */
   private rest: Parking | null = null; private paints = restPaints(); private next: { key: string; steps: Generator<void, Parking> } | null = null; private parked = false; private parkTime = 0;
@@ -103,7 +103,10 @@ export class View {
     this.you.cat = this.rider ? 'shelf' : null; this.stand(this.you, c, dt);
     if (sim.rival && sim.rival.id !== this.rivalId) { if (this.rival) { this.scene.remove(this.rival.root); this.rival.dispose(); } this.rival = grounded(makeCar(rivalLook(sim.rival.id)), true); this.rivalId = sim.rival.id; this.scene.add(this.rival.root); }
     if (this.rival) { this.rival.root.visible = !!sim.rival; if (sim.rival) this.stand(this.rival, sim.rival, dt); }
-    this.traffic.update(sim.traffic, dt, this.you.root.position);
+    // Cars on a road that isn't drawn (the branch you didn't take, gone into the haze) would be driving through the air.
+    this.seen.length = 0; for (const t of sim.traffic) if (t.leg === c.leg || this.world.there(t.leg, t.s)) this.seen.push(t);
+    this.traffic.update(this.seen, dt, this.you.root.position);
+    for (const e of sim.events) if (e.t === 'knock') this.world.knock(e); this.world.toss(dt * this.game.rate);
     this.chase.events(sim.events); this.chase.update(sim, dt, lookBack);
     this.override?.(this.chase.camera);
     const f = c.leg.at(c.s, this.f), a = f.heading + c.yaw;

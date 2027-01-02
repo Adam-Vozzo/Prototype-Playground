@@ -100,6 +100,8 @@ function* overlook(leg: Leg, hill: -1 | 1): Generator<void, { kind: Scene; from:
   return null;
 }
 
+/** A hill goes on over its top and down the far side, so there's never a cut edge to see from round a bend. */
+const RIDGE = [0, 1.2, 2.8, 5, 8, 12, 17, 24, 34, 48, 68, 98, 140, 200, 262, 340];
 /** How mountainous it is at s: hills sink towards the ends of a leg, where another kind of place may begin. */
 const height = (leg: Leg, s: number): number => smooth(0, 240, s) * smooth(0, 320, leg.length - s);
 function profileOf(leg: Leg, hill: -1 | 1): Profile {
@@ -107,7 +109,7 @@ function profileOf(leg: Leg, hill: -1 | 1): Profile {
     const e = height(leg, s), n = lay(x * 0.011, z * 0.011), f = lay(x * 0.05 + 40, z * 0.05), far = smooth(4, 40, o), rest = -9 * smooth(0, 60, o);
     if (side === hill) {
       const wall = leg.inTunnel(s) ? 0 : wallHeight(leg, s), up = 0.5 * o * (0.5 + n) + 34 * smooth(10, 120, o) * (0.45 + n) + 30 * smooth(90, 230, o) + (f - 0.5) * 5 * far;
-      return wall * Math.exp(-o / 22) + lerp(rest, up, e * (leg.from ? smooth(-30, 30 + o * 1.3, s) * (1 - smooth(80, 195, o) * (1 - smooth(500, 1100, s))) : 1)); // after a fork the hill starts as a hill, with a back to it, not a cut slab seen from the road before
+      return wall * Math.exp(-o / 22) + lerp(rest, up, e * (1 - smooth(190, 330, o)) * (leg.from ? smooth(-30, 30 + o * 1.3, s) * (1 - smooth(80, 195, o) * (1 - smooth(500, 1100, s))) : 1)); // after a fork the hill starts as a hill, with a back to it, not a cut slab seen from the road before
     }
     const down = -Math.max(0, o - 1.5) * 0.62 * (0.6 + n * 0.7) * (1 - 0.6 * smooth(20, 140, o)) + (f - 0.5) * 4 * far;
     return lerp(rest, down, e) - 0.25 * smooth(0, 1.4, o);
@@ -135,7 +137,7 @@ export const dressTouge: Dresser = function* (c: ChunkCtx) {
   /** A rigid frame for things that are built, not grown. */
   const frame = (s: number, side: -1 | 1, out: number): Spot => { const h = g.at(s, side, out, p); root(s, side * (half(s) + out), h, p[1]!); return { x: p[0]!, y: p[1]!, z: p[2]!, heading: leg.at(s).heading, side }; };
   const sides = [-1, 1] as const, wedge = (side: -1 | 1): boolean => c.twin === side && g.limit(to, side) < 7;
-  for (const side of sides) if (!wedge(side)) { yield* layGround(m, g, from, to, side, (s) => start(s, side), { color: [0.065, 0.125, 0.085] }); yield; }
+  for (const side of sides) if (!wedge(side)) { yield* layGround(m, g, from, to, side, (s) => start(s, side), { color: [0.065, 0.125, 0.085], outs: side === plan.hill ? RIDGE : undefined, reach: 340 }); yield; }
 
   /** Lowest a leaf may hang beside s: 6.8 m up wherever it would be over the tarmac. */
   const floorAt = (s: number) => { const f = leg.at(s), C = Math.cos(f.heading), N = Math.sin(f.heading), bend = Math.abs(f.curv); return (x: number, z: number, size: number, y = 1e9): number => { const dx = x - f.x, dz = z - f.z, a = dx * N - dz * C, e = dx * C + dz * N, d = Math.abs(e), over = air.lift(s + a, e - f.curv * a * a * 0.5, size); return over > y + 2 ? Infinity : Math.max(d - size - bend * a * a * 0.5 > f.half + 0.3 ? -1e9 : f.y + 6.8 + Math.abs(f.slope) * 6, over); }; };

@@ -23,8 +23,6 @@ export function stamp(chars: string, size: number, round = false, color?: string
 }
 /** Whoever it is, as their seal: two characters of their name. */
 export const rivalSeal = (r: Rival, size: number): HTMLElement => stamp([...r.jp.replace(/\s/g, '')].slice(0, 2).join(''), size);
-/** I, II or III, as strokes of a brush. */
-export const tier = (n: number): HTMLElement => { const s = h('span', { class: 'mw-tier', role: 'img', 'aria-label': `Grade ${n} of 3` }); for (let i = 0; i < n; i++) s.append(h('i')); return s; };
 /** How much of the night is left: a dot for every road, the sun at the end. */
 export function nightDots(legId: string): HTMLElement {
   const at = legNo(legId) - 1, box = el('mw-night', ...Array.from({ length: LEGS }, (_, i) => h('i', { class: `${i % 4 === 3 ? 'boss' : ''} ${i < at ? 'done' : i === at ? 'now' : ''}` })), h('i', { class: 'sun' }));

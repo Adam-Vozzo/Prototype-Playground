@@ -24,14 +24,14 @@ const sorry = (title: string, why: string): HTMLElement => el('mw-page mw-over m
 export const mount: MountFn = async (root, { signal }) => {
   useStyles(css + pedals, signal);
   const canvas = h('canvas', { class: 'mw-canvas', 'aria-label': 'The road' }), box = h('div', { class: 'mw', 'data-bare': '' }, canvas);
-  const wait = el('mw-loading', el('mw-loading-dabs', h('i'), h('i'), h('i')), h('p', { role: 'status' }, 'Mixing the blue…')); box.append(wait); root.append(box);
+  const wait = el('mw-loading', el('mw-loading-dabs', h('i'), h('i'), h('i')), h('p', { role: 'status' }, 'Loading…')); box.append(wait); root.append(box);
   const query = new URLSearchParams(location.hash.split('?')[1] ?? ''), qa = query.has('qa');
   await Promise.all([loadFonts(signal).then(() => stationery(box, signal)), loadCars()]);
   if (signal.aborted) return;
 
-  const game = new Game(); game.invited = Math.floor(Number(query.get('night'))) || 0; let view: View;
+  const game = new Game(); let view: View;
   try { view = new View(canvas, game); }
-  catch { wait.remove(); box.append(sorry('No paint tonight', 'This needs WebGL, and the browser wouldn’t give us any. Turning on hardware acceleration, or another browser, usually does it.')); return; }
+  catch { wait.remove(); box.append(sorry('Can’t show the game', 'It needs WebGL, which is off in this browser. Turn on hardware acceleration, or try another browser.')); return; }
   const sound = new Sound(signal), input = new Input(box, signal), calm = matchMedia('(prefers-reduced-motion: reduce)');
   let wearing = '';
   const look = (): void => {
@@ -52,7 +52,7 @@ export const mount: MountFn = async (root, { signal }) => {
   box.addEventListener('pointerdown', () => sound.start(), { signal }); addEventListener('keydown', () => sound.start(), { signal });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); ui.escape(); } else if (e.code === 'KeyP' && game.phase === 'drive' && !e.ctrlKey && !e.metaKey) ui.pause(!game.paused); }, { signal });
   if (!qa) { addEventListener('blur', () => ui.pause(true), { signal }); document.addEventListener('visibilitychange', () => { if (document.hidden) ui.pause(true); }, { signal }); }
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); if (!signal.aborted) box.append(sorry('The paint ran', 'The browser took the picture away, probably to save memory. Your garage is safe.')); }, { signal });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); if (!signal.aborted) box.append(sorry('The game stopped', 'The browser ran out of graphics memory. Your cars and money are saved.')); }, { signal });
 
   // Behind the title the camera wanders: round the car, out over the water side, and back. Slow enough that you don't catch it moving.
   let drift = 0;

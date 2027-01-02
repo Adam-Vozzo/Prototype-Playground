@@ -64,7 +64,7 @@ export class Leg {
   /** Its chapters, bends and crests, as they were composed. */
   readonly line: Line;
 
-  constructor(spec: LegSpec, at: Origin, opts: { offset?: number; endHalf?: number; startHalf?: number; start?: number; closes?: boolean } = {}) {
+  constructor(spec: LegSpec, at: Origin, opts: { offset?: number; endHalf?: number; startHalf?: number; start?: number; closes?: boolean; /** Is there open water where it begins, and where it ends? */ shore?: [boolean, boolean] } = {}) {
     this.start = opts.start ?? 0;
     this.spec = spec;
     this.length = Math.ceil(spec.length / STEP) * STEP;
@@ -75,11 +75,11 @@ export class Leg {
     this.data = new Float32Array(this.count * 8);
     const away = Math.sign(this.offset), first = away * 200 * Math.min(1 / 330, 0.8 / LEAN[spec.place]), rng = new Rng(spec.seed ^ 0x51ab);
     // Near a fork or a join the road runs straight, so signs can be read; and until the oncoming lane has opened, so nobody is swung across it.
-    this.line = compose(rng, spec.place, spec.twist, opts.closes ? CLOSE.calm : away ? 220 : 80, this.length - FORK_RUN - 40, first * 0.6, away || rng.sign(), this.sea);
+    this.line = compose(rng, spec.place, spec.twist, opts.closes ? CLOSE.calm : away ? 220 : 80, this.length - FORK_RUN - 40, first * 0.64, away || rng.sign(), this.sea, away);
     // A branch leans away from its twin first, so the split reads and they never cross.
     if (away) this.line.bends.unshift({ s: 0, len: 200, k: first / 200, ease: 0.36 });
     const curv = new Float32Array(this.count); for (const b of this.line.bends) this.bend(curv, b.s, b.len, b.k, b.ease);
-    const rise = this.elevation();
+    const rise = this.elevation(opts.shore ?? [false, false]);
     let { x, z, heading } = at;
     x += Math.cos(heading) * this.offset;
     z += Math.sin(heading) * this.offset;
@@ -106,12 +106,15 @@ export class Leg {
     }
   }
 
-  private elevation(): (s: number) => number {
+  private elevation([before, after]: [boolean, boolean]): (s: number) => number {
     const rng = new Rng(this.spec.seed ^ 0x77e1);
     const hill = HILL[this.spec.place], swells = this.line.swells;
     const waves = [0, 1, 2].map((i) => ({ a: (hill * rng.range(0.4, 1)) / (i + 1.4), f: (Math.PI * 2) / rng.range(520, 900) * (i * 0.8 + 1), p: rng.range(0, 6) }));
     // Mountain roads climb or fall overall; the join at each end stays level.
-    const drift = this.spec.place === 'touge' ? (rng.chance(0.5) ? 1 : -1) * 0.045 * this.length : 0;
+    // Up from the sea, and down to it again: between two shores, over the top.
+    const touge = this.spec.place === 'touge', way = touge && rng.chance(0.5) ? 1 : -1, over = touge && before && after ? 0.012 * this.length : 0, drift = touge && !over ? (before ? 1 : after ? -1 : way) * 0.045 * this.length : 0;
+    // The water beside the next road is a flat sheet, out to the horizon: no dip may go below it while it can still be seen.
+    const least = touge ? -3.5 : -7, keep = (y: number, low: number): number => { const v = y - low; return low + (v > 6 ? v : v < -6 ? 0 : (v + 6) ** 2 / 24); };
     // Twins stay level with each other until there's room between them for a hillside.
     const L = this.length, from = this.offset ? 70 : 0, to = this.offset ? 340 : 160;
     return (s) => {
@@ -120,6 +123,9 @@ export class Leg {
       let y = drift * smooth(0, L, u) * (this.offset ? smooth(0, to, u) : 1);
       for (const w of waves) y += (Math.sin(u * w.f + w.p)) * w.a * ends;
       for (const w of swells) { const d = Math.abs(u - w.s) / w.reach; if (d < 1) y += w.h * (0.5 + 0.5 * Math.cos(d * Math.PI)) * ends; }
+      if (over) y += over * (smooth(0, L * 0.5, u) - smooth(L * 0.5, L, u));
+      if (before && u < 1700) y = lerp(keep(y, least), y, smooth(1300, 1700, u));
+      if (after && u > L - 1700) y = lerp(y, keep(y, drift + least), smooth(L - 1700, L - 1300, u));
       return y;
     };
   }
@@ -151,14 +157,17 @@ export class Leg {
 }
 const tmp = roadFrame();
 
+/** Places with open water beside the road. */
+export const wet = (spec: LegSpec): boolean => spec.place === 'bayshore' || spec.place === 'coast';
 /** Builds the leg(s) after `from` and hangs them on `from.next`. `from` must have been made with endHalf = forkHalf() if there are two. */
-export function follow(from: Leg, specs: LegSpec[], endHalf: (spec: LegSpec) => number | undefined): Leg[] {
+export function follow(from: Leg, specs: LegSpec[], endHalf: (spec: LegSpec) => number | undefined, /** Does water wait at the end of it? */ leads: (spec: LegSpec) => boolean = () => false): Leg[] {
   const at = from.end(), start = from.start + from.length;
-  if (specs.length === 1) from.next = [new Leg(specs[0]!, at, { startHalf: at.half, endHalf: endHalf(specs[0]!), start, closes: closing(from, specs[0]!, false) })];
+  const shore = (spec: LegSpec): [boolean, boolean] => [wet(from.spec) || specs.some((q) => q !== spec && wet(q)), leads(spec)];
+  if (specs.length === 1) from.next = [new Leg(specs[0]!, at, { startHalf: at.half, endHalf: endHalf(specs[0]!), start, closes: closing(from, specs[0]!, false), shore: shore(specs[0]!) })];
   else {
     // Both mouths are as wide as the wider branch, which is what forkHalf() makes room for.
     const mouth = Math.max(halfWidth(specs[0]!), halfWidth(specs[1]!));
-    from.next = specs.slice(0, 2).map((spec, i) => new Leg(spec, at, { offset: (i ? 1 : -1) * (mouth + GORE), startHalf: mouth, endHalf: endHalf(spec), start, closes: closing(from, spec, true) }));
+    from.next = specs.slice(0, 2).map((spec, i) => new Leg(spec, at, { offset: (i ? 1 : -1) * (mouth + GORE), startHalf: mouth, endHalf: endHalf(spec), start, closes: closing(from, spec, true), shore: shore(spec) }));
     from.next[0]!.twin = from.next[1]!; from.next[1]!.twin = from.next[0]!;
   }
   for (const n of from.next) n.from = from;

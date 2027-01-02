@@ -47,14 +47,15 @@ export class Row {
   private run: Run | null = null; private was: string[] = []; private sticks: Stick[] = []; private by = new Map<What, Stick[]>(); private going = '';
   private edge = { draft: false, rain: false, hot: false, over: false, hurt: false, brake: false, full: false, oncoming: false, fast: false, shield: false }; private body = 0; private mended = 0;
 
-  /** The one that would have to go, while you're looking at what replaces it. */
-  mark(id: string): void { if (id === this.going) return; this.going = id; for (const s of this.sticks) flag(s.node, 'is-going', s.part.id === id); }
+  /** The one that would have to go, while you're looking at what replaces it, and the sets that break without it. */
+  mark(id: string, broke = ''): void { if (id === this.going) return; this.going = id; const sets = broke.split(' '); for (const s of this.sticks) { flag(s.node, 'is-going', s.part.id === id); flag(s.node, 'is-breaking', s.part.id !== id && s.part.tags.some((t) => sets.includes(t))); } }
 
   /** Per frame, whatever's up. Nothing is drawn unless the parts changed. */
   update(dt: number, game: Game): void {
     const { run, sim } = game; let same = run === this.run && run.parts.length === this.was.length; if (same) for (let i = 0; i < this.was.length; i++) if (run.parts[i] !== this.was[i]) { same = false; break; }
     if (!same) this.fit(run, run === this.run);
     for (let i = 0; i < this.sticks.length; i++) { const s = this.sticks[i]!; if (s.lit > 0 && (s.lit -= dt) <= 0) s.node.classList.remove('lit'); }
+    flag(this.root, 'gone', run.ended?.how === 'wrecked');
     if (game.phase !== 'drive' || game.paused || run.ended || !this.sticks.length) return;
     const c = sim.car, M = sim.mods, D = sim.duel, E = sim.events, limit = M.heatLimit, hurt = 1 - c.body / c.stats.bodyMax, tunnel = c.leg.inTunnel(c.s);
     for (let i = 0; i < E.length; i++) {
@@ -84,7 +85,7 @@ export class Row {
     const order = [...mine].sort((a, b) => rank(a) - rank(b)), had = this.sticks, came = live && order.some((p) => !had.some((s) => s.part === p));
     const left = live ? had.filter((s) => !order.includes(s.part)).map((s) => ({ s, x: s.node.offsetLeft, w: s.node.offsetWidth })) : [];
     this.sticks = order.map((part) => {
-      const old = had.find((s) => s.part === part), node = old?.node ?? h('div', { class: 'mw-stick', role: 'img', 'aria-label': part.name }, cutout(part.id)); const set = rank(part); flag(node, 'in-set', set < 99); flag(node, 's1', set === 1); flag(node, 's2', set === 2); node.classList.remove('is-going', 'lands');
+      const old = had.find((s) => s.part === part), node = old?.node ?? h('div', { class: 'mw-stick', role: 'img', 'aria-label': part.name }, cutout(part.id)); const set = rank(part); flag(node, 'in-set', set < 99); flag(node, 's1', set === 1); flag(node, 's2', set === 2); node.classList.remove('is-going', 'is-breaking', 'lands');
       if (live && !old) node.classList.add('lands'); return old ?? { part, node, lit: 0 };
     });
     this.root.replaceChildren(...this.sticks.map((s) => s.node)); this.going = ''; this.run = run; this.was = [...run.parts]; this.body = 1e9; this.mended = 0;

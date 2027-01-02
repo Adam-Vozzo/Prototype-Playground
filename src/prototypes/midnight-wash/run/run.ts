@@ -4,7 +4,6 @@ import { neutral } from '../sim/mods';
 import { BASE_STATS, Sim, type RivalSkill, type RoutePlan } from '../sim/sim';
 import { type Change, change, type Rig } from './change';
 import { actOf, CARGO, type Cargo, inFog, legNo, LEGS, Night } from './night';
-import { FRIENDS, type Page, STRANGER } from './pager';
 import { HABITS, type Part, partById, PARTS, type Perks, PERKS, PRICE, type Slot, SLOTS, type Tag } from './parts';
 import { type Rival, rivalById, RIVALS } from './rivals';
 import { CAR_STATS, CARS, type Save } from './save';
@@ -26,12 +25,12 @@ export type Moment =
 
 export interface Stakes { rival: Rival; /** How far down they start, in per cent, because you know them; and how much more you win for a streak. */ down: number; bonus: number; theirs: Part[]; /** What they want of yours, named up front so you can decide not to flash. */ yours: Part | null; cash: number }
 export interface ShopItem { id: 'patch' | 'full' | 'coolant' | 'coffee' | 'rumour' | 'more'; name: string; does: string; price: number; sold: boolean }
-export interface Shop { parts: { part: Part; price: number; sold: boolean }[]; items: ShopItem[]; /** What the pager says tonight, while there's time to look at it. */ page: Page | null; seed: number }
+export interface Shop { parts: { part: Part; price: number; sold: boolean }[]; items: ShopItem[]; seed: number }
 export interface Ending { how: 'dawn' | 'wrecked' | 'boss'; by?: Rival; at: string; /** What did it. */ blow?: Blow }
 /** Where you went, for the map on the last page. */
 export interface Trail { spec: LegSpec; pts: [number, number][]; mark?: 'win' | 'lose' | 'rest' | 'cargo' | 'caught' }
 
-export interface Loadout { car: string; /** How well you know how each person drives, from other nights: 1 for every race, won or lost. */ known?: Record<string, number>; /** How often you've beaten each person. */ bested?: Record<string, number>; /** Welds on the car from other nights. */ welds?: number; glove?: string; seenSunrise?: boolean; first?: boolean; /** The road behind the title: nothing to tell, nothing to keep. */ calm?: boolean }
+export interface Loadout { car: string; /** How well you know how each person drives, from other nights: 1 for every race, won or lost. */ known?: Record<string, number>; /** How often you've beaten each person. */ bested?: Record<string, number>; /** Welds on the car from other nights. */ welds?: number; glove?: string; first?: boolean; /** The road behind the title: nothing to tell, nothing to keep. */ calm?: boolean }
 
 /** A night put down at a fork or a rest stop, to be picked up later. Plain data: it goes in storage. */
 export interface Kept {
@@ -127,6 +126,8 @@ export class Run {
   }
   /** Scrap price of a part you take off. */
   scrap(part: Part): number { return Math.round(PRICE[part.tier] * 0.4 / 500) * 500; }
+  /** What a part at the shop comes to, with the scrap of what it replaces already off. Below nothing, you get money back. */
+  toPay(x: { part: Part; price: number }): number { const off = this.comesOff(x.part); return x.price - (off ? this.scrap(off) : 0); }
   fit(part: Part, off = this.comesOff(part)): void {
     if (off) { this.parts = this.parts.filter((p) => p !== off.id); this.cash += this.scrap(off); }
     this.parts.push(part.id); this.got.push(part.id);
@@ -181,12 +182,12 @@ export class Run {
   private what(spec: LegSpec): { what: string; get: string; pay?: string } {
     const act = actOf(legNo(spec.id)), who = spec.rival ? rivalById(spec.rival) : null;
     switch (spec.kind) {
-      case 'boss': return { what: who!.name, get: 'Win, or go home' };
-      case 'duel': return { what: who!.name, get: `Win a part and ¥${yen(this.prize(act))}` };
+      case 'boss': return { what: who!.name, get: 'Boss. Lose and the night ends' };
+      case 'duel': return { what: who!.name, get: `Race. Win a part and ¥${yen(this.prize(act))}` };
       case 'courier': { const c = cargoFor(spec); return { what: 'Delivery', get: `${cap(c.name)}. ¥${yen(this.pay(c, spec))}`, pay: `¥${yen(this.pay(c, spec))}` }; }
-      case 'patrol': return { what: 'Police about', get: 'Near misses pay triple' };
-      case 'parking': return { what: 'Rest area', get: 'Repairs, parts, a sit down' };
-      default: return { what: 'Quiet road', get: 'Arrive unmarked, mend 15 body' };
+      case 'patrol': return { what: 'Police', get: 'Near misses pay triple' };
+      case 'parking': return { what: 'Rest area', get: 'Repairs and parts for sale' };
+      default: return { what: 'Quiet road', get: 'Hit nothing and 15% body is repaired' };
     }
   }
   private prize(act: number): number { return 5000 + act * 2000; }
@@ -220,7 +221,7 @@ export class Run {
       }
       case 'police': if (e.phase === 'caught') {
         const fine = Math.min(this.cash, Math.max(3000, Math.round((this.cash * 0.4) / 100) * 100)); this.cash -= fine;
-        this.said.push({ t: 'news', text: 'Pulled over.' }, { t: 'cash', n: -fine, why: 'fine' }); this.mark('caught');
+        this.said.push({ t: 'news', text: 'The police caught you.' }, { t: 'cash', n: -fine, why: 'fine' }); this.mark('caught');
       } break;
       case 'wrecked': this.end({ how: 'wrecked', at: leg.id, ...(this.struck && { blow: this.struck }) }); break;
       default:
@@ -262,10 +263,10 @@ export class Run {
       if (was.spec.kind === 'boss' && !this.beaten.includes(was.spec.rival!) && !late) { this.end({ how: 'boss', by: rivalById(was.spec.rival!), at: was.spec.id }); return; }
       if (was.spec.kind === 'courier' && this.cargo) {
         const h = sim.cargo.health > 0 ? sim.cargo.health / 100 : 0, full = this.pay(this.cargo, was.spec);
-        if (h > 0.05) { if (h >= 0.8) this.delivered++; this.said.push({ t: 'news', text: 'Delivered.' }); this.earn(full * h * (h >= 0.95 ? 1.25 : 1), 'delivery'); was.mark = 'cargo'; }
-        else this.said.push({ t: 'news', text: 'Nothing left to deliver.' });
+        if (h > 0.05) { if (h >= 0.8) this.delivered++; this.said.push({ t: 'news', text: 'Delivery made.' }); this.earn(full * h * (h >= 0.95 ? 1.25 : 1), 'delivery'); was.mark = 'cargo'; }
+        else this.said.push({ t: 'news', text: 'Cargo destroyed. No pay.' });
       }
-      if (was.spec.kind === 'cruise' && !this.legHits && legNo(was.spec.id) > 1) { sim.grant({ body: 15 }); this.said.push({ t: 'news', text: 'Not a scratch. Mended 15.' }); }
+      if (was.spec.kind === 'cruise' && !this.legHits && legNo(was.spec.id) > 1) { sim.grant({ body: 15 }); this.said.push({ t: 'news', text: 'You hit nothing: 15% body repaired.' }); }
     }
     this.cargo = null; this.legHits = 0; this.lastS = 0;
     const pts: [number, number][] = [], D = sim.leg.data;
@@ -278,7 +279,7 @@ export class Run {
     if (spec.id === '0' && spec.kind === 'patrol' && !again) this.beat(sim, spec);
     if (inFog(spec) !== mist || inFog(spec)) sim.fit(this.stats(), this.mods());
     if (inFog(spec)) this.said.push({ t: 'news', text: 'Fog. Near misses pay double.' });
-    if (spec.kind === 'courier') { this.cargo = cargoFor(spec); this.said.push({ t: 'news', text: `On the seat: ${this.cargo.name}.` }); }
+    if (spec.kind === 'courier') { this.cargo = cargoFor(spec); this.said.push({ t: 'news', text: `Delivery: carry ${this.cargo.name} without crashing.` }); }
     if (spec.rival) {
       this.stakes = this.stake(spec.rival); this.open_.set(spec.rival, this.stakes); if (!this.metNow.includes(spec.rival)) this.metNow.push(spec.rival);
       if (spec.id === '0') this.ahead = this.stakes; else this.introduce(this.stakes);
@@ -349,16 +350,15 @@ export class Run {
   }
   private open(spec: LegSpec): Shop {
     const act = actOf(legNo(spec.id)), perks = this.perks(), price = (n: number): number => Math.round((n * perks.price) / 100) * 100;
-    const n = legNo(spec.id), from = this.with_.seenSunrise ? FRIENDS : STRANGER, page = from[n] ?? from[n - 1];
     return {
-      parts: this.stock(spec.seed, act, []), page: page ?? null, seed: spec.seed,
+      parts: this.stock(spec.seed, act, []), seed: spec.seed,
       items: [
-        { id: 'patch', name: 'Patch up', does: '+35 body', price: price(4000), sold: false },
-        { id: 'full', name: 'Full repair', does: 'Good as new', price: price(11000), sold: false },
-        { id: 'coolant', name: 'Coolant', does: 'Cools 25% faster', price: price(4500), sold: false },
-        { id: 'coffee', name: 'Coffee', does: 'Full Boost, +20%', price: price(1800), sold: false },
-        { id: 'rumour', name: 'Tip-off', does: 'Boss 20% weaker', price: price(2500), sold: false },
-        { id: 'more', name: 'Other parts', does: 'Three new ones', price: price(3500), sold: false },
+        { id: 'patch', name: 'Small repair', does: '+35% body', price: price(4000), sold: false },
+        { id: 'full', name: 'Full repair', does: 'Body back to full', price: price(11000), sold: false },
+        { id: 'coolant', name: 'Coolant', does: '+25% cooling', price: price(4500), sold: false },
+        { id: 'coffee', name: 'Coffee', does: 'Boost tank +20%', price: price(1800), sold: false },
+        { id: 'rumour', name: 'Boss tip', does: 'Boss 20% weaker', price: price(2500), sold: false },
+        { id: 'more', name: 'New stock', does: 'Swaps the 3 parts', price: price(3500), sold: false },
       ],
     };
   }
@@ -366,16 +366,16 @@ export class Run {
   buy(id: string, sim: Sim): string {
     const shop = this.shop; if (!shop) return '';
     const p = shop.parts.find((x) => x.part.id === id);
-    if (p) { if (p.sold || p.price > this.cash) return ''; this.cash -= p.price; p.sold = true; this.fit(p.part); sim.fit(this.stats(), this.mods()); return `${p.part.name} fitted`; }
+    if (p) { if (p.sold || this.toPay(p) > this.cash) return ''; this.cash -= p.price; p.sold = true; this.fit(p.part); sim.fit(this.stats(), this.mods()); return `${p.part.name} fitted`; }
     const it = shop.items.find((x) => x.id === id); if (!it || it.sold || it.price > this.cash) return '';
     this.cash -= it.price; it.sold = true;
-    if (id === 'patch') { sim.grant({ body: 35 }); return 'Patched up'; }
-    if (id === 'full') { sim.grant({ body: 999 }); return 'Good as new'; }
-    if (id === 'coolant') { this.buffs.push({ stats: { cooling: 1.25 } }); sim.fit(this.stats(), this.mods()); return 'Running cooler'; }
-    if (id === 'more') { shop.parts = this.stock(shop.seed + 1, this.act, shop.parts.map((x) => x.part.id)); return 'Three new parts'; }
+    if (id === 'patch') { sim.grant({ body: 35 }); return 'Body +35%'; }
+    if (id === 'full') { sim.grant({ body: 999 }); return 'Body full'; }
+    if (id === 'coolant') { this.buffs.push({ stats: { cooling: 1.25 } }); sim.fit(this.stats(), this.mods()); return 'Cooling +25%'; }
+    if (id === 'more') { shop.parts = this.stock(shop.seed + 1, this.act, shop.parts.map((x) => x.part.id)); return '3 new parts'; }
     if (id === 'coffee') { this.buffs.push({ stats: { nerveMax: 1.2 } }); sim.fit(this.stats(), this.mods()); sim.grant({ nerve: 999 }); return 'Boost full'; }
     const boss = RIVALS.find((r) => r.boss === this.act)!; this.weak.add(boss.id);
-    return `${boss.name}, 20% weaker`;
+    return 'Next boss 20% weaker';
   }
   /** Back on the road: rested, cooled down, a bit straighter. */
   leaveShop(sim: Sim): void { sim.grant({ heat: -999, body: 8 }); this.shop = null; }

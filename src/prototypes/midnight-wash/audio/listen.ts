@@ -92,13 +92,13 @@ export async function chase(who: string, o: { real?: number; place?: PlaceId; se
 /** A whole night in three minutes: title, the bay, a duel on the inner loop, the parking area, the last one, morning. Real sims all the way; only the rounds are cut short. */
 export async function demo(): Promise<Take & { log: string[] }> {
   const secs = 192, ctx = new OfflineAudioContext(2, secs * SR, SR), stop = new AbortController(), p = new Player(ctx, stop.signal), run = new Run(7), log: string[] = [];
-  p.mix.volume(0.7, 0.8); await p.load(); await p.mix.bank.need(Road.needs); for (const id of ['title', 'bay', 'inner', 'park', 'boss3', 'dawn'] as const) { await p.mix.music.ready(id); await p.mix.bank.need(Road.notes(TRACKS[id].home)); } await p.mix.bank.need(Array.from({ length: 16 }, (_, k): ['pager', number] => ['pager', k]));
+  p.mix.volume(0.7, 0.8); await p.load(); await p.mix.bank.need(Road.needs); for (const id of ['title', 'bay', 'inner', 'park', 'boss3', 'dawn'] as const) { await p.mix.music.ready(id); await p.mix.bank.need(Road.notes(TRACKS[id].home)); }
   const road = (place: PlaceId, kind: LegKind, clock: number, speed: number, more: Partial<LegSpec> = {}, traffic = true): Sim => { const spec = legSpec('a', 7, place, kind, clock, { weather: { rain: 0, wet: 0.35, fog: 0 }, tunnels: [], length: 9000, ...more }), sim = new Sim({ first: spec, after: () => [] }, run.stats(), (id) => run.rival(id), 5), c = sim.car; if (!traffic) { sim.quiet = true; sim.traffic.length = 0; } c.s = 300; c.vs = c.speed = speed; return sim; };
   // The game does this too: once it's morning you've got the road to yourself, and then you've stopped looking at the instruments.
   // [from, scene or road, car]
   const acts: [number, Scene | (() => Sim), string][] = [[0, 'title', ''], [16, () => road('bayshore', 'cruise', 70, 9), 'hachi'], [52, () => road('inner', 'duel', 108, 30, { rival: 'test', tunnels: [[1750, 2150]] }), 'hachi'], [97, 'parking', ''], [113, () => road('coast', 'boss', 446, 32, { rival: 'shirakawa' }), 'hachi'], [161, 'dawn', '']];
   const hands: [number, number, Partial<DriveInput>][] = [[36, 39.5, { boost: true }], [47, 49, { throttle: 0 }], [66, 69, { boost: true }], [80, 81.1, { slide: true, steer: 0.55 }], [84, 85, { slide: true, steer: -0.5 }], [118, 121, { boost: true }], [141, 144, { boost: true }]];
-  const race: [number, number][] = [[57, 26], [116, 24]], over = [94, 127, 138, 150], ui: [number, UiSound][] = [[12, 'move'], [13.2, 'move'], [15.2, 'buy'], [99, 'pager'], [104, 'page'], [108, 'move'], [109.5, 'buy'], [112, 'back']];
+  const race: [number, number][] = [[57, 26], [116, 24]], over = [94, 127, 138, 150], ui: [number, UiSound][] = [[12, 'move'], [13.2, 'move'], [15.2, 'buy'], [104, 'page'], [108, 'move'], [109.5, 'buy'], [112, 'back']];
   let sim: Sim | null = null, car = '', i = 0;
   const out = await render(ctx, secs, 1 / 60, async (t) => {
     i++; const wait = (): Promise<void> => new Promise((r) => setTimeout(r, 40));
@@ -115,7 +115,7 @@ export async function demo(): Promise<Take & { log: string[] }> {
 }
 /** Menus and one-shots in a row, 0.9 s apart. */
 export async function menu(list: UiSound[]): Promise<Take> {
-  const secs = list.length * 0.9 + 1, ctx = new OfflineAudioContext(2, secs * SR, SR), stop = new AbortController(), p = new Player(ctx, stop.signal); p.mix.volume(0.8, 0.8); await p.load(); await p.mix.bank.need(Array.from({ length: 16 }, (_, k): ['pager', number] => ['pager', k])); await new Promise((r) => setTimeout(r, 600)); let k = 0;
+  const secs = list.length * 0.9 + 1, ctx = new OfflineAudioContext(2, secs * SR, SR), stop = new AbortController(), p = new Player(ctx, stop.signal); p.mix.volume(0.8, 0.8); await p.load(); await new Promise((r) => setTimeout(r, 600)); let k = 0;
   const out = await render(ctx, secs, 0.9, () => { const w = list[k++]; if (w) p.ui(w); }); stop.abort(); return out;
 }
 /** Only the stereo, changing scene: [seconds, scene, place]. */
