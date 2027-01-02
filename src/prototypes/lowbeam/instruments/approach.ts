@@ -1,3 +1,4 @@
+import { spur } from '../freeway/spur.ts';
 import { parkedCars, parkedInRow, parkingOffset, plaza as lot } from '../parking-area/plan.ts';
 import type { Roadside } from '../freeway/service-sites.ts';
 import type { Drive } from '../drive.ts';
@@ -26,6 +27,7 @@ export function sign(c:Ink,p:Place,x:number,y:number,selected:boolean,tiny:boole
 }
 
 export function approach(nav:Navigation,d:Drive){
+  if(nav.steps?.[1]?.link===spur.road||nav.link.id===spur.road&&(nav.steps?.[0]?.to===0||d.roadSpeed< -1))return;
   for(const place of nav.places){
     if(place.link!==nav.link.id||!parking(place))continue;
     const ahead=place.s-nav.s,fuel=place.kind==='fuel';

@@ -1,3 +1,4 @@
+import { mouth } from '../spur.ts';
 import * as T from 'three';
 import type { Frame } from '../../route.ts';
 import { allLinks, links } from '../layout/index.ts';
@@ -82,7 +83,7 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
     tile.slot=slot;
     const {link,a,b,indoor,steps,inside,fence}=tile;
     const {lamps,runs}=plan(link);
-    const atStart=a===0;
+    const atStart=a===0,gate=mouth(link.id,(a+b)*.5);
     const works=industrial(link);
     const liner=works||link.district==='Cape Zinc'?vault:box;
     const {shell,bore,ribs,portal,extract}=liner;
@@ -102,7 +103,7 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
       atlas.write(row,link,s,f);
       if (j===steps) continue;
       for (const side of sides) {
-        if (side===inside || side===1 && tile.opening) continue;
+        if (side===inside || (side===1 ? tile.opening : gate)) continue;
         const low=side>0&&tile.median;
         put(low?median:barrier,row,side,row+1);
         if (inside || j%2===0) put(low?curb:middle,row,side,inside?row+1:Math.min(row+2,base+steps));
@@ -146,6 +147,10 @@ export function buildDeck(scene:T.Scene,field:Field,finishes:Finishes) {
         if (a===run.start) put(collar,base,side);
         if (b===run.end) put(collar,base+steps,side,base+steps,-1);
       }
+    }
+    if(gate){
+      if(!mouth(link.id,a))put(caps,base,-1,base,1);
+      if(!mouth(link.id,b))put(caps,base+steps,-1,base+steps,-1);
     }
     if (tile.opening) {
       if (a===tile.opening.start) put(caps,base,1,base,1);

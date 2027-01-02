@@ -347,3 +347,82 @@ test('climb, cross and descend Tern Point on foot in either direction without mo
     near(d.x,-9.2);near(j.s,site.s);
   }
 });
+
+import {cruiseLinks,pass,toCity} from '../src/prototypes/lowbeam/freeway/layout/pass.ts';
+import {spur,teaHouse} from '../src/prototypes/lowbeam/freeway/spur.ts';
+import {ridge} from '../src/prototypes/lowbeam/ridge/route.ts';
+
+function climb(link,s,x,yaw=0,car=0){
+  const profile=newProfile();profile.car=car;
+  const d=new Drive(profile,0,'cruise'),j=new Journey(cruiseLinks,link,profile);
+  d.s=j.s=s;j.start(d);
+  d.x=x;d.yaw=yaw;j.sync(d);d.begin();
+  return d;
+}
+
+test('Tern Point to Nami Pass is a physical side road, including its grade and summit',()=>{
+  const highway=roads[spur.from];
+  for(let x=-8;x<=8;x+=.125)near(highway.at(spur.station+x,spur.edge).distanceTo(pass.at(0,x)),0);
+  for(let s=0;s<=spur.cap;s+=.5){
+    const p=pass.at(s),f=pass.frame(s);
+    near(p.distanceTo(f.p),0);
+    const step=pass.at(s+.1).sub(p);
+    near(step.length(),.1,.0002);
+    assert.ok(step.normalize().dot(f.f)>.9998, 'tangent '+s);
+    near(f.r.dot(f.f),0,.002);
+    near(f.f.length(),1);
+    if(s>=80)near(p.distanceTo(ridge.at(s-spur.lead).applyMatrix4(toCity)),0);
+  }
+  for(const l of plan(highway).lamps)assert.ok(l.side===1||Math.abs(l.s-spur.station)>spur.half);
+});
+test('drive through the mountain entrance in both directions and gears, preserving pose, odometer and traffic',()=>{
+  for(const arriving of [false,true])for(const reverse of [true,false])for(const car of [0,1,2]){
+    const d=arriving?climb(spur.from,spur.station-2,-27,Math.PI/2,car):climb(spur.road,24,2,Math.PI,car);
+    const j=d.freeway,old=j.link;
+    if(reverse){d.yaw-=Math.PI;d.reverse=true;}
+    d.speed=6;d.lateral=-d.signedSpeed*Math.sin(d.yaw);
+    const flow=j.flow;
+    j.select(arriving?teaHouse:j.places[0]);
+    let last=j.link.at(j.s,d.x),heading=j.link.frame(j.s).yaw+d.yaw,before;
+    for(let n=0;n<1200&&j.link===old;n++){
+      before=d.s;
+      d.step({...idle(),gas:!reverse&&d.speed<6?.25:0,brake:reverse&&d.speed<6?.25:0});
+      const now=j.link.at(j.s,d.x);
+      assert.ok(now.distanceTo(last)<.079,'displacement '+now.distanceTo(last)+' at '+j.s);
+      last=now;
+      assert.ok(Math.abs(d.s-before)<.078);
+    }
+    assert.equal(j.link.id,arriving?spur.road:spur.from,'crossed '+arriving+' reverse='+reverse+' at '+j.s+' '+d.x);
+    assert.equal(j.flow,flow);assert.equal(d.impacts,0);
+    assert.ok(Math.cos(heading-j.link.frame(j.s).yaw-d.yaw)>.9995);
+    assert.ok(j.target);
+    assert.equal(j.path[0],j.link.id);
+  }
+});
+test('summit stop, descending GPS, and every highway approach to Nami Pass',()=>{
+  for(const road of roads){
+    const d=climb(road.id,road.length*.61,-1.9);
+    const j=d.freeway;
+    assert.ok(j.places.includes(teaHouse));
+    j.select(teaHouse);
+    assert.ok(Number.isFinite(j.remaining));
+    assert.equal(j.steps.at(-2).to,spur.station);
+    assert.equal(j.steps.at(-2).link,spur.from);
+    assert.deepEqual(j.steps.at(-1),{link:spur.road,from:0,to:spur.stop,turn:false});
+    near(j.steps.reduce((m,v)=>m+v.to-v.from+(v.turn?Math.PI*centreLine:0),-spur.edge),j.remaining,.0001);
+  }
+  const d=climb(spur.road,spur.stop,-9.2),j=d.freeway;
+  j.select(teaHouse);
+  for(let n=0;n<60;n++)d.step({...idle(),hand:true});
+  assert.equal(j.visit.pending?.id,teaHouse.id);assert.ok(j.stamps[68]);assert.equal(j.target,null);
+  j.visit.pending=undefined;
+  for(const p of j.places.filter(p=>p!==teaHouse)){
+    j.select(p);
+    assert.equal(j.path[0],spur.road);assert.equal(j.path[1],spur.from);
+    assert.ok(j.remaining>6100&&j.remaining<300000);
+    const distance=j.remaining;
+    d.s-=.8;j.sync(d);
+    near(j.remaining,distance-.8);
+  }
+  const nearest=j.nearestPump();assert.equal(nearest.kind,'fuel');
+});

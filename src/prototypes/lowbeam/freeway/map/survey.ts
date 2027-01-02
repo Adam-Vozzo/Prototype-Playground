@@ -1,3 +1,4 @@
+import { spur } from '../spur.ts';
 import type { Link } from '../layout/index.ts';
 import { carriagewaySpacing } from '../layout/paired.ts';
 import type { Navigation, Place, Segment } from '../navigation.ts';
@@ -48,6 +49,10 @@ export function firstTurn(nav: Navigation, trip: Trip) {
     const road = nav.links[trip.path[i]];
     const step = trip.steps?.[i];
     if (step?.turn) return { left: false, turn: true, road, ahead: ahead + step.to, at: road.at(step.to) };
+    if (trip.path[i + 1] === spur.road) return { left: true, turn: false,
+      road: nav.links[spur.road], ahead: ahead + spur.station, at: road.at(spur.station, spur.edge) };
+    if (road.id === spur.road) return { left: true, turn: false,
+      road: nav.links[spur.from], ahead: nav.s, at: road.at(0) };
     ahead += road.length;
     if (road.next.length > 1) {
       const next = trip.path[i + 1];
@@ -144,7 +149,14 @@ function range(track: Track, from: number, to: number, offset: (s: number) => nu
     last = s;
     lateral = shift;
   }
-  for (const p of track.points) if (p.s > from && p.s < to) extend(p.s, p);
+  if (from <= to) {
+    for (const p of track.points) if (p.s > from && p.s < to) extend(p.s, p);
+  } else {
+    for (let i=track.points.length-1;i>=0;i--) {
+      const p=track.points[i];
+      if (p.s < from && p.s > to) extend(p.s,p);
+    }
+  }
   extend(to);
   return line;
 }
@@ -155,6 +167,8 @@ function range(track: Track, from: number, to: number, offset: (s: number) => nu
 export function survey(nav: Navigation) {
   const extent = bounds();
   const side = new Set([nav.link.id]);
+  if (nav.links[spur.road]) side.add(spur.road);
+  if (nav.link.id === spur.road) side.add(spur.from);
   for (const id of side) for (const next of nav.links[id].next) side.add(next);
   const driven = new Path2D(), roads = new Path2D(), tunnels = new Path2D(), bridges = new Path2D();
   const tracks: Track[] = nav.links.map(road => {
@@ -224,18 +238,25 @@ export function survey(nav: Navigation) {
       // lanes before the front wall of an enclosed stop. Mileage and turn
       // instructions still come straight from the directed itinerary.
       const fromTurn = i && trip.steps?.[i - 1].turn;
-      const enter = fromTurn ? 0 : i && road.prev.length > 1 ? (road.prev[0] === trip.path[i - 1] ? -2.4 : 2.4) : 0;
-      const exit = step?.turn ? 0 : !last && road.next.length > 1 ? (road.next[0] === trip.path[i + 1] ? -2.4 : 2.4) : 0;
+      const gate = trip.path[i + 1] === spur.road;
+      const descending = id === spur.road && !last;
+      const enter = fromTurn || trip.path[i - 1] === spur.road ? 0 : i && road.prev.length > 1 ? (road.prev[0] === trip.path[i - 1] ? -2.4 : 2.4) : 0;
+      const exit = gate ? -9.2 : step?.turn ? 0 : !last && road.next.length > 1 ? (road.next[0] === trip.path[i + 1] ? -2.4 : 2.4) : 0;
       const bay = last ? parking(trip.place) : 0;
       const offset = (s: number) => enter * smooth(1 - s / 58) + exit * smooth(1 - (to - s) / 58)
-        + bay * smooth((s - to + 80) / 53);
+        + bay * smooth((s - to + (id===spur.road ? 26 : 80)) / (id===spur.road ? 9 : 53));
       const spans = legs.get(id) ?? [];
-      spans.push({ from, to, offset });
+      spans.push({ from: Math.min(from,to), to: Math.max(from,to), offset });
       legs.set(id, spans);
       include(area, road.at(from, offset(from)));
       include(area, road.at(to, offset(to)));
-      for (const p of track.points) if (p.s > from && p.s < to) include(area, p);
-      const path = from || last || enter || exit || step?.turn ? range(track, from, to, offset) : track.line;
+      for (const p of track.points) if (p.s > Math.min(from,to) && p.s < Math.max(from,to)) include(area, p);
+      const path = descending || from || last || enter || exit || step?.turn ? range(track, from, to, offset) : track.line;
+      if (gate || descending) {
+        const end = gate ? nav.links[spur.road].at(0) : nav.links[spur.from].at(spur.station);
+        path.lineTo(end.x,end.z);
+        include(area,end);
+      }
       if (step?.turn) {
         const peer = trip.steps![i+1], end = nav.links[peer.link].at(peer.from);
         const a = road.at(to+7.6), b = road.at(to+7.6,11.4);

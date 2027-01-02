@@ -1,3 +1,4 @@
+import { pass } from '../layout/pass.ts'
 import * as T from 'three'
 import { allLinks } from '../layout/index.ts'
 import { allFuelSites, placeSites } from '../service-sites.ts'
@@ -20,6 +21,11 @@ import { vapour } from './kilns.ts'
 
 function* build() {
   const city=new Blocks(),sites=new Parcels()
+  // Reserve the toe of Nami and the approach across the water.
+  for(let s=0;s<=900;s+=16){
+    const p=pass.at(s)
+    sites.reserve(p.x,p.z,56,56)
+  }
   // Sweep both left shoulders through the 18 m wide garage, rest,
   // meet and vista aprons. Cover the metre buffer between samples.
   for(const site of placeSites) {

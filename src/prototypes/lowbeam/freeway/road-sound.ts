@@ -18,7 +18,7 @@ export function oncoming(d: Drive, tunnel: number): MotorState['oncoming'] {
   const flat = Math.hypot(forward.x, forward.z);
   let loudest: MotorState['oncoming'];
   for (const car of flow.nearby) {
-    const closing = d.signedSpeed + car.speed;
+    const closing = d.roadSpeed + car.speed;
     if (car.link === link || car.link.code !== link.code || car.speed <= 1 || closing <= 3) continue;
     car.link.at(car.s, car.x, 0, offset).sub(ear);
     if (offset.lengthSq() >= reach * reach) continue;
@@ -28,7 +28,7 @@ export function oncoming(d: Drive, tunnel: number): MotorState['oncoming'] {
     const height = Math.abs(offset.y - z * forward.y) / flat;
     if (height >= 3 || car.link.tangent(car.s, heading).dot(forward) > -.95) continue;
     const x = (forward.x * offset.z - forward.z * offset.x) / flat;
-    const sound = approach(x, z, d.signedSpeed, -car.speed);
+    const sound = approach(x, z, d.roadSpeed, -car.speed);
     const open = 1 - Math.max(tunnel, car.link.enclosure(car.s));
     const motion = Math.sqrt(clamp((closing - 3) / 64)) * clamp((car.speed - 1) / 10);
     const freight = car.kind >= 4;

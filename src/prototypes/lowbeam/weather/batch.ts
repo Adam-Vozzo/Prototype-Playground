@@ -203,7 +203,7 @@ export function createBatch(scene: T.Scene, capacity: number) {
     const road = d.road, frame = road.frame(d.s);
     const dir = road.tangent(d.s, lampDir.value);
     const forward = Math.sqrt(Math.max(0, d.speed * d.speed - d.lateral * d.lateral));
-    eyeVelocity.value.copy(dir).multiplyScalar(park ? 0 : Math.sign(d.signedSpeed) * forward)
+    eyeVelocity.value.copy(dir).multiplyScalar(park ? 0 : d.freeway ? d.roadSpeed : Math.sign(d.signedSpeed) * forward)
       .addScaledVector(frame.r, park ? 0 : d.lateral);
     // Match the three road renderers' placement and high-beam envelopes.
     const short = d.car === 2;

@@ -9,11 +9,15 @@ import { placeSite } from './service-sites.ts';
 import { directions } from './directions.ts';
 import type { Segment } from './navigation.ts';
 import { centreLine, medianEdge, shared } from './layout/returns.ts';
-import { links as outward, reverseId, backStation } from './layout/index.ts';
+import { spur,teaHouse } from './spur.ts';
+import { passDistrict } from './layout/pass.ts';
+import { allLinks, links as outward, reverseId, backStation } from './layout/index.ts';
 import { itinerary,places,returnPlaces,allPlaces,type Fork,type Navigation,type Place } from './navigation.ts';
 import type { Link } from './layout/index.ts';
 import { Flow,type TrafficCar } from './traffic/index.ts';
 
+const uphill=[...places,teaHouse],downhill=[...returnPlaces,teaHouse];
+const directory=[...allPlaces,teaHouse];
 const lane=2.4;
 const stations=allPlaces.filter(p=>p.kind==='fuel');
 const pumps=new Map(stations.map(p=>[p.link,p]));
@@ -33,8 +37,14 @@ function offset(from:Link,to:Link){
 }
 
 export class Journey implements Navigation {
-  get inbound(){return this.link.id>=outward.length;}
-  get places(){return this.inbound?returnPlaces:places;}
+  get inbound(){return this.link.id>=outward.length&&this.link.id<spur.road;}
+  get nearGate(){return this.link.id===spur.from&&Math.abs(this.s-spur.station)<spur.half;}
+  get mountain(){return this.link.id===spur.road;}
+  get places(){
+    if(this.links[spur.road])return this.inbound?downhill:uphill;
+    return this.inbound?returnPlaces:places;
+  }
+  private localGoal(to:Place){return to.id===teaHouse.id?teaHouse:this.places[to.id%places.length];}
   visit=new Visit();
   parking:Parking;
   travelled=0;
@@ -52,6 +62,9 @@ export class Journey implements Navigation {
   private cars=new WeakMap<TrafficCar,Contact>();
   private tipSlope=0;
   get openMedian(){return this.links.length>outward.length?shared(this.link.id,this.s):undefined;}
+  oppositeLane(x:number){
+    if(this.openMedian)return {link:this.links[reverseId(this.link.id)],s:backStation(this.link,this.s),x:2*centreLine-x};
+  }
   private point=new Vector3();
   private resolved:{link:Link;s:number;dx:number};
   private routeEnd=0;
@@ -128,7 +141,7 @@ export class Journey implements Navigation {
     this.changedAt=NaN;
     this.visited[station.link]=this.stamps[station.id]=true;
     if(this.target){
-      const goal=this.places[this.target.id%places.length];
+      const goal=this.localGoal(this.target);
       this.select(goal.id===station.id?null:goal);
     }
     d.reverse=false;d.resetDynamics();
@@ -173,17 +186,21 @@ export class Journey implements Navigation {
   stamps:boolean[];
   times:number[];
   get half(){return this.link.half(this.s);}
-  get remaining(){return this.target?Math.max(0,this.routeEnd-this.s):0;}
+  get remaining(){
+    if(!this.target)return 0;
+    if(this.mountain)return this.target.id===teaHouse.id?Math.abs(this.s-this.target.s):this.routeEnd+this.s;
+    return Math.max(0,this.routeEnd-this.s);
+  }
   get arrival(){return this.visit.pending;}
   constructor(links:readonly Link[],start:number,profile:Profile,seed=951){
     this.links=links;
     this.link=links[start];
     this.visited=links.map(l=>!!profile.book.roads[l.id]);
-    const directory=links.length>outward.length?allPlaces:places;
-    this.stamps=directory.map(p=>!!profile.book.stamps[p.id]);
-    this.times=directory.map(p=>profile.book.times[p.id]||0);
+    const sites=links[spur.road]?directory:links.length>outward.length?allPlaces:places;
+    this.stamps=sites.map(p=>!!profile.book.stamps[p.id]);
+    this.times=sites.map(p=>profile.book.times[p.id]||0);
     this.visited[start]=true;
-    this.flow=new Flow(links,seed);
+    this.flow=new Flow(links[spur.road]?allLinks:links,seed);
     this.parking=new Parking(profile.car);
     this.resolved={link:this.link,s:0,dx:0};
   }
@@ -235,7 +252,7 @@ export class Journey implements Navigation {
     if(this.links.length===outward.length)return itinerary(this.links,this.link,this.s,to);
     if(this.atlas?.road!==this.link||this.atlas.s!==this.s)this.atlas=directions(this.link,this.s);
     const opposite=to.id<places.length?returnPlaces:places;
-    return this.atlas.preview(to,opposite[to.id%places.length]);
+    return this.atlas.preview(to,to.id===teaHouse.id?undefined:opposite[to.id%places.length]);
   }
   select(to:Place|null){
     this.target=to;
@@ -243,10 +260,10 @@ export class Journey implements Navigation {
     const plan=to?this.preview(to):{path:[],distance:0};
     this.path=plan.path;
     this.steps=plan.steps;
-    this.routeEnd=this.s+plan.distance;
+    this.routeEnd=(this.mountain?-this.s:this.s)+plan.distance;
   }
   nextFork():Fork|null{
-    if(this.steps?.[0].turn)return null;
+    if(this.mountain||this.steps?.[0].turn||this.steps?.[1]?.link===spur.road)return null;
     let next=this.link,dist=next.length-this.s;
     if(this.target&&this.remaining<dist)return null;
     for(let i=0;i<this.links.length;i++){
@@ -264,6 +281,7 @@ export class Journey implements Navigation {
   private locate(odometer:number){
     const p=this.resolved;
     let a=this.link,local=odometer-this.base,dx=0;
+    if(this.mountain){p.link=a;p.s=local;p.dx=0;return p;}
     if(local<0){
       for(let i=this.history.length-1;local<0&&i>=0;i--){
         const b=this.history[i];
@@ -289,7 +307,7 @@ export class Journey implements Navigation {
   enclosure(s:number){const p=this.locate(s);return p.link.enclosure(p.s);}
   bridge(s:number){const p=this.locate(s);return p.link.bridge(p.s);}
   tunnel(s:number){const p=this.locate(s);return p.link.tunnel(p.s);}
-  district(s:number){const p=this.locate(s);return p.link.district;}
+  district(s:number){const p=this.locate(s);return p.link.id===spur.road?passDistrict(p.s):p.link.district;}
   // There is only paint between the two lanes until the impact cushion.
   // Use the old centre until the driver crosses the stripe, then transfer
   // position, heading and velocity to the sibling without snapping to a lane.
@@ -335,6 +353,13 @@ export class Journey implements Navigation {
     // The outside strip of the apron carries the pumps. Protect the
     // island, leaving a 6.65 m lane between it and through traffic.
     this.left=-this.half-driveWidth(this.link.id,this.s);
+    if(this.link.id===spur.from&&this.links[spur.road]){
+      // Clearance of the nose from both ends of the guardrail, including
+      // full-lock approaches. Inside this window the deck continues.
+      const {nose,half}=models[d.car];
+      const overhang=.28+(half-.23)*Math.abs(Math.sin(d.yaw))+(nose-.28)*Math.abs(Math.cos(d.yaw));
+      if(Math.abs(this.s-spur.station)+Math.max(1.02,overhang)<spur.half)this.left=spur.edge-3.4;
+    }
     const median=this.openMedian;
     this.right=median?medianEdge(median,this.s):this.half;
     if(this.visit.alongside){
@@ -342,6 +367,7 @@ export class Journey implements Navigation {
       else this.left=workshop.front+.23;
     }
     this.tipSlope=0;
+    if(this.mountain)return;
     if(median&&this.right>this.half&&this.right<8.8){
       const nearStart=this.s-median.start<median.end-this.s;
       if(nearStart===(d.roadSpeed<0))this.tipSlope=.83;
@@ -401,6 +427,9 @@ export class Journey implements Navigation {
     const yaw=d.yaw+original.yaw-current.yaw;
     d.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
     d.lateral=d.signedSpeed*Math.sin(d.tyreDrift-d.yaw);
+    this.enterRoad(peer,d);
+  }
+  private enterRoad(peer:Link,d:Drive){
     this.history=[];
     this.link=peer;
     this.visited[peer.id]=true;
@@ -409,13 +438,32 @@ export class Journey implements Navigation {
     this.sprint=undefined;
     this.forkSide=this.reversed=d.x>0?1:0;
     // Both banks have a separate entrance to places with the same name.
-    if(this.target)this.select(this.places[this.target.id%places.length]);
+    if(this.target)this.select(this.localGoal(this.target));
+  }
+  // On the side road the uphill axis points to the left of the highway.
+  // Rotate the survey by a quarter turn under the tyres without touching
+  // distance travelled, momentum, or the shutters on the main road.
+  private junction(d:Drive,toPass:boolean){
+    const old=this.link.frame(this.s);
+    const peer=this.links[toPass?spur.road:spur.from];
+    const x=d.x;
+    d.x=toPass?this.s-spur.station:spur.edge-this.s;
+    this.s=toPass?spur.edge-x:spur.station+x;
+    const turn=d.yaw+old.yaw-peer.frame(this.s).yaw;
+    d.yaw=Math.atan2(Math.sin(turn),Math.cos(turn));
+    d.lateral=d.signedSpeed*Math.sin(d.tyreDrift-d.yaw);
+    this.base=d.s-this.s;
+    this.enterRoad(peer,d);
   }
   sync(d:Drive,dt=0){
     this.s=d.s-this.base;
     this.forkSide=d.x>0?1:0;
     this.reversed=this.forkSide;
-    if(this.s<0){
+    if(this.mountain){
+      if(this.s<-.015)this.junction(d,false);
+    }else if(this.link.id===spur.from&&this.links[spur.road]&&d.x<spur.edge-.015&&Math.abs(this.s-spur.station)<spur.half){
+      this.junction(d,true);
+    }else if(this.s<0){
       const old=this.link;
       const prior=this.links[old.prev[old.prev.length>1?this.reversed:0]];
       d.x-=offset(prior,old);
@@ -439,9 +487,12 @@ export class Journey implements Navigation {
       this.changedAt=this.base;
       if(this.target)this.select(this.target);
     }
-    this.sibling(d);
-    this.crossMedian(d);
-    const stop=this.visit.edge(d,this.link.id,this.s,dt);
+    if(!this.mountain){
+      this.sibling(d);
+      this.crossMedian(d);
+    }
+    const cap=this.mountain?spur.cap-1.22-(models[d.car].nose-1)*Math.abs(Math.cos(d.yaw)):Infinity;
+    const stop=this.visit.edge(d,this.link.id,this.s,dt)+Math.min(0,cap-this.s);
     if(stop){
       d.s+=stop;this.s+=stop;
       if(d.speed>2.5){
@@ -450,7 +501,7 @@ export class Journey implements Navigation {
         d.impacts++;d.onCue('hit',d.flash,0);
       }
       d.speed=d.lateral=d.yawRate=d.acceleration=0;
-      if(!d.tagTime)d.message(d.x<-7.2?'DOOR OPENING':'CLEAR THE POST   /   REVERSE',1.5);
+      if(!d.tagTime)d.message(this.mountain?'END OF ROAD    /    TURN BACK':d.x<-7.2?'DOOR OPENING':'CLEAR THE POST   /   REVERSE',1.5);
     }
     this.parking.resolve(d);
     this.bounds(d);
@@ -539,8 +590,9 @@ export class Journey implements Navigation {
         this.visit.pending=undefined;
       }
     }
-    if(this.target&&this.steps?.[0].turn&&this.s>this.steps[0].to+12)this.select(this.target);
-    if(this.target&&this.target.link===this.link.id&&
+    if(this.target&&this.steps?.length&&this.s>this.steps[0].to+12&&
+      (this.steps[0].turn||this.steps[1]?.link===spur.road))this.select(this.target);
+    if(this.target&&!this.mountain&&this.target.link===this.link.id&&
        (this.s>this.target.s+16&&this.path.length===1||d.reverse&&
        this.s<=this.target.s&&this.s+before-d.s>this.target.s))this.select(this.target);
     for(const p of this.places){

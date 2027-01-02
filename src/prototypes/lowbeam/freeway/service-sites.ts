@@ -1,4 +1,5 @@
 import { links, backStation, reverseId } from './layout/index.ts';
+import { spur,teaHouse,turningBay } from './spur.ts';
 import { smooth } from '../route.ts';
 
 // Site order is also save order. Both the asphalt and the physics use
@@ -49,14 +50,17 @@ export const placeSites:readonly Roadside[]=[...stops,...stops.map(p=>({
   ...p,id:p.id+34,link:reverseId(p.link),s:p.kind==='garage'?120:backStation(links[p.link],p.s)
 }))];
 const roadside=new Map(placeSites.map(p=>[p.link,p]));
+roadside.set(spur.road,teaHouse);
 export const placeSite=(linkId:number)=>roadside.get(linkId);
 
 // On a 20.8 m deck the 11.2 m extension fits an entrance, an aisle,
 // both shutter guides and a kerb. Keep the standard traffic lanes clear.
 export function bayWidth(linkId:number,s:number){
+  if(linkId===spur.road)return turningBay(s);
   const site=placeSite(linkId);
   if(!site)return 0;
   const along=s-site.s;
+  if(linkId===spur.from)return 36*smooth(Math.min((along+116)/68,(138-along)/68));
   return (site.kind==='rest'?36:11.2)*smooth(Math.min((along+116)/68,(116-along)/67));
 }
 export function vergeWidth(linkId:number,s:number){

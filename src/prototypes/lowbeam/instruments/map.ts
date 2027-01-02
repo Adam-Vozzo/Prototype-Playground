@@ -1,3 +1,4 @@
+import { spur } from '../freeway/spur.ts';
 import { Vector3 } from 'three';
 import type { Drive } from '../drive.ts';
 import type { Link } from '../freeway/layout/index.ts';
@@ -14,6 +15,8 @@ function survey(nav:Navigation){
   // A sparse list lets the chart index these links without renumbering.
   const reachable:Link[]=[];
   const side=new Set([nav.link.id]);
+  if(nav.links[spur.road])side.add(spur.road);
+  if(nav.link.id===spur.road)side.add(spur.from);
   for(const id of side){
     const road=nav.links[id];
     reachable[id]=road;
@@ -133,11 +136,13 @@ const purpose={garage:'GARAGE',meet:'CAR MEET',sprint:'SPRINT',toll:'TOLL GATE',
 function location(c:Ink,d:Drive,nav:Navigation|undefined,units:number,tiny:boolean,
     stop?:ReturnType<typeof approach>,detail?:ReturnType<typeof drawApproach>){
   const code=nav?.link.code??(d.rally?'NP':'Q6');
-  const name=nav?.link.district??d.road.district(d.s);
+  const name=nav?.link.id===spur.road?d.road.district(d.s):nav?.link.district??d.road.district(d.s);
   const gps=nav?.target,subject=gps??stop?.place,y=subject?41:60;
   const turn=nav?.steps?.[0];
   const crossing=turn?.turn?Math.max(0,turn.to-nav!.s):Infinity;
-  const clue=crossing<440?'↷ U-TURN  '+range(crossing,units):d.roadSpeed< -1&&!d.reverse?'ONCOMING':undefined;
+  const nami=nav?.steps?.[1]?.link===spur.road;
+  const clue=nami&&spur.station-nav!.s<440?'↖ TERN PA  '+range(Math.max(0,spur.station-nav!.s),units)
+    :nav?.link.id===spur.road?(turn?.to===0?'↓ DOWNHILL':undefined):crossing<440?'↷ U-TURN  '+range(crossing,units):d.roadSpeed< -1&&!d.reverse?'ONCOMING':undefined;
   const title=subject?.name===name?purpose[subject.kind]:name.toUpperCase();
   c.fillStyle='#04101af7';c.fillRect(-86,y-16,172,81-y);
   line(c,-86,y-16,86,y-16,1.2,'#638692');

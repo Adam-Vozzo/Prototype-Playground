@@ -1,3 +1,4 @@
+import { teaHouse } from '../spur.ts';
 import { ArrowLeft, ArrowUp, ArrowUpLeft, ArrowUpRight, CarFront, Check, ChevronLeft, ChevronRight,
   Coffee, Flag, Fuel, List, Locate, MapPinOff, Minus, MountainSnow, Navigation2, Plus, Route, Scan,
   Ticket, Timer, Warehouse, X, Zap } from 'lucide';
@@ -43,7 +44,9 @@ function activity(place: Place, best: number) {
     case 'toll': return [icon(Ticket), 'Pass without contact for ¥60'];
     case 'garage': return [icon(Warehouse), directions('Drive into the left opening', 'Get out to choose and tune a car')];
     case 'meet': return [icon(CarFront), directions('Drive into the left opening', 'Park inside · Get out on foot')];
-    case 'vista': return [icon(MountainSnow), 'Park on the left to take a photo'];
+    case 'vista': return [icon(MountainSnow), place.id===teaHouse.id
+      ? directions('Turn left at Tern Point PA', 'Climb 6 km to the summit')
+      : 'Park on the left to take a photo'];
     case 'rest': return [icon(Zap), directions('Pull in or take a space', place.id % 34 === 10 ? 'Walk over the expressway' : 'Full boost · Walk to the counter')];
     case 'fuel': return [icon(Fuel), directions('Drive onto the left apron', 'Stop at 02 for free service')];
   }

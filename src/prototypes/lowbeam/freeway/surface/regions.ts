@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { allLinks, backStation, reverseId } from '../layout/index.ts';
+import { spur } from '../spur.ts';
 import { returns, shared } from '../layout/returns.ts';
 import type { Span } from './paving.ts';
 import { fuelSite, placeSite } from '../service-sites.ts';
@@ -45,17 +46,17 @@ export function regions() {
     // Split at their exact easing limits, even when both are in one run.
     const aprons=[];
     if (site) aprons.push({s:site.s,reach:160,lead:52,tail:52,bay:false});
-    if (stop) aprons.push({s:stop.s,reach:116,lead:48,tail:49,bay:true});
+    const gate=link.id===spur.from;
+    if (stop) aprons.push({s:stop.s,reach:116,lead:48,tail:gate?70:49,bay:true});
     aprons.sort((a,b)=>a.s-b.s);
     for (const {start,end,indoor} of runs) {
       const from=entry&&start===0 ? divider : start;
       const to=exit&&end===link.length ? link.length-divider : end;
       if (from>start) add({link,a:start,b:from,steps:20,indoor});
       function strip(lo:number,hi:number,station?:number,bay=false) {
-        for(const cut of returns[link.id]){
-          if(cut.start>lo&&cut.start<hi){piece(lo,cut.start);lo=cut.start;}
-          if(cut.end>lo&&cut.end<hi){piece(lo,cut.end);lo=cut.end;}
-        }
+        const cuts=returns[link.id].flatMap(cut=>[cut.start,cut.end]);
+        if(gate)cuts.push(spur.station-spur.half,spur.station+spur.half);
+        for(const at of cuts.sort((x,y)=>x-y))if(at>lo&&at<hi){piece(lo,at);lo=at;}
         piece(lo,hi);
         function piece(lo:number,hi:number){
           const n=Math.ceil((hi-lo)/(station!==undefined?36:indoor?64:96));
@@ -78,8 +79,8 @@ export function regions() {
           strip(s-roofLights.reach,s+roofLights.reach,s,true);
           strip(s+roofLights.reach,s+tail,s,true);
         } else strip(s-lead,s+tail,s,bay);
-        strip(s+tail,s+reach,s,bay);
-        cursor=s+reach;
+        cursor=s+(gate&&bay?138:reach);
+        strip(s+tail,cursor,s,bay);
       }
       strip(cursor,to);
       if (to<end) add({link,a:to,b:end,steps:20,indoor});

@@ -1,3 +1,4 @@
+import { mouth } from '../spur.ts';
 import { plaza, parkingOffset } from '../../parking-area/plan.ts';
 import { shared as opening, centreLine } from '../layout/returns.ts';
 import type { Link } from '../layout/index.ts';
@@ -86,7 +87,7 @@ export function deckPlan(road: Link, links: readonly Link[]) {
       else pavement.moveTo(p.x, p.z);
 
       const shared = (s < 57 && side === start) || (length - s < 57 && side === end);
-      const path = shared || cross ? divider : road.tunnel(s) ? tunnel : edges;
+      const path = shared || cross || (side === -1 && mouth(id,s)) ? divider : road.tunnel(s) ? tunnel : edges;
       if (previous === path) path.lineTo(p.x, p.z);
       else {
         previous?.lineTo(p.x, p.z);

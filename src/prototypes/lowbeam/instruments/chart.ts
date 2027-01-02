@@ -1,3 +1,4 @@
+import { spur } from '../freeway/spur.ts';
 import { Vector3 } from 'three';
 import type { Link } from '../freeway/layout/index.ts';
 import type { Navigation } from '../freeway/navigation.ts';
@@ -73,12 +74,16 @@ export function chart(links:readonly Link[],places:Navigation['places']){
       const track=tracks[nav.path[i]];
       if(!track)continue;
       const {link,points}=track,from=i===0?nav.s:part?.from??0;
-      const to=Math.min(part?.to??(i===nav.path.length-1?nav.target.s:link.length),from+left);
-      if(to<=from)continue;
-      link.at(from,0,0,point);c.moveTo(point.x,point.z);
-      for(let j=Math.floor(from/step)+1;j*step<to;j++)c.lineTo(points[2*j],points[2*j+1]);
+      const end=part?.to??(i===nav.path.length-1?nav.target.s:link.length);
+      const dir=from<=end?1:-1;
+      const travel=Math.min(Math.abs(end-from),left),to=from+travel*dir;
+      link.at(from,0,0,point);
+      if(i&&(nav.path[i-1]===spur.road||link.id===spur.road||nav.steps?.[i-1].turn))c.lineTo(point.x,point.z);
+      else c.moveTo(point.x,point.z);
+      const first=dir>0?Math.floor(from/step)+1:Math.ceil(from/step)-1;
+      for(let j=first;dir*(to-j*step)>0;j+=dir)c.lineTo(points[2*j],points[2*j+1]);
       link.at(to,0,0,point);c.lineTo(point.x,point.z);
-      left-=to-from;
+      left-=travel;
     }
     c.strokeStyle='#082b2c';c.lineWidth=10/scale;c.stroke();
     c.strokeStyle=mint;c.lineWidth=5.7/scale;c.stroke();

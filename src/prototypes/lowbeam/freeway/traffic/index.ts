@@ -73,7 +73,7 @@ export class Flow {
     const {link,s,x}=player;
     // A courier shows the other lane before the first fork. Leave the
     // driver's own line clear until they can see both sets of arrows.
-    if (link.length-s>360 && link.half(s+150)===4.8) this.add(link,s+150,x<0 ? 1 : -1);
+    if (link.id<this.links.length && link.length-s>360 && link.half(s+150)===4.8) this.add(link,s+150,x<0 ? 1 : -1);
     this.populate(player,true);
   }
 
