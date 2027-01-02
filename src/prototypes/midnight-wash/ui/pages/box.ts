@@ -1,6 +1,5 @@
-import { ArrowDown, ArrowLeft, ArrowUp, CarFront } from 'lucide';
+import { ArrowLeft, CarFront } from 'lucide';
 import { h } from '../../../../lib/dom';
-import { icon } from '../../../../lib/icon';
 import { type GarageCar, CARS } from '../../run/cars';
 import { boxCost, inBox, openBox } from '../../run/charms';
 import { button, el, stamp, text } from '../bits';
@@ -8,10 +7,8 @@ import { card, heading } from '../kit';
 import { portrait } from '../portraits';
 import { charmSketch } from '../things';
 import { Show } from './box-show';
-import { charms, type Desk, start } from './common';
+import { charms, type Desk, start, traits } from './common';
 
-/** What a car's good at, and what that costs you: a line each. */
-export const traits = (c: GarageCar): HTMLElement => el('mw-traits', el('mw-trait is-good', icon(ArrowUp, 18), h('span', {}, c.good)), c.bad && el('mw-trait is-bad', icon(ArrowDown, 18), h('span', {}, c.bad)));
 const few = (n: number): string => `${n} ${n === 1 ? 'charm' : 'charms'}`;
 
 /** The mystery box: what's in it, what it costs, and the opening of it. `back` goes wherever you came from. */

@@ -1,9 +1,10 @@
-import { ChevronDown, Trophy } from 'lucide';
+import { ArrowDown, ArrowUp, ChevronDown, Trophy } from 'lucide';
 import { h } from '../../../../lib/dom';
 import { icon } from '../../../../lib/icon';
 import type { BoxBeat } from '../../audio/box';
 import type { Hero } from '../../fx/hero';
 import { type Game } from '../../game';
+import type { GarageCar } from '../../run/cars';
 import { Run } from '../../run/run';
 import { button, el, flag, text } from '../bits';
 import { charmSketch } from '../things';
@@ -39,3 +40,5 @@ export function cue(sheet: HTMLElement): HTMLElement {
 /** So many out of so many, as dabs of ink. `fresh` of them are new. */
 export const pips = (n: number, of: number, fresh = 0): HTMLElement => el('mw-pips', ...Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : i < n + fresh ? 'on new' : '' })));
 export const named = (e: HTMLElement, name: string): HTMLElement => { e.setAttribute('role', 'img'); e.setAttribute('aria-label', name); return e; };
+/** What a car's good at, and what that costs you: a line each. */
+export const traits = (c: GarageCar): HTMLElement => el('mw-traits', el('mw-trait is-good', icon(ArrowUp, 18), h('span', {}, c.good)), c.bad && el('mw-trait is-bad', icon(ArrowDown, 18), h('span', {}, c.bad)));
