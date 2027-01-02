@@ -7,7 +7,7 @@ import { glassMaterial } from './glass';
 import { findLamps, lampOn } from './lamps';
 import { assemble, geometry, info, type Piece } from './load';
 import { PEOPLE, styleOf } from './looks';
-import { Livery } from './liveries';
+import { artSample, Livery } from './liveries';
 import { Scarf } from './scarf';
 import { Signature } from './signature';
 
@@ -34,7 +34,7 @@ export class Hero implements CarModel {
   private bones = Array.from({ length: Bone.Count }, () => new THREE.Matrix4()); private slow: THREE.InstancedMesh; private fast: THREE.InstancedMesh; private at: THREE.InstancedBufferAttribute;
   private i; private made: THREE.BufferGeometry[] = [];
   private pitch = 0; private pitchV = 0; private roll = 0; private rollV = 0; private spin = 0; private lift = 1; private steer = 0; private t = 0;
-  private puss: Cat | null = null; private sign: Signature | null = null; private scarf: Scarf | null = null; private art: Livery | null = null; private lens: [Float64Array, Float64Array]; private low = 0; private best = 60; private dice = false; private bash = new THREE.Vector4(); private hang = 0; private hangV = 0; private sag = 0; private hurt = 0;
+  private puss: Cat | null = null; private sign: Signature | null = null; private scarf: Scarf | null = null; private art: Livery | null = null; private spare: THREE.ShaderMaterial | null = null; private lens: [Float64Array, Float64Array]; private low = 0; private best = 60; private dice = false; private bash = new THREE.Vector4(); private hang = 0; private hangV = 0; private sag = 0; private hurt = 0;
   private lean = 0; private yaw = 0; private nod = 0; private look = 0; private glance = 5; private swingX = 0; private swingZ = 0; private swingXV = 0; private swingZV = 0; private hairX = 0; private hairZ = 0;
 
   constructor(look: CarLook) {
@@ -52,6 +52,7 @@ export class Hero implements CarModel {
     const solid = new THREE.Mesh(own(assemble(pieces, who ? { ...col, ...PEOPLE[who], ...(parts.includes('gloves') && { hand: [0.88, 0.88, 0.85] as const }) } : col)), this.mat); solid.frustumCulled = false; this.body.add(solid); this.lens = findLamps(solid.geometry, this.bash); if (parts.includes('scarf') && i.scarf) { this.scarf = new Scarf(this.mat, i.scarf, solid.geometry); this.body.add(this.scarf.mesh); }
     const glass = new THREE.Mesh(own(geometry(st.body, ['glass'], col)), this.gmat); glass.renderOrder = 5; this.body.add(glass);
     if (l.livery) { this.art = new Livery(l.livery, i, solid.geometry, glass.geometry, l.paint ?? [0.8, 0.8, 0.8], look.later); this.mat.defines.ART = 1; Object.assign(this.mat.uniforms, this.art.uniforms); }
+    if (mine) { const m = this.spare = celMaterial(); m.defines.LIMBS = Bone.Cat; m.uniforms.uBones = { value: this.bones }; m.uniforms.uBash = { value: this.bash }; this.root.add(artSample(m)); } // a rival's shader, ready before you meet one
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(16), 4);
     const paint = new THREE.InstancedBufferAttribute(new Float32Array(16).fill(-1), 4); this.wmat.defines.WHEEL = 1;
     const wheels = (n: string): THREE.InstancedMesh => { const g = own(geometry(st.body, [n], col)); g.setAttribute('iAt', this.at); g.setAttribute('iPaint', paint); const m = new THREE.InstancedMesh(g, this.wmat, 4); m.frustumCulled = false; this.root.add(m); return m; };
@@ -133,5 +134,5 @@ export class Hero implements CarModel {
   }
   lamp(side: 0 | 1, out: THREE.Vector3): number { lampOn(this.lens[side], this.bash.w, out).applyMatrix4(this.body.matrixWorld); return side || this.hurt < STEP.hanging ? 1 : this.hurt < STEP.open ? 0.5 : 0; }
   spot(p: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 { return out.copy(p).applyMatrix4(this.body.matrixWorld); }
-  dispose(): void { this.art?.dispose(); this.sign?.dispose(); this.scarf?.dispose(); for (const g of this.made) g.dispose(); this.slow.dispose(); this.fast.dispose(); this.mat.dispose(); this.wmat.dispose(); this.gmat.dispose(); this.smat.dispose(); }
+  dispose(): void { this.art?.dispose(); this.spare?.dispose(); this.sign?.dispose(); this.scarf?.dispose(); for (const g of this.made) g.dispose(); this.slow.dispose(); this.fast.dispose(); this.mat.dispose(); this.wmat.dispose(); this.gmat.dispose(); this.smat.dispose(); }
 }
