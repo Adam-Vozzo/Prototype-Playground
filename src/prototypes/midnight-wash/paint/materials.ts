@@ -298,6 +298,7 @@ export function worldMaterial(): THREE.ShaderMaterial {
  *   (it flashes by itself), uPaint = linear rgb for part 0, or x < 0 for none.
  * Instanced traffic: use a THREE.InstancedMesh with this same material (celMaterial(true)); per instance add InstancedBufferAttributes
  *   iAt (s, d, brake + 2 with the siren on, blink) and iPaint (r, g, b, lights + 0.25 + up to 0.2 more for a nose that dips, less for one that lifts). They replace the uniforms.
+ * ART (one car with a livery, cars/liveries.ts): a sheet of graphics laid over part 0 by which way it faces.
  * Under every car put a flat quad with shadowMaterial() (see below): it is what holds the car on the road.
  */
 export interface CelUniforms { uAt: { value: THREE.Vector3 }; uBrake: { value: number }; uLights: { value: number }; uBlink: { value: number }; uPaint: { value: THREE.Vector3 }; /** 0 whole, 1 wrecked: scuffs, then dead lamps. */ uHurt: { value: number } }
@@ -329,6 +330,9 @@ in vec4 iAt, iPaint;
 in vec4 aBone; uniform mat4 uBones[LIMBS];
 #endif
 ${DENT}uniform float uTall;
+#ifdef ART
+out vec3 vArt, vArtN;
+#endif
 out vec3 vWorld, vN, vNL, vVL, vTint, vRoad, vOwn; flat out vec4 vState; out vec4 vInfo; out float vDist; flat out float vKind, vSame;
 void main() {
 #ifdef MANY
@@ -337,6 +341,9 @@ void main() {
   mat4 M = modelMatrix; vec2 at = uAt.xy; vState = vec4(uBrake, uLights, uBlink, uHurt); vec3 body = uPaint;
 #endif
   vec3 at0 = position, nrm = normal;
+#ifdef ART
+  vArt = position; vArtN = normal;
+#endif
 #ifdef MANY
   float dip = fract(iPaint.a); if (dip > 0.01) at0.y += (dip - 0.25) * 0.14 * at0.z * smoothstep(0.1, 0.7, at0.y); // the body dives on its springs; the tyres stay where they are
 #endif
@@ -362,6 +369,19 @@ uniform mat4 modelMatrix;
 in vec3 vWorld, vN, vNL, vVL, vTint, vRoad, vOwn; flat in vec4 vState; in vec4 vInfo; in float vDist; flat in float vKind, vSame;
 uniform vec3 uMid, uHorizon, uZenith;
 ${NOISE}${LIGHT}${OUT}
+#ifdef ART // graphics over the paint (cars/liveries.ts): one sheet, five pieces, and each bit of the car wears the piece it faces most
+uniform sampler2D uArt; uniform vec4 uArtAt[5]; uniform vec2 uArtMore; in vec3 vArt, vArtN;
+/** What's painted here: its light and how thickly. */
+vec4 livery(inout int part) {
+  vec3 p = vArt, n = normalize(vArtN + vec3(0.0, 1e-5, 0.0)), m = abs(n); vec2 gx, gy, q; vec3 dx = dFdx(p), dy = dFdy(p);
+  int r = n.y > max(m.x, m.z) * 0.9 ? 2 : m.x > m.z ? (p.x < 0.0 ? 0 : 1) : n.z > 0.0 ? 3 : 4;
+  // The black plastic at the back, its lip and bumper, is painted too where a design reaches it: it's what you see from behind. Not holes, not seals.
+  bool back = part == 3 && p.z > uArtMore.x && vTint.r > 0.02 && p.y > 0.28 && (r == 2 || r == 3); if (part != 0 && !back) return vec4(0.0);
+  if (r == 2) { q = p.zx; gx = dx.zx; gy = dy.zx; } else if (r < 2) { float s = r == 0 ? 1.0 : -1.0; q = vec2(p.z * s, -p.y); gx = vec2(dx.z * s, -dx.y); gy = vec2(dy.z * s, -dy.y); } else { float s = r == 3 ? 1.0 : -1.0; q = vec2(p.x * s, -p.y); gx = vec2(dx.x * s, -dx.y); gy = vec2(dy.x * s, -dy.y); }
+  vec4 at = uArtAt[r], c = textureGrad(uArt, q * at.xy + at.zw, gx * at.xy, gy * at.xy); if (c.a < 0.004) return vec4(0.0);
+  c.rgb /= c.a; if (back && c.a > 0.5) part = 0; return vec4(pw(c.r, 2.2), pw(c.g, 2.2), pw(c.b, 2.2), c.a);
+}
+#endif
 /** A hard edge, one pixel soft. */
 float cut(float x, float e) { float w = max(fwidth(x), 1e-4) * 0.8; return smoothstep(e - w, e + w, x); }
 /** Street lamps mirrored in the bodywork: hard-edged blobs that slide back over the car as it passes under them. */
@@ -395,6 +415,9 @@ void main() {
   light = mix(light, vec3(dot(light, vec3(0.3, 0.5, 0.2))), 0.42 + 0.2 * dark) * (1.0 + 0.45 * dark); // a cel keeps its own colour better than the scenery does: orange stays orange under blue trees
   // Knocked about: dry-brush scuffs along the flanks and corners, bare metal in the worst of them. vState.w 0 whole … 1 wrecked.
   vec3 tint = vTint; float hurt = vState.w;
+#ifdef ART
+  vec4 art = livery(part); tint = mix(tint, art.rgb, art.a);
+#endif
   if (hurt > 0.02 && part == 0) {
     vec2 q = vec2(vOwn.z + vOwn.x * 0.7, vOwn.y); float where = smoothstep(1.0, 0.45, vOwn.y) * (0.55 + 0.45 * smoothstep(0.9, 1.9, abs(vOwn.z)));
     float s = vnoise(q * vec2(2.1, 7.0)) * 0.62 + vnoise(q * vec2(5.0, 46.0)) * 0.38 + where * 0.22, e = 0.96 - 0.2 * smoothstep(0.12, 0.2, hurt) - 0.26 * hurt;
@@ -409,6 +432,9 @@ void main() {
   if (part == 0) {
     c += mix(ground, sky, hor) * (0.05 + 0.3 * cut(graze, 0.62)) * (1.0 - 0.6 * white);
     c += uLamp * blob * (0.4 + 0.5 * vTint);
+#ifdef ART
+    glow = art.rgb * art.a * uArtMore.y; bleed = uArtMore.y * 0.25 * art.a * smoothstep(0.1, 0.5, max(art.r, max(art.g, art.b)));
+#endif
   } else if (part == 1) {
     float slash = cut(fract((nl.x * 0.6 + vRoad.y * 0.55 + vRoad.z * 0.9) * 0.9 + 0.2), 0.62);
     c = mix(uAmbUp * vec3(0.16, 0.18, 0.22), sky * 0.55 + uAmbUp * 0.1, hor * (0.35 + 0.4 * cut(graze, 0.55))) * (1.0 + 0.3 * slash);
