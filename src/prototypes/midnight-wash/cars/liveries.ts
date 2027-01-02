@@ -53,7 +53,7 @@ const BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1);
 /** What the shader wants to know, before there's anything to show. */
 const nothing = (art: THREE.IUniform<THREE.Texture>, glow = 0, lamps = false): Record<string, THREE.IUniform> => ({ uArt: art, uArtAt: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uArtMore: { value: new THREE.Vector3(9, glow, lamps ? 0.985 : 0) } });
 /** Nothing to look at: it only keeps the shader for cars in graphics at hand, so that a rival doesn't have to wait for it at speed (Painter.warm meets it with everything else). `m` is made ready and thrown away by whoever holds it. */
-export function artSample(m: THREE.ShaderMaterial): THREE.Mesh { m.defines.ART = 1; Object.assign(m.uniforms, nothing({ value: BLANK })); const q = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('normal', new THREE.Int8BufferAttribute(4, 4, true)), m); /* whether there are normals is part of which shader it is */ q.visible = false; return q; }
+export function artSample(m: THREE.ShaderMaterial): THREE.Mesh { m.defines.ART = 1; Object.assign(m.uniforms, nothing({ value: BLANK })); const q = new THREE.Mesh(new THREE.PlaneGeometry(0, 0), m); q.visible = false; return q; }
 
 export class Livery {
   private canvas: HTMLCanvasElement | null = null; private map: THREE.Texture | null = null; private hand: Worker | null = null; private gone = false; private wait = 0; private art: THREE.IUniform<THREE.Texture> = { value: BLANK };
