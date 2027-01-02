@@ -3,7 +3,7 @@
 //            (flat streets on the ground far below may run on underneath: nobody sees those)
 //   walls    a slope that doesn't meet the top of its retaining wall (over 0.3 m off), at any height of wall; or things sticking out through its face
 //   on road  anything between 0.5 and 5.5 m over the lanes of either branch
-//   signs    anything but traffic between you and the green panels: for the last 250 m before the split, and for the last 120 m up to the two before it.
+//   signs    anything but traffic between you and the green panels: for the last 250 m before the split, and for the last 120 m up to the two before it, at 250 and 500 m.
 //            Bends and crests may hide them for longer (counted, not a fault): that's the road, not something standing in the way.
 //            One point in fifteen may go: a lamp head far off is that small. And one look in a hundred: a lamp post in a bend, for a moment
 // node scripts/midnight-wash/test-ground.mjs [seeds=3, or 'signs' for only the signs] [reach=400]
