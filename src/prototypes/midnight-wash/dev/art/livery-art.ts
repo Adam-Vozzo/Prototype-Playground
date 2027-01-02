@@ -50,10 +50,13 @@ function licks(y0: number, y1: number, lens: readonly number[], rise = 0, loose 
     if (last) { bez([nx + drop, low + drop * 0.5], [drop * 0.5, low], [0, low], [0, low]); y = low; x = 0; } else { const c: Pt = [nx, low - drop * 0.5]; for (let k = 0; k <= 8; k++) out.push(polar(c[0], c[1], drop, PI * (0.35 + (1.25 * k) / 8))); y = c[1] - drop * 0.95; x = nx + drop * 0.25; } });
   if (loose) bez([x, y], [-h * 1.1, y], [-h * 1.1, y1], [0, y1]); else out.push([-0.5, y]); return out;
 }
+/** Painted wet in wet, as fire is: one wash that leaves the nose yellow and dies away crimson, over a darker one that reaches further, with a hot heart dropped in while it's wet and a few hairs of the brush flying off the tips. */
 function fire(p: Pen, f: Fit, y0: number, y1: number, lens: readonly number[], rise = 0, loose = false): void {
-  const m = (y0 + y1) / 2, k = 0.86; if (!f.dark) { p.fill('#8f1420', licks(y0, y1, lens, rise, loose), { ink: '#3a0c1c', w: 0.014 }); p.fill('#d8301c', licks(m + (y0 - m) * k, m + (y1 - m) * k, lens.map((l) => l * 0.8 - 0.03), rise, loose)); p.fill('#f07a22', licks(m + (y0 - m) * 0.7, m + (y1 - m) * 0.7, lens.map((l) => l * 0.5 - 0.05), rise, loose)); return; }
-  p.fill('#c42a17', licks(y0, y1, lens, rise, loose), { ink: '#f7d24a', w: 0.013 });
-  p.fill('#ee7420', licks(m + (y0 - m) * k, m + (y1 - m) * k, lens.map((l) => l * 0.74 - 0.03), rise, loose)); p.fill('#fbd04a', licks(m + (y0 - m) * 0.7, m + (y1 - m) * 0.7, lens.map((l) => l * 0.44 - 0.05), rise, loose));
+  const m = (y0 + y1) / 2, L = max(...lens), h = y1 - y0, [deep, red, orange, gold, pale] = f.dark ? ['#8c1626', '#d42c1c', '#f2701c', '#fbb62c', '#fff0a0'] : ['#6e1024', '#b81c1e', '#e04a1a', '#f48a24', '#ffd05c'], at = (k: number): readonly [number, number] => [m + (y0 - m) * k, m + (y1 - m) * k];
+  p.fill(p.wash([L * 0.2, 0], [L * 1.1, 0], red!, deep!, deep!), licks(...at(1.04), lens.map((l, i) => l * (i % 2 ? 1.12 : 1.05)), rise, loose));
+  p.fill(p.wash([0, 0], [L * 0.92, 0], gold!, orange!, orange!, red!, deep!), licks(...at(0.84), lens.map((l) => l * 0.9 - 0.03), rise, loose));
+  p.fill(p.wash([0, 0], [L * 0.5, 0], pale!, gold!, gold!, orange!), licks(...at(0.6), lens.map((l, i) => l * (i % 2 ? 0.52 : 0.4) - 0.04), rise, loose));
+  lens.forEach((l, i) => { const y = y1 - (h * (i + 0.5)) / lens.length, d = h / lens.length; p.pull(orange!, [[l * 0.5, y + d * 0.02], [l * 0.78, y - d * 0.08], [l * 1.04, y + d * 0.3]], [0.004, d * 0.09, 0.002], { shake: 0.002 }); p.dry(red!, [[l * 0.72, y + d * 0.3], [l * 0.98, y + d * 0.22], [l * 1.24, y + d * 0.5]], [0.004, d * 0.1, 0.01], 0.3); });
 }
 const flames: Design = {
   glow: 0.16,
@@ -62,7 +65,7 @@ const flames: Design = {
     if (!f.van) row(f.nose + 0.12, f.w * 0.96, [0.75, 1.05, 0.9, 1.2, 0.9, 1.05, 0.75].map((v) => v * hood * 0.72)); const r = f.roof1 - f.roof0; row(f.roof0 - 0.05, 0.56, [0.7, 1, 0.8, 1, 0.7].map((v) => v * (r + 0.25)));
     for (const s of [-1, 1]) p.at(s * f.w * 0.78, -f.deck + 0.55, 1, -PI / 2, () => fire(p, f, -0.2, 0.2, [0.9, 0.7].map((v) => v * (f.end - f.deck + 0.6)))); },
   tail: (p, f) => { const low = f.lampLow, t = f.belt + 0.05; for (const s of [-1, 1]) { const side = (): void => { p.at(-f.w - 0.02, 0, 1, 0, () => { fire(p, f, 0.24, low + 0.02, [0.5, 0.78, 0.6], 0.04); fire(p, f, f.lampTop - 0.02, t, [0.72], 0); }); }; if (s < 0) side(); else p.flip(side); } },
-  nose: (p, f) => { p.box(f.dark ? '#c42a17' : '#8f1420', -1, 0.1, 1, f.belt); p.box(f.dark ? '#ee7420' : '#d8301c', -1, f.head[1]! - 0.1, 1, f.belt); },
+  nose: (p, f) => { const t = f.head[1]!; p.fill(f.dark ? p.wash([0, 0.1], [0, t + 0.1], '#a81e22', '#e04a1a', '#fbb62c') : p.wash([0, 0.1], [0, t + 0.1], '#8c1626', '#c8281c', '#f48a24'), [[-1.1, 0], [1.1, 0], [1.1, f.belt + 0.1], [-1.1, f.belt + 0.1]]); },
 };
 
 /* ── Tofu shop ── */

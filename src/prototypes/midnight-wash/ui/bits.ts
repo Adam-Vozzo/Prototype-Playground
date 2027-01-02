@@ -2,7 +2,7 @@ import { type IconNode, icon } from '../../../lib/icon';
 import { h } from '../../../lib/dom';
 import type { InputMode } from '../core/input';
 import { legNo, LEGS } from '../run/night';
-import type { Rival } from '../run/rivals';
+import { type Rival, RIVALS } from '../run/rivals';
 import { seal } from './paper';
 
 type Kid = Node | string | null | undefined | false;
@@ -23,6 +23,9 @@ export function stamp(chars: string, size: number, round = false, color?: string
 }
 /** Whoever it is, as their seal: two characters of their name. */
 export const rivalSeal = (r: Rival, size: number): HTMLElement => stamp([...r.jp.replace(/\s/g, '')].slice(0, 2).join(''), size);
+/** Paints one more seal that hasn't been needed yet, while nothing much is going on: each takes longer than a frame can spare. */
+export function sealAhead(): void { const r = RIVALS.find((q) => !done.has(q)); if (r) { done.add(r); rivalSeal(r, 20); } }
+const done = new Set<Rival>();
 /** How much of the night is left: a dot for every road, the sun at the end. */
 export function nightDots(legId: string): HTMLElement {
   const at = legNo(legId) - 1, box = el('mw-night', ...Array.from({ length: LEGS }, (_, i) => h('i', { class: `${i % 4 === 3 ? 'boss' : ''} ${i < at ? 'done' : i === at ? 'now' : ''}` })), h('i', { class: 'sun' }));

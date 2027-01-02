@@ -51,6 +51,8 @@ class Atlas {
   private canvas = document.createElement('canvas'); private c: C; readonly texture: THREE.CanvasTexture;
   private cells = new Map<string, Cell>(); private x = 0; private y = 0; private row = 0; private font: FontFace; private gone = false;
   private names: { key: string; cell: Cell }[] = [];
+  /** Names painted since the sheet was last sent, and a little page to send one on: the whole sheet again is 26 MB, and a frame late. */
+  private late: Cell[] = []; private page = document.createElement('canvas');
   constructor() {
     this.canvas.width = SIZE; this.canvas.height = TALL; this.c = this.canvas.getContext('2d')!;
     this.texture = new THREE.CanvasTexture(this.canvas); this.texture.colorSpace = THREE.SRGBColorSpace; this.texture.anisotropy = 8;
@@ -59,7 +61,18 @@ class Atlas {
     void this.font.load().then((f) => { if (this.gone) return; document.fonts.add(f); this.paint(); }, () => { /* the system's own font will do */ });
   }
   ready(): Promise<unknown> { return this.font.loaded.catch(() => null); }
-  private paint(): void { this.c.clearRect(0, 0, SIZE, TALL); for (const k of this.cells.values()) this.one(k); this.texture.needsUpdate = true; }
+  private paint(): void { this.c.clearRect(0, 0, SIZE, TALL); for (const k of this.cells.values()) this.one(k); this.texture.needsUpdate = true; this.late.length = 0; }
+  /** Before each picture: sends the names that are new. */
+  send(r: THREE.WebGLRenderer): void {
+    if (!this.late.length) return; r.initTexture(this.texture);
+    for (const k of this.late) {
+      const w = (this.page.width = k.w + PAD * 2), h = (this.page.height = k.h + PAD * 2), x = k.x - PAD, y = k.y - PAD; this.page.getContext('2d')!.drawImage(this.canvas, x, y, w, h, 0, 0, w, h);
+      r.copyTextureToTexture(new THREE.Texture(this.page), this.texture, null, this.to.set(x, TALL - y - h)); // a canvas goes up bottom first
+    }
+    this.late.length = 0;
+  }
+  private to = new THREE.Vector2();
+
   private one(k: Cell): void {
     const c = this.c; c.save();
     if (k.back) { c.fillStyle = k.back; c.fillRect(k.x - PAD, k.y - PAD, k.w + PAD * 2, k.h + PAD * 2); }
@@ -79,7 +92,7 @@ class Atlas {
     if (!k) {
       k = this.names.shift()!; k.key = key; this.names.push(k);
       k.cell.draw = (c, w) => { c.fillStyle = WHITE; text(c, sign[0], w / 2, 76, 124, w - 36, 'center', 6); text(c, sign[1], w / 2, 163, 46, w - 60, 'center', 4); };
-      this.one(k.cell); this.texture.needsUpdate = true;
+      this.one(k.cell); if (!this.late.includes(k.cell)) this.late.push(k.cell);
     }
     return k.cell.uv;
   }

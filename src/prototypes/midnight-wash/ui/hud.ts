@@ -118,12 +118,14 @@ export class Hud {
   private feature(t: string, bad = false): void { this.featFor = 0.9; if (this.featNow === t) return; this.featNow = t; this.feat.textContent = t; flag(this.feat, 'is-bad', bad); restart(this.feat); }
   private cared(t: string, bad = false): void { this.careFor = 1.3; this.care.textContent = t; flag(this.care, 'is-bad', bad); restart(this.care); }
 
+  private carIn = 0;
   /** The car on the corner of the page: its paint is what's left of it. */
   private sticker(dt: number): void {
     const { sim, run, save } = this.game, c = sim.car, S = this.shown, max = c.stats.bodyMax, limit = sim.mods.heatLimit, hot = clamp((c.heat / limit - 0.6) / 0.4, 0, 1);
     S.body = damp(S.body, c.body / max, 0.16, dt);
     const key = [run.car, save.paint[run.car] ?? 0, Math.round(S.body * 48), Math.round(hot * 5)].join();
-    if (key !== this.carKey) { this.carKey = key; carSticker(this.car, run.car, carById(run.car).paints[save.paint[run.car] ?? 0]!.rgb, 104, clamp(S.body, 0, 1), hot); }
+    this.carIn -= dt; if (key !== this.carKey && this.carIn <= 0) { this.carIn = 0.1; // paint runs in steps, not sixty times a second
+      this.carKey = key; carSticker(this.car, run.car, carById(run.car).paints[save.paint[run.car] ?? 0]!.rgb, 104, clamp(S.body, 0, 1), hot); }
     if (c.body < this.bodyWas - 1) restart(this.body, 'hit'); else if (c.body > this.bodyWas + 2) { restart(this.body, 'mend'); this.cared(`+${Math.round(((c.body - this.bodyWas) / max) * 100)}% ${this.careWhy || 'Repairs'}`); this.careWhy = ''; } this.bodyWas = c.body;
     const low = c.body < max * 0.28, pc = c.body > 0 ? Math.max(1, Math.round((c.body / max) * 100)) : 0; flag(this.body, 'low', low); flag(this.share, 'low', low);
     if (pc !== this.shareWas) { this.shareWas = pc; this.share.textContent = `${pc}%`; }
@@ -199,9 +201,12 @@ export class Hud {
 
   /** Which place each side goes to, and what for: for the last stretch only. Small while you're racing, until it's time to choose, and on a short screen while there's a banner under them. */
   private told = false;
+  private beat = 0; private turn = 0;
   private roads(): void {
     const { sim, run } = this.game, L = sim.leg, left = L.length - sim.car.s, fork = L.next.length > 1, near = fork && left < ROADS.from, up = near && left > 78;
     if (near && !this.told) { this.told = true; this.live.textContent = L.next.map((n, i) => { const w = run.worth(n.spec); return `${i ? 'Right' : 'Left'}: ${placeName(n.spec)}, ${w.what}, ${w.get}.`; }).join(' '); } else if (!near) this.told = false;
+    // Their seals take a while to paint: one now and then, long before the signs are up.
+    if (fork && !near && (this.beat = (this.beat + 1) % 40) === 0) { const who = L.next[(this.turn ^= 1)]!.spec.rival; if (who) rivalSeal(rivalById(who), 20); }
     if (up && !this.fork) { this.forkSides = L.next.map((n, i) => this.road(n.spec, i)); this.fork = el('mw-fork', ...this.forkSides); this.slot.append(this.fork); }
     else if (!up && this.fork) { const f = this.fork; this.fork = null; f.classList.add('off'); setTimeout(() => f.remove(), 250); }
     if (this.fork) { flag(this.fork, 'small', (left > ROADS.race && sim.duel.on) || (this.bannerFor > 0 && innerHeight <= 480)); const at = sim.heading(); this.forkSides.forEach((s, i) => { flag(s, 'on', i === at); }); }

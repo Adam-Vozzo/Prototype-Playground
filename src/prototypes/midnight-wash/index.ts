@@ -51,7 +51,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   const art = title(Math.min(2, devicePixelRatio || 1) > 1 ? 2 : 1.5), name = h('canvas', { class: 'mw-lettering', width: art.width, height: art.height, 'aria-hidden': 'true' }); name.getContext('2d')!.drawImage(art, 0, 0); wait.prepend(el('mw-loading-name', name)); wait.classList.add('is-named');
   await new Promise((f) => setTimeout(f, 30)); if (signal.aborted) return;
 
-  const game = new Game(); await Promise.all([game.save.car, game.run.car].map((id) => fetchCar({ id }))); if (signal.aborted) return;
+  const game = new Game(); await Promise.all([game.save.car, game.run.car].map((id) => fetchCar(wears(id, game.save.paint[id])))); if (signal.aborted) return;
   let canvas!: HTMLCanvasElement, view!: View;
   /** A canvas and everything painted on it. Made again from nothing whenever the browser takes the graphics memory back: what was sent there isn't kept anywhere else. */
   const open = (): void => {
@@ -111,7 +111,7 @@ const play = async (root: HTMLElement, { signal }: { signal: AbortSignal }): Pro
   };
   let raf = 0, last = 0; const clock = new FrameClock();
   const size = (): void => { const w = box.clientWidth || 2, t = box.clientHeight || 2; view.size(w, t); const was = box.classList.contains('is-tall'); if (box.classList.toggle('is-tall', t > w) !== was) ui.turned(); };
-  const sharp = new Sharpness(Math.min(devicePixelRatio || 1, 2)); view.painter.scale = qa ? 1 : sharp.now;
+  view.patient = !qa; const sharp = new Sharpness(Math.min(devicePixelRatio || 1, 2)); view.painter.scale = qa ? 1 : sharp.now;
   // A canvas is wiped when its size changes, so that waits for the next frame, which paints it again at once.
   let fits = true; const watch = new ResizeObserver(() => { if (raf) fits = false; else size(); }); watch.observe(box); size();
 

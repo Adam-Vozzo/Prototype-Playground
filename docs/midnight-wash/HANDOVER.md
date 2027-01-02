@@ -45,11 +45,13 @@ node scripts/midnight-wash/test-handling.mjs                all thirty cars must
 node scripts/midnight-wash/test-mods.mjs                    every part does something and breaks nothing
 node scripts/midnight-wash/test-strict.mjs                  sums a phone can't do, in every place, weather and hour: run it after any shader change
 node scripts/midnight-wash/test-sharpness.mjs               lowers the resolution only when that helps
+node scripts/midnight-wash/test-hitch.mjs [seed]            anything that stops the picture: a shader made on the road, too much sent to the graphics card in one frame
 node scripts/midnight-wash/test-garbage.mjs                 memory thrown away while driving
 node scripts/midnight-wash/test-chunks.mjs                  how long building the road ahead takes
 node scripts/midnight-wash/test-rest.mjs                    in and out of the rest area in every car: what it passes, skipping, pausing, reloading
 node scripts/midnight-wash/test-shrine.mjs                  the shrine: odds, paying, skipping, a slow or failed download, graphics bought and won
 node scripts/midnight-wash/test-cat.mjs                     the cat never comes through the glass, in any car
+node scripts/midnight-wash/liveries.mjs [car|design]        paints the graphics on cars (cars/art/): after changing anything in dev/art/, or a car's body. Then portraits.mjs
 node scripts/midnight-wash/portraits.mjs                    repaints the cars shown in menus (ui/portraits/): run it after changing a car, a paint or the painter
 node scripts/midnight-wash/test-sturdy.mjs                  real phones: no signal, no WebGL, a call, the picture lost, the back button, two tabs, broken saves, ten visits
 ```

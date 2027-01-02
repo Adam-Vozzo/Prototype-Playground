@@ -3,7 +3,7 @@ import type { Input } from '../core/input';
 import type { Hero } from '../fx/hero';
 import type { Game } from '../game';
 import { SkipForward } from 'lucide';
-import { button, flag } from './bits';
+import { button, flag, sealAhead } from './bits';
 import { Hud } from './hud';
 import { h } from '../../../lib/dom';
 import { Row } from './row';
@@ -114,8 +114,10 @@ export class Ui {
     for (const m of this.game.hear()) { this.hudBox.hear(m); if (m.t === 'cash' && m.n > 0) this.row.paid(m.why); }
     if (this.game.phase === 'drive') { this.hudBox.update(dt); flag(this.hudBox.root, 'away', !!this.game.film); } this.row.update(dt, this.game);
   }
+  private spare = 0;
   /** Menus with a gamepad. Per frame. */
   menu(dt: number): void {
+    if (this.game.phase !== 'drive' && (this.spare += dt) > 0.2) { this.spare = 0; sealAhead(); }
     const pad = this.hands.input?.gamepad(); if (!pad) return;
     const b = (i: number): boolean => (pad.buttons[i]?.value ?? 0) > 0.5, x = pad.axes[0] ?? 0, y = pad.axes[1] ?? 0;
     const now = (b(9) ? 1 : 0) | (b(0) ? 2 : 0) | (b(1) ? 4 : 0) | (b(12) || y < -0.6 ? 8 : 0) | (b(13) || y > 0.6 ? 16 : 0) | (b(14) || x < -0.6 ? 32 : 0) | (b(15) || x > 0.6 ? 64 : 0), hit = now & ~this.pad.was; this.pad.was = now;

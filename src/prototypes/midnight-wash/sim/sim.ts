@@ -25,7 +25,7 @@
  * Skipping a duel is allowed: drive past or take the fork, and no duel event ever comes.
  */
 import { charmsOf, leap, type Loose, looseOf, parcelOf, REACH } from '../core/loose';
-import { closes, FORK_RUN, follow, forkHalf, Leg, ONE_WAY, wet } from '../core/leg';
+import { closes, FORK_RUN, branch, forkHalf, hang, Leg, ONE_WAY, wet } from '../core/leg';
 import { fractions, roadFrame } from '../core/fractions';
 import { weatherNow } from '../core/weather';
 import { Rng, clamp, smooth } from '../core/rng';
@@ -169,10 +169,17 @@ export class Sim {
   /** A random car about this far ahead. */
   spawn(ahead: number): void { this.put(ahead, this.rng.int(0, this.leg.spec.lanes - 1), this.rng.pick<TrafficKind>(['kei', 'sedan', 'van', 'taxi', 'truck', 'bus'])); }
 
-  private grow(leg: Leg): void {
-    const specs = this.plan.after(leg.spec.id);
-    if (specs.length) follow(leg, specs, (spec) => { const n = this.plan.after(spec.id); return n.length > 1 ? forkHalf(n[0]!, n[1]!) : undefined; }, (spec) => this.plan.after(spec.id).some(wet));
+  /** Who's still to turn up on this road. */
+  get expected(): string | null { return this.due; }
+  /** Works out the roads after one you haven't reached, so that there's less to do as you cross onto it. True if there was anything to do. */
+  foresee(leg: Leg): boolean { return !leg.next.length && this.branch(leg); }
+  private early = new Map<Leg, Leg[]>();
+  /** Makes one more of the roads after `leg`. */
+  private branch(leg: Leg): boolean {
+    const specs = this.plan.after(leg.spec.id).slice(0, 2); let made = this.early.get(leg); if (!made) this.early.set(leg, (made = [])); if (made.length >= specs.length) return false;
+    made.push(branch(leg, specs, made.length, (spec) => { const n = this.plan.after(spec.id); return n.length > 1 ? forkHalf(n[0]!, n[1]!) : undefined; }, (spec) => this.plan.after(spec.id).some(wet))); return true;
   }
+  private grow(leg: Leg): void { while (this.branch(leg)); hang(leg, this.early.get(leg)!); this.early.clear(); }
 
   private enter(leg: Leg): void {
     this.told = false; this.guards = Math.round(this.mods.guard);
