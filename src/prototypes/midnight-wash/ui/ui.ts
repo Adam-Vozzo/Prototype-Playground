@@ -53,8 +53,8 @@ export class Ui {
     const self = this;
     this.hudBox = new Hud(game, hands.input ?? null, () => this.pause(true));
     this.desk = { game, get mode() { return self.hands.input?.mode ?? 'keys'; }, get still() { return self.still; }, apply: () => hands.apply?.(), click: (w) => hands.sound?.ui(w), open: (p) => this.cover(p), close: () => this.uncover(), look: () => hands.look?.(), shot: (w, t) => hands.shot?.(w, t) ?? h('canvas'), mark: (id, broke) => this.row.mark(id, broke),
-      begin: () => this.sweep(() => game.begin()), carryOn: () => this.sweep(() => game.carryOn()), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => this.sweep(() => game.leave()) };
-    game.turn = (f) => this.sweep(f);
+      begin: () => this.sweep(() => game.begin()), carryOn: () => this.sweep(() => game.carryOn()), home: () => this.sweep(() => game.attract()), garage: () => this.sweep(() => game.go('garage')), leave: () => { if (game.films) game.leave(); else this.fade(() => game.leave()); } };
+    game.turn = (f) => this.fade(f);
     this.root.append(this.hudBox.root, this.hudBox.live, this.row.root, this.wipe);
     this.root.addEventListener('keydown', (e) => { this.byKeys = true; this.key(e); }); this.root.addEventListener('pointerdown', () => { this.byKeys = false; });
   }
@@ -139,6 +139,12 @@ export class Ui {
     const a = at.getBoundingClientRect(), ax = a.x + a.width / 2, ay = a.y + a.height / 2; let best: HTMLElement | null = null, cost = 1e9;
     for (const e of all) { if (e === at) continue; const r = (e.closest('label') ?? e).getBoundingClientRect(), X = r.x + r.width / 2 - ax, Y = r.y + r.height / 2 - ay, along = X * dx + Y * dy, off = Math.abs(dx ? Y : X); if (along < 6) continue; const k = along + off * 2.2; if (k < cost) { cost = k; best = e; } }
     if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); this.hands.sound?.ui('move'); }
+  }
+  /** With reduced motion, a short fade through the dark instead of the sweep. For going somewhere else, not for turning a page. */
+  calm = false;
+  private fade(change: () => void): void {
+    if (!this.calm) { this.sweep(change); return; } if (this.wiping) return; this.wiping = true; const w = this.wipe, to = (a: number, b: number, duration: number): Animation => w.animate([{ opacity: a }, { opacity: b }], { duration, fill: 'both', easing: 'ease-in-out' });
+    w.style.cssText = 'visibility: visible; background: #0b0e20'; const dark = to(0, 1, 180); setTimeout(() => { this.wiping = false; change(); const light = to(1, 0, 260); dark.cancel(); setTimeout(() => { light.cancel(); if (!this.wiping) w.style.cssText = ''; }, 260); }, 180);
   }
   /** Sweeps wet paint across while something behind it changes. */
   sweep(change: () => void): void {
