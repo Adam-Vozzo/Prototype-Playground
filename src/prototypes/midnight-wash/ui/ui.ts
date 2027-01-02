@@ -72,6 +72,11 @@ export class Ui {
     const old = this.page; this.page = next; if (old && this.still) old.remove(); else if (old) { old.inert = true; old.classList.add('leaving'); setTimeout(() => old.remove(), 200); }
     if (next) { this.root.insertBefore(next, this.row.root); if (focus) this.focus(next); }
   }
+  /** The glass was turned on its side. What's laid out by hand for one way up is laid out again, as it was and at once. */
+  turned(): void {
+    if (this.shown === 'garage') { this.page?.dispatchEvent(new Event('turned')); return; } if (this.shown !== 'over' || this.over) return;
+    this.page?.remove(); this.page = null; const p = endPage(this.desk); p.classList.add('is-there'); this.set(p, true);
+  }
   /** With keys or a pad the main button has the focus; otherwise the page does, and nothing's ringed until you press something. */
   private focus(p: HTMLElement): void { p.tabIndex = -1; if (!p.ariaLabel) { const t = p.querySelector('h1, h2'); p.setAttribute('role', 'group'); p.ariaLabel = t?.ariaLabel ?? t?.textContent ?? ''; } (this.byKeys ? p.querySelector<HTMLElement>('[data-first]') ?? p.querySelector<HTMLElement>('button') ?? p : p).focus({ preventScroll: true }); }
   /** A page on top of whatever's there. */

@@ -77,3 +77,5 @@
 
 /* Something's wrong, and what to do about it. */
 .mw-sorry .mw-card { width: min(430px, 100%); gap: 8px; padding: 22px 24px 20px; } .mw-sorry p { font-weight: 600; } .mw-sorry .mw-foot { margin: 8px 0 0 -6px; gap: 10px; }
+/* Laid out again because the glass was turned, not opened: nothing comes in. */
+.mw-page.is-there, .mw-page.is-there * { animation: none; }

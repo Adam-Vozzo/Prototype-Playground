@@ -79,7 +79,7 @@ export function garagePage(d: Desk, at?: Tab): HTMLElement {
   };
   const nightsTab = (): HTMLElement => s.best.length ? h('ol', { class: 'mw-bestlist' }, ...s.best.map((b) => h('li', {}, named(el('mw-best-n', b.dawn ? icon(Sunrise, 26) : b.how === 'boss' && b.by ? rivalSeal(rivalById(b.by), 32) : icon(Wrench, 22)), b.dawn ? 'Sunrise' : b.how === 'boss' ? `Lost to ${rivalById(b.by ?? '').name}` : 'Wrecked'), el('mw-best-t', text('b', '', `${b.km} km`), text('span', '', b.dawn ? 'Drove till sunrise' : `${b.how === 'boss' ? 'Lost to a boss' : 'Wrecked'} at ${clockText(b.minutes)}`)))))
     : el('mw-empty', icon(Moon, 24), text('p', '', 'No nights yet'));
-  draw(); return page;
+  page.addEventListener('turned', () => draw()); draw(); return page;
 }
 
 /** Everything you could start a night with, side by side, with what each does to the car. Tapping one takes it. */
